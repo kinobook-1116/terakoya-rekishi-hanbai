@@ -29,6 +29,8 @@ a.era.lock{opacity:1;cursor:pointer;border-style:dashed}
 button.link{background:none;border:none;color:var(--sub);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px}
 </style>
 <script src="config.js"></script><script src="auth.js"></script>
+<script>window.HUB={log:function(){},mark:function(){},flush:function(){}};</script>
+<script src="buddy.js"></script><script src="items.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -43,6 +45,16 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
   </div>
 
   <div class="card" id="me"></div>
+
+  <div class="card" id="buddybox" style="display:none">
+    <h2>🐹 相棒</h2>
+    <div id="buddy"></div>
+  </div>
+
+  <div class="card" id="itembox" style="display:none">
+    <h2>🎴 カード集め</h2>
+    <div id="items"></div>
+  </div>
 
   <div class="card">
     <h2>📝 時代別ドリル</h2>
@@ -70,10 +82,21 @@ function draw(info){
   noteEl.textContent=info&&info.published?"🔒の時代は、購入すると遊べるようになります。支払いのとき、ログインに使うGoogleのメールアドレスを入れてください。購入から10分ほどで遊べるようになります（このページを開き直してください）。":"ログインすると、購入した時代が遊べます。";
 }
 function showLogin(err){
+  document.getElementById("buddybox").style.display="none"; document.getElementById("itembox").style.display="none";
   const why={allow:"",net:"通信できませんでした。",token:"ログインを確かめられませんでした。もう一度ためしてください。"};
   meEl.innerHTML=`<h2>🔑 ログイン</h2><p class="small">購入したときのGoogleアカウントでログインしてください。</p><div id="gbtn"></div>${err&&why[err]?`<p class="small" style="color:#c8463a">${why[err]}</p>`:""}`;
   HANBAI.button(document.getElementById("gbtn"),j=>{ if(j&&j.ok) refresh(); else showLogin(j&&j.err); });
   draw(null);
+}
+/* 相棒（無料）とカード集め（cards を買った人だけ。ない人は見本と買うボタン） */
+let mounted=false;
+function rewards(j){
+  const u=HANBAI.user()||{};
+  try{ localStorage.setItem("hanbai-cards:"+u.email,(j.owned||[]).includes("cards")?"1":"0"); }catch(e){}
+  window.HANBAI_BUY={cards:j.buy&&j.buy.cards?j.buy.cards+(j.buy.cards.includes("?")?"&":"?")+"prefilled_email="+encodeURIComponent(u.email||""):""};
+  document.getElementById("buddybox").style.display=""; document.getElementById("itembox").style.display="";
+  if(!mounted){ mounted=true; if(window.BUDDY) BUDDY.mountHub(document.getElementById("buddy")); if(window.ITEMS) ITEMS.mount(document.getElementById("items")); }
+  else { if(window.BUDDY) BUDDY.refresh(); if(window.ITEMS) ITEMS.refresh(); }
 }
 function refresh(){
   if(!HANBAI.ready()){ meEl.innerHTML=`<h2>🔑 ログイン</h2><p class="small">ただいま準備中です。</p>`; draw(null); return; }
@@ -81,7 +104,7 @@ function refresh(){
   const u=HANBAI.user()||{};
   meEl.innerHTML=`<div class="row"><span>👤 ${esc(u.email||"")}</span><button class="link" id="out">ログアウト</button></div>`;
   document.getElementById("out").onclick=()=>HANBAI.logout().then(refresh);
-  HANBAI.call("me").then(j=>{ if(!j||!j.ok) return showLogin(j&&j.err); draw(j); }).catch(()=>draw(null));
+  HANBAI.call("me").then(j=>{ if(!j||!j.ok) return showLogin(j&&j.err); draw(j); rewards(j); }).catch(()=>draw(null));
 }
 refresh();
 </script>
