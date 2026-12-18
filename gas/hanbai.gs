@@ -26,9 +26,10 @@ function doPost(e) {
     if (req.op === "logout") { endSession(req.token); return out({ ok: true }); }
     var s = session(req.token);
     if (!s) return out({ ok: false, err: "login" });
-    if (req.op === "me") return out({ ok: true, email: s.email, owned: owned(s.email), published: published(), buy: buyLinks() });
+    if (req.op === "me") return out({ ok: true, email: s.email, owned: owned(s.email), published: published(), sims: simsOpen(), buy: buyLinks() });
     if (req.op === "era") return out(era(s, String(req.era || "")));
     if (req.op === "glossary") return out(glossary(s));
+    if (req.op === "sim") return out(sim(s, String(req.id || "")));
     return out({ ok: false, err: "op" });
   } catch (x) { return out({ ok: false, err: String(x) }); }
 }
@@ -104,23 +105,38 @@ function files() {
   var c = CacheService.getScriptCache(), v = c.get("files");
   if (v) return JSON.parse(v);
   var m = {}, it = DriveApp.getFolderById(cfg("FOLDER_ID")).getFiles();
-  while (it.hasNext()) { var f = it.next(), n = f.getName(); if (/^[a-z0-9]+\.json$/.test(n)) m[n.replace(".json", "")] = f.getId(); }
+  while (it.hasNext()) { var f = it.next(), n = f.getName(); if (/^[a-z0-9-]+\.json$/.test(n)) m[n.replace(".json", "")] = f.getId(); }
   c.put("files", JSON.stringify(m), 300);
   return m;
 }
-function published() { return Object.keys(files()); }
+function published() { return Object.keys(files()).filter(function (k) { return /^[a-z0-9]+$/.test(k); }); } // 時代だけ（sim-… は相談役シミュ）
+function simsOpen() { return FREE_SIMS.filter(function (k) { return files()[k]; }); }
 
 function era(s, id) {
   var fid = files()[id];
   if (!fid) return { ok: false, err: "soon" };
   if (owned(s.email).indexOf(id) < 0) return { ok: false, err: "locked" };
-  // 1日に受け取れる回数（大量に抜き出そうとする人を止める）
-  var day = Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyyMMdd"), k = "n:" + s.sub;
-  var cur = (P().getProperty(k) || "").split("|"), n = cur[0] === day ? +cur[1] : 0;
-  if (n >= DAILY_ERA_LOADS) return { ok: false, err: "limit" };
-  P().setProperty(k, day + "|" + (n + 1));
+  if (!countLoad(s)) return { ok: false, err: "limit" };
   var app = JSON.parse(DriveApp.getFileById(fid).getBlob().getDataAsString("UTF-8"));
   return { ok: true, app: app };
+}
+
+/* 相談役シミュ：FREE_SIMS はログインした人みんな（名簿はいらない）。Driveフォルダに sim-<名前>.json を置くと公開 */
+var FREE_SIMS = ["sim-tenka"];
+function sim(s, id) {
+  var fid = files()[id];
+  if (!/^sim-[a-z0-9]+$/.test(id) || !fid) return { ok: false, err: "soon" };
+  if (FREE_SIMS.indexOf(id) < 0) return { ok: false, err: "locked" };
+  if (!countLoad(s)) return { ok: false, err: "limit" };
+  return { ok: true, sim: JSON.parse(DriveApp.getFileById(fid).getBlob().getDataAsString("UTF-8")) };
+}
+/* 1日に受け取れる回数（大量に抜き出そうとする人を止める）。時代とシミュで合わせて数える */
+function countLoad(s) {
+  var day = Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyyMMdd"), k = "n:" + s.sub;
+  var cur = (P().getProperty(k) || "").split("|"), n = cur[0] === day ? +cur[1] : 0;
+  if (n >= DAILY_ERA_LOADS) return false;
+  P().setProperty(k, day + "|" + (n + 1));
+  return true;
 }
 
 /* ことばの辞書：買った時代の分だけ（問題ファイルの glossary）。無料のお試しで、FREE_GLOSSARY の時代はログインした人みんなに */

@@ -4,7 +4,9 @@
 載せてよいのは、著作権の点検が済んで木野さんが確認した時代だけ（下の OK に書く）。
 export/ は git に入れない（問題をリポジトリに置かないため）。"""
 import json, os, re, sys
-OK = set()  # 点検済みで、木野さんが販売してよいと確認した時代。例：{"genshi"}
+# 著作権の点検（辞書の書き直し）が済んだ時代。2026-12-18 全14時代が main に反映済み。
+# 書き出しても Drive に置くまでは公開されない。どの時代を出すかは木野さんが決める
+OK = {"genshi", "asuka", "nara", "heian", "kamakura", "muromachi", "azuchi", "edo1", "edo2", "bakumatsu", "meiji", "taisho", "showa1", "showa2"}
 src = sys.argv[1]; eras = sys.argv[2:]
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.makedirs(os.path.join(root, "export"), exist_ok=True)
@@ -26,4 +28,4 @@ for e in eras:
     app["glossary"] = own + more
     p = os.path.join(root, "export", e + ".json")
     json.dump(app, open(p, "w", encoding="utf-8"), ensure_ascii=False)
-    print(f"○ {e}：{sum(len(s['qs']) for s in app['stages'])}問 → {p}")
+    print(f"○ {e}：{sum(len(s.get('qs') or s.get('items') or s.get('pairs') or []) for s in app['stages'])}問 → {p}")

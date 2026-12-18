@@ -43,7 +43,7 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
     <div class="card" id="me" style="display:none"></div>
     <div class="card">
       <h2>🆓 まずは無料で遊ぼう</h2>
-      <a class="free" id="free" href="javascript:void(0)"><span style="font-size:28px">⚔️</span><span>安土桃山時代 シミュレーション<br><span class="small">Googleでログインすると無料で遊べます（準備中）</span></span></a>
+      <a class="free" id="free" href="javascript:void(0)"><span style="font-size:28px">⚔️</span><span>天下統一の相談役（安土・桃山）<br><span class="small">Googleでログインすると無料で遊べます</span></span></a>
     </div>
     <div class="card">
       <h2>📝 時代別ドリル</h2>
@@ -71,6 +71,10 @@ function draw(info){
   const owned=info&&info.owned||[], pub=info&&info.published||[], buy=info&&info.buy||{};
   const u=HANBAI.user()||{};
   const go=url=>url+(u.email?(url.includes("?")?"&":"?")+"prefilled_email="+encodeURIComponent(u.email):"");
+  /* 無料の相談役シミュ：Driveフォルダに sim-tenka.json があれば遊べる（ログインだけ。名簿はいらない） */
+  const fr=document.getElementById("free"), open=(info&&info.sims||[]).includes("sim-tenka");
+  fr.href=open?"sim.html?id=sim-tenka":"javascript:void(0)";
+  fr.querySelector(".small").textContent=open?"無料で遊べます ▶":info?"準備中です。もう少しお待ちください":"Googleでログインすると無料で遊べます";
   const rest=pub.filter(id=>!owned.includes(id));
   document.getElementById("setbox").innerHTML=(buy.all&&rest.length)?`<a class="set" href="${esc(go(buy.all))}" target="_blank" rel="noopener">🎁 全時代セット<br><span class="small">いま公開中の時代も、これから増える時代も、ぜんぶ遊べます</span></a>`:"";
   erasEl.innerHTML=ERAS.map(([id,name])=>{
