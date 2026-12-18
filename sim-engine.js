@@ -106,7 +106,7 @@ function sceneHTML(){
     top = `<div class="q">${s.q}${useInput?' <span class="tag">✍️ 書いてこたえる</span>':''}</div>`;
   }else{
     const okc = s.choices.find(x=>x.ok);
-    top = `<div class="adopted">✅ あなたのこたえ「${okc.t}」が採用された！</div>
+    top = `<div class="adopted">${s.cq?`✅ 正解は「${okc.t}」！`:`✅ あなたのこたえ「${okc.t}」が採用された！`}</div>
       <div class="who" style="margin-top:12px"><div class="face">${w.face}</div><div class="name">${w.name}</div></div>
       <div class="bubble why">${stripName(s.why.q)}</div>
       <div class="q">${useInput?'書いてこたえよう <span class="tag">✍️</span>':(s.why.n>1?`<b>${s.why.n}つ</b>えらんで、こたえよう`:'こたえて、説明しよう')}</div>`;
@@ -221,10 +221,15 @@ function pick(idx){
   tally(!!ch.ok, 1, ch.t, ch.note);
   if(ch.ok){
     lockChoices(idx,"ok");
-    const head = first ? "⭐ 名助言！" : "✅ こんどは正解！<span class='small'>（正答率に数えるのは1回目で当てたときだけ）</span>";
+    const head = first ? (s.cq?"⭐ 正解！":"⭐ 名助言！") : "✅ こんどは正解！<span class='small'>（正答率に数えるのは1回目で当てたときだけ）</span>";
     showRes(`<div class="result good"><div class="head">${head}</div><div>…でも、まだ終わりじゃない。つぎの質問が来るぞ！</div></div>
       <button class="btn main" onclick="toWhy()">つぎへ ▶</button>`);
     renderTop();
+  }else if(ch.back){
+    /* 1段目が知識の問題（SC の cq）のときは、2段目と同じく手がかりで返す */
+    lockChoices(idx,"ng"); state.tried1.push(idx); renderTop();
+    showRes(`<div class="result bad"><div class="head">🤔 ${ch.back}</div>${ch.later?`<div class="later">📜 のちの話：${ch.later}</div>`:""}</div>
+      <button class="btn main" onclick="rewind()">⏪ こたえなおす</button>`);
   }else{
     lockChoices(idx,"picked");
     renderTop();
