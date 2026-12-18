@@ -1,9 +1,9 @@
-/* 販売版の下のメニュー（ホーム・復習・ことば・相棒・お宝カード）。index.html と play.html で読む。
+/* 販売版の下のメニュー（ホーム・復習・単語帳・相棒・お宝カード）。index.html と play.html で読む。
    Android の戻る・ホームのボタン（ナビゲーションバー）や iPhone の下のバーとかさならないように、
    viewport-fit=cover ＋ env(safe-area-inset-bottom) で下にすき間をとる */
 (function () {
   var IS_HOME = /(^|\/)(index\.html)?$/.test(location.pathname);
-  var TABS = [["home", "🏠", "ホーム"], ["review", "🔁", "復習"], ["bm", "📖", "ことば"], ["buddy", "🐾", "相棒"], ["item", "🎴", "お宝カード"]];
+  var TABS = [["home", "🏠", "ホーム"], ["review", "🔁", "復習"], ["bm", "📖", "単語帳"], ["buddy", "🐾", "相棒"], ["item", "🎴", "お宝カード"]];
   var IS_REVIEW = /play\.html$/.test(location.pathname) && /[?&]review=1/.test(location.search);
   var css = ".nv-bar{position:fixed;left:0;right:0;bottom:0;z-index:9100;display:flex;justify-content:space-around;background:#fffdf7;border-top:2px solid #e6d9bf;" +
     "padding:6px max(6px,env(safe-area-inset-left)) max(10px,calc(6px + env(safe-area-inset-bottom))) max(6px,env(safe-area-inset-right));box-shadow:0 -4px 14px rgba(0,0,0,.08)}" +

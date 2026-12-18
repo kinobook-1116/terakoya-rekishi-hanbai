@@ -432,7 +432,7 @@ window.HUBKIT = (function () {
     bar.innerHTML =
       '<button type="button" data-k="home"><span class="i">🏠</span>ホーム</button>' +
       '<button type="button" data-k="review"><span class="i">🔁<i class="hk-rc" hidden>🪙</i></span>復習</button>' +
-      '<button type="button" data-k="bm"><span class="i">📖<b></b></span>ことば</button>' +
+      '<button type="button" data-k="bm"><span class="i">📖<b></b></span>単語帳</button>' +
       '<button type="button" data-k="buddy"><span class="i pet">' + petIcon() + '</span>相棒</button>' +
       '<button type="button" data-k="item"><span class="i">🎴</span>お宝カード</button>';
     bar.onclick = function (e) {
@@ -464,7 +464,7 @@ window.HUBKIT = (function () {
   function open(t) {
     if (t) tab = t;
     var o = document.createElement("div"); o.className = "hk-over";
-    o.innerHTML = '<div class="hk-pan" role="dialog" aria-label="覚える言葉"><header><h2>📖 覚える言葉</h2><button type="button" aria-label="とじる">✕</button></header>' +
+    o.innerHTML = '<div class="hk-pan" role="dialog" aria-label="単語帳"><header><h2>📖 単語帳</h2><button type="button" aria-label="とじる">✕</button></header>' +
       '<div class="hk-tabs"><button type="button" data-t="bm">ブックマーク</button><button type="button" data-t="dict">辞書</button><button type="button" data-t="recent">さっきの答え</button></div><div class="hk-body"></div></div>';
     document.body.appendChild(o);
     o.addEventListener("click", function (e) { if (e.target === o) o.remove(); });

@@ -56,10 +56,10 @@
 
 `python3 tools/build_play.py ../rekishi-game` で play.html・engine.js・maps.js・cats.js・tf.js を作り直す。
 
-## 復習・ことば（下のメニュー）
-- 下のメニュー（nav.js）：ホーム・復習・ことば・相棒・お宝カード。Android の戻る・ホームボタンにかからないよう safe-area の分だけ下をあける
+## 復習・単語帳（下のメニュー）
+- 下のメニュー（nav.js）：ホーム・復習・単語帳・相棒・お宝カード。Android の戻る・ホームボタンにかからないよう safe-area の分だけ下をあける
 - 復習（play.html?review=1）：ドリルで1回目にまちがえた問題（hubkit.js の記録 hanbai-review:<メール>）を、買った時代の問題からさがして1つのドリルにする（play-loader.js の buildReview）。復習で1回目に正解するとコイン（ゲーム館と同じきまり）
-- ことば（辞書）：辞書だけは売らない。買った時代の言葉＋その時代の問題・説明に出てくる他の時代の言葉（封建制度など）を、時代のファイルの glossary に入れる（tools/export_era.py）。GAS の glossary が持ち主の時代のぶんだけ返す。安土桃山の辞書は無料（FREE_GLOSSARY）
+- 単語帳（辞書）：辞書だけは売らない。買った時代の言葉＋その時代の問題・説明に出てくる他の時代の言葉（封建制度など）を、時代のファイルの glossary に入れる（tools/export_era.py）。GAS の glossary が持ち主の時代のぶんだけ返す。安土桃山の辞書は無料（FREE_GLOSSARY）
 - 画面の呼び名は「アイテム」でなく「お宝カード」
 
 ## 無料の相談役シミュ（天下統一の相談役）
