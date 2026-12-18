@@ -76,6 +76,17 @@ function cur(){
   return {c:CHAPTERS[state.ci], s:CHAPTERS[state.ci].scenes[state.si], ci:state.ci, si:state.si};
 }
 function whoOf(c,s){ return s.who || {face:c.leader.face, name:c.leader.name}; }
+/* 何個えらぶか・地図でえらぶか（SC の cn / wn、cmap / wmap） */
+function selN(s, step){ return step===1 ? (s.n1||1) : (s.why&&s.why.n||1); }
+function stepMap(s, step){ return step===1 ? s.map1 : (s.why&&s.why.map); }
+const MAPBB={jp:[128.0,30.6,146.2,45.7],ok:[126.8,25.8,146.8,45.8],kanto_pf:[138.2,34.55,141.0,37.25],kinki_pf:[134.0,33.4,137.0,35.85]};
+function mapXY(b,lon,lat){ const bb=MAPBB[b], W=900, sx=W/(bb[2]-bb[0]), sy=sx/Math.cos((bb[1]+bb[3])/2*Math.PI/180); return [(lon-bb[0])*sx,(bb[3]-lat)*sy]; }
+function mapHTML(list, mp, tried, handler){
+  const B=(window.MAPS||{})[mp.b]; if(!B) return "";
+  const dots=list.map((x,i)=>{ const p=mp.p[x.t]; if(!p) return ""; const [X,Y]=mapXY(mp.b,p[0],p[1]); const t=tried.includes(i);
+    return `<g class="mdot${t?" ng":""}" data-idx="${i}" onclick="${handler}(${i})"><circle cx="${X}" cy="${Y}" r="36" class="hit"/><circle cx="${X}" cy="${Y}" r="16" class="dot"/><text class="mlab" x="${X+(X>620?-24:24)}" y="${Y+9}" text-anchor="${X>620?"end":"start"}">${x.t}</text></g>`; }).join("");
+  return `<div class="mapbox"><svg viewBox="0 0 ${B.w} ${B.h}" xmlns="http://www.w3.org/2000/svg">${B.svg}${dots}</svg></div><div class="small" style="text-align:center">●をタップしてこたえよう</div>`;
+}
 function stepList(s, step){ return step===1 ? s.choices : s.why.choices; }
 function stepInput(s, step){ return step===1 ? s.in1 : s.why.input; }
 function SCQ(step){ const x=cur(); const s=x.s; const t=String(s.text||"").replace(/<[^>]+>/g,"").replace(/\s+/g," "); return "[場面"+(x.si+1)+"] "+(s.year||"")+"「"+t.slice(0,45)+(t.length>45?"…":"")+"」"+(step===1?s.q:s.why.q); }
@@ -89,7 +100,7 @@ function inputHTML(){
   return `<div class="inbox">
     <input id="ansIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ここに答えを入力" onkeydown="if(event.key==='Enter'&&!event.isComposing){submitInput()}">
     <button class="btn main" style="margin-top:10px" onclick="submitInput()">こたえる ✍️</button>
-    <button class="btn sub" style="margin-top:8px;font-size:15px;padding:10px" onclick="giveUp()">わからない…（4択にする）</button>
+    <button class="btn sub" style="margin-top:8px;font-size:15px;padding:10px" onclick="giveUp()">わからない…（選択肢を見る）</button>
     <div id="hint"></div>
   </div>`;
 }
@@ -103,17 +114,18 @@ function sceneHTML(){
   const list = stepList(s, step), order = step===1 ? state.order1 : state.order2;
   const useInput = stepInput(s, step) && !state.fb[step];
   const rewound = tried.length ? `<div class="rewind">⏪ 時をまきもどした！ もう一度、こたえなおそう</div>` : "";
-  const fbNote = state.fb[step] && !tried.length ? `<div class="rewind" style="background:var(--gold);color:#3b2a05">🔁 4択で再チャレンジ！</div>` : "";
-  const body = useInput ? inputHTML() : `<div>${choicesHTML(list, order, tried, step===1?"pick":"pickWhy")}</div>`;
+  const fbNote = state.fb[step] && !tried.length ? `<div class="rewind" style="background:var(--gold);color:#3b2a05">🔁 選択肢から再チャレンジ！</div>` : "";
+  const mp = stepMap(s, step);
+  const body = useInput ? inputHTML() : (mp ? mapHTML(list, mp, tried, step===1?"pick":"pickWhy") : `<div>${choicesHTML(list, order, tried, step===1?"pick":"pickWhy")}</div>`);
   let top;
   if(step===1){
-    top = `<div class="q">${s.q}${useInput?' <span class="tag">✍️ 書いてこたえる</span>':''}</div>`;
+    top = `<div class="q">${s.q}${selN(s,1)>1&&!useInput?` <span class="tag">${selN(s,1)}つえらぶ</span>`:""}${useInput?' <span class="tag">✍️ 書いてこたえる</span>':''}</div>`;
   }else{
     const okc = s.choices.find(x=>x.ok);
     top = `<div class="adopted">${s.cq?`✅ 正解は「${okc.t}」！`:`✅ あなたのこたえ「${okc.t}」が採用された！`}</div>
       <div class="who" style="margin-top:12px"><div class="face">${w.face}</div><div class="name">${w.name}</div></div>
       <div class="bubble why">${stripName(s.why.q)}</div>
-      <div class="q">${useInput?'書いてこたえよう <span class="tag">✍️</span>':(s.why.n>1?`<b>${s.why.n}つ</b>えらんで、こたえよう`:'こたえて、説明しよう')}</div>`;
+      <div class="q">${useInput?'書いてこたえよう <span class="tag">✍️</span>':(selN(s,2)>1?`<b>${selN(s,2)}つ</b>えらんで、こたえよう`:(stepMap(s,2)?'地図でこたえよう':'こたえて、説明しよう'))}</div>`;
   }
   return `
   <div class="card">
@@ -133,7 +145,8 @@ function plain(x){ return String(x||"").replace(/<[^>]+>/g,""); }
 function hintData(step){
   const {s} = cur();
   const h = step===1 ? s.hint1 : s.hint2;
-  const vis = step===1 ? plain(s.text)+plain(s.q)+s.choices.map(x=>x.t).join("") : plain(s.why.q)+s.why.choices.map(x=>x.t).join("");
+  const showC = !(stepInput(s,step)&&!state.fb[step]) && !stepMap(s,step);
+  const vis = step===1 ? plain(s.text)+plain(s.q)+(showC?s.choices.map(x=>x.t).join(""):"") : plain(s.why.q)+(showC?s.why.choices.map(x=>x.t).join(""):"");
   const words = (s.words||[]).filter(w=>vis.indexOf(w[0])>=0);
   return (h||words.length) ? {h, words} : null;
 }
@@ -166,6 +179,7 @@ function showRes(html){
 }
 function lockChoices(idx, cls){
   document.querySelectorAll(".choice").forEach(b=>{ b.disabled=true; if(+b.dataset.idx===idx) b.classList.add(cls); });
+  document.querySelectorAll(".mdot").forEach(b=>{ if(+b.dataset.idx===idx) b.classList.add(cls==="ok"?"ok":"ng"); });
 }
 function tally(ok, step, wrong, note){
   if(state.tallied[step]) return;
@@ -211,13 +225,15 @@ function wrongInput(v){
   tally(false, step, v?v:"（わからない）", "");
   state.fb[step]=true;
   renderTop();
-  showRes(`<div class="result bad"><div class="head">${v?`💦 「${v}」はちがうみたい…`:"🤔 だいじょうぶ、ここから思い出そう"}</div><div>4つの中から選んで、再チャレンジ！</div></div>
-    <button class="btn main" onclick="rewind()">🔁 4択で再チャレンジ</button>`);
+  showRes(`<div class="result bad"><div class="head">${v?`💦 「${v}」はちがうみたい…`:"🤔 だいじょうぶ、ここから思い出そう"}</div><div>選択肢から選んで、再チャレンジ！</div></div>
+    <button class="btn main" onclick="rewind()">🔁 選択肢から再チャレンジ</button>`);
 }
 
 /* 1段目：選ぶ */
 function pick(idx){
-  if(state.answered) return; state.answered=true;
+  if(state.answered) return;
+  if(selN(cur().s,1)>1) return toggleSel(idx);
+  state.answered=true;
   const {s} = cur();
   const ch = s.choices[idx];
   HUB.log({sec:cur().c.no+" "+cur().c.title, q:SCQ(1), step:"判断", ans:ch.t, ok:!!ch.ok, correct:(s.choices.find(x=>x.ok)||{}).t, kind:"選択", mode:state.review?"復習":"本番", note:hintNote(1)});
@@ -254,32 +270,35 @@ function reveal(idx){
 function toWhy(){ state.step=2; state.answered=false; state.sel=[]; render(); }
 function rewind2(){ state.sel=[]; rewind(); }
 
-/* 2段目で、いくつかえらぶ問題（SC の wn） */
-function toggleWhy(idx){
-  const n=cur().s.why.n; state.sel=state.sel||[];
+/* いくつかえらぶ問題（SC の cn・wn） */
+function toggleSel(idx){
+  const n=selN(cur().s,state.step); state.sel=state.sel||[];
   const k=state.sel.indexOf(idx);
   if(k>=0) state.sel.splice(k,1); else { if(state.sel.length>=n) return; state.sel.push(idx); }
   document.querySelectorAll(".choice").forEach(b=>b.classList.toggle("picked", state.sel.includes(+b.dataset.idx)));
   const r=document.getElementById("res");
-  r.innerHTML = state.sel.length===n ? `<button class="btn main" onclick="submitWhy()">この${n}つでこたえる ▶</button>` : `<div class="small" style="margin-top:10px">あと${n-state.sel.length}つえらんでね</div>`;
+  r.innerHTML = state.sel.length===n ? `<button class="btn main" onclick="submitSel()">この${n}つでこたえる ▶</button>` : `<div class="small" style="margin-top:10px">あと${n-state.sel.length}つえらんでね</div>`;
 }
-function submitWhy(){
+function submitSel(){
   if(state.answered) return;
-  const {s} = cur(); const n=s.why.n; const sel=(state.sel||[]).slice();
+  const {s} = cur(); const step=state.step; const n=selN(s,step); const sel=(state.sel||[]).slice();
   if(sel.length!==n) return;
   state.answered=true;
-  const list=s.why.choices; const wrong=sel.filter(i=>!list[i].ok);
+  const list=stepList(s,step); const wrong=sel.filter(i=>!list[i].ok);
   const ok=!wrong.length;
   const ans=sel.map(i=>list[i].t).join("・"), correct=list.filter(x=>x.ok).map(x=>x.t).join("・");
-  HUB.log({sec:cur().c.no+" "+cur().c.title, q:SCQ(2), step:"理由", ans:ans, ok:ok, correct:correct, kind:"選択（"+n+"つ）", mode:state.review?"復習":"本番", note:hintNote(2)});
-  const first = !state.tallied[2];
-  tally(ok, 2, ans, wrong.map(i=>list[i].note).filter(Boolean).join(" "));
+  HUB.log({sec:cur().c.no+" "+cur().c.title, q:SCQ(step), step:step===1?"判断":"理由", ans:ans, ok:ok, correct:correct, kind:"選択（"+n+"つ）", mode:state.review?"復習":"本番", note:hintNote(step)});
+  const first = !state.tallied[step];
+  tally(ok, step, ans, wrong.map(i=>list[i].note).filter(Boolean).join(" "));
   renderTop();
   document.querySelectorAll(".choice").forEach(b=>{ b.disabled=true; const i=+b.dataset.idx; if(sel.includes(i)){ b.classList.remove("picked"); b.classList.add(list[i].ok?(ok?"ok":"picked"):"ng"); } });
-  if(ok){ finishScene(first, first ? "⭐ 見事！" : "✅ こんどは納得してもらえた！"); return; }
-  wrong.forEach(i=>state.tried2.push(i));
+  if(ok){
+    if(step===1 && s.why){ showRes(`<div class="result good"><div class="head">${first?"⭐ 正解！":"✅ こんどは正解！"}</div><div>…でも、まだ終わりじゃない。つぎの質問が来るぞ！</div></div><button class="btn main" onclick="toWhy()">つぎへ ▶</button>`); return; }
+    finishScene(first, first ? "⭐ 見事！" : "✅ こんどは正解！"); return;
+  }
+  wrong.forEach(i=>(step===1?state.tried1:state.tried2).push(i));
   const right=n-wrong.length;
-  showRes(`<div class="result bad">${wrong.map(i=>{const ch=list[i];return `<div class="head">🤔 「${ch.t}」…${ch.back}</div>${ch.later?`<div class="later">📜 のちの話：${ch.later}</div>`:""}`}).join("")}
+  showRes(`<div class="result bad">${wrong.map(i=>{const ch=list[i];return `<div class="head">🤔 「${ch.t}」…${ch.back||ch.then||""}</div>${ch.later?`<div class="later">📜 のちの話：${ch.later}</div>`:""}`}).join("")}
     ${right?`<div style="margin-top:8px;font-weight:700">えらんだうち、${right}つは合っているぞ。</div>`:""}</div>
     <button class="btn main" onclick="rewind2()">⏪ こたえなおす</button>`);
 }
@@ -287,7 +306,7 @@ function submitWhy(){
 /* 2段目 */
 function pickWhy(idx){
   if(state.answered) return;
-  if(cur().s.why.n>1) return toggleWhy(idx);
+  if(selN(cur().s,2)>1) return toggleSel(idx);
   state.answered=true;
   const {s} = cur();
   const ch = s.why.choices[idx];
