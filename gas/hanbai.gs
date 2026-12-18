@@ -160,8 +160,23 @@ function glossary(s) {
 var FEEDBACK_MAX = 30;
 var FEEDBACK_COLS = {
   "報告": ["日時", "メール", "ゲーム", "タイトル", "章・ステージ", "問題", "段階", "選んだ答え", "正解", "選択肢", "解説", "どこが", "内容", "ページ", "対応"],
-  "問い合わせ": ["日時", "メール", "種類", "内容", "ページ", "対応"]
+  "問い合わせ": ["日時", "メール", "種類", "内容", "ページ", "画像", "端末", "対応"]
 };
+/* 問い合わせの画像（「この画面を添付する」・えらんだ画像）を、マイドライブのフォルダ「寺子屋クエスト 問い合わせ画像」に置く（共有はしない）。リンクを改行でつなげて返す */
+function saveImages(s, imgs) {
+  if (!imgs || !imgs.length) return "";
+  var id = cfg("SHOT_FOLDER"), folder = null;
+  try { if (id) folder = DriveApp.getFolderById(id); } catch (e) { }
+  if (!folder) { folder = DriveApp.createFolder("寺子屋クエスト 問い合わせ画像"); P().setProperty("SHOT_FOLDER", folder.getId()); }
+  var stamp = Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyyMMdd-HHmmss"), urls = [];
+  imgs.slice(0, 2).forEach(function (d, i) {
+    var m = /^data:image\/jpeg;base64,([A-Za-z0-9+\/=]+)$/.exec(String(d || ""));
+    if (!m || m[1].length > 4000000) return;
+    var f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(m[1]), "image/jpeg", stamp + "-" + s.email.replace(/[^A-Za-z0-9]/g, "_") + "-" + (i + 1) + ".jpg"));
+    urls.push(f.getUrl());
+  });
+  return urls.join("\n");
+}
 function feedback(s, name, req) {
   var day = Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyyMMdd"), k = "f:" + s.sub;
   var cur = (P().getProperty(k) || "").split("|"), n = cur[0] === day ? +cur[1] : 0;
@@ -170,7 +185,7 @@ function feedback(s, name, req) {
   function t(v, max) { return String(v == null ? "" : v).slice(0, max || 500); }
   var row = name === "報告"
     ? [new Date(), s.email, t(req.game, 80), t(req.title, 80), t(req.sec, 200), t(req.q, 600), t(req.step, 20), t(req.ans, 200), t(req.correct, 200), t(req.opts, 600), t(req.exp, 600), t(req.kind, 20), t(req.text, 1000), t(req.page, 200), ""]
-    : [new Date(), s.email, t(req.kind, 40), t(req.text, 2000), t(req.page, 200), ""];
+    : [new Date(), s.email, t(req.kind, 40), t(req.text, 2000), t(req.page, 200), saveImages(s, req.imgs), t(req.ua, 200), ""];
   /* 「=」などで始まると式として読まれるので、文字の前に ' を付ける */
   row = row.map(function (v) { return typeof v === "string" && /^[=+\-@]/.test(v) ? "'" + v : v; });
   var ss = SpreadsheetApp.openById(cfg("SHEET_ID")), sh = ss.getSheetByName(name);
