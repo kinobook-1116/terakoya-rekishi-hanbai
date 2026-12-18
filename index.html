@@ -30,7 +30,7 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
 </style>
 <script src="config.js"></script><script src="auth.js"></script>
 <script>window.HUB={log:function(){},mark:function(){},flush:function(){}};</script>
-<script src="buddy.js"></script><script src="items.js"></script>
+<script src="buddy.js"></script><script src="hubkit.js"></script><script src="items.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -40,6 +40,7 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
       <p class="lead">中学受験の歴史を、時代ごと・分野ごとに練習しよう。</p>
     </div>
     <div class="card" id="loginbox" style="display:none"></div>
+    <div class="card" id="me" style="display:none"></div>
     <div class="card">
       <h2>🆓 まずは無料で遊ぼう</h2>
       <a class="free" id="free" href="javascript:void(0)"><span style="font-size:28px">⚔️</span><span>安土桃山時代 シミュレーション<br><span class="small">Googleでログインすると無料で遊べます（準備中）</span></span></a>
@@ -57,12 +58,9 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
   </section>
 
   <section data-view="item" hidden>
-    <div class="card" id="itembox"><h2>🎴 アイテム</h2><div id="items"></div></div>
+    <div class="card" id="itembox"><h2>🎴 お宝カード</h2><div id="items"></div></div>
   </section>
 
-  <section data-view="me" hidden>
-    <div class="card" id="me"></div>
-  </section>
 </div>
 <script src="nav.js"></script>
 <script>
@@ -88,7 +86,7 @@ function showLogin(err){
   needLogin();
   const why={allow:"",net:"通信できませんでした。",token:"ログインを確かめられませんでした。もう一度ためしてください。"};
   const box=`<h2>🔑 ログイン</h2><p class="small">Googleアカウントでログインしてください。購入した人は、購入したときのアカウントで。</p><div class="gbtn"></div>${err&&why[err]?`<p class="small" style="color:#c8463a">${why[err]}</p>`:""}`;
-  meEl.innerHTML=box; loginEl.innerHTML=box; loginEl.style.display="";
+  meEl.style.display="none"; loginEl.innerHTML=box; loginEl.style.display="";
   document.querySelectorAll(".gbtn").forEach(el=>HANBAI.button(el,j=>{ if(j&&j.ok) refresh(); else showLogin(j&&j.err); }));
   draw(null);
 }
@@ -104,16 +102,17 @@ function rewards(j){
   else { if(window.BUDDY) BUDDY.refresh(); if(window.ITEMS) ITEMS.refresh(); }
 }
 function refresh(){
-  if(!HANBAI.ready()){ meEl.innerHTML=loginEl.innerHTML=`<h2>🔑 ログイン</h2><p class="small">ただいま準備中です。</p>`; loginEl.style.display=""; needLogin(); draw(null); return; }
+  if(!HANBAI.ready()){ meEl.style.display="none"; loginEl.innerHTML=`<h2>🔑 ログイン</h2><p class="small">ただいま準備中です。</p>`; loginEl.style.display=""; needLogin(); draw(null); return; }
   if(!HANBAI.loggedIn()) return showLogin();
   const u=HANBAI.user()||{};
   loginEl.style.display="none";
-  meEl.innerHTML=`<h2>👤 アカウント</h2><div class="row"><span>${esc(u.email||"")}</span><button class="link" id="out">ログアウト</button></div><p class="small" id="mine"></p>`;
-  document.getElementById("out").onclick=()=>HANBAI.logout().then(refresh);
+  meEl.style.display="";
+  meEl.innerHTML=`<div class="row"><span>👤 ${esc(u.email||"")}</span><button class="link" id="out">ログアウト</button></div><p class="small" id="mine" style="margin:4px 0 0"></p>`;
+  document.getElementById("out").onclick=()=>{ try{ sessionStorage.clear(); }catch(e){} HANBAI.logout().then(refresh); };
   HANBAI.call("me").then(j=>{ if(!j||!j.ok) return showLogin(j&&j.err); draw(j); rewards(j); }).catch(()=>draw(null));
 }
 /* 下のメニューで切りかえる画面 */
-function route(){ const v=(location.hash||"#home").slice(1); const ok=["home","buddy","item","me"].includes(v)?v:"home";
+function route(){ const v=(location.hash||"#home").slice(1); const ok=["home","buddy","item"].includes(v)?v:"home";
   document.querySelectorAll("[data-view]").forEach(el=>el.hidden=el.dataset.view!==ok); if(window.NAV) NAV.active(ok); window.scrollTo(0,0); }
 window.addEventListener("hashchange",route); route();
 refresh();

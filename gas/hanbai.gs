@@ -28,6 +28,7 @@ function doPost(e) {
     if (!s) return out({ ok: false, err: "login" });
     if (req.op === "me") return out({ ok: true, email: s.email, owned: owned(s.email), published: published(), buy: buyLinks() });
     if (req.op === "era") return out(era(s, String(req.era || "")));
+    if (req.op === "glossary") return out(glossary(s));
     return out({ ok: false, err: "op" });
   } catch (x) { return out({ ok: false, err: String(x) }); }
 }
@@ -120,6 +121,18 @@ function era(s, id) {
   P().setProperty(k, day + "|" + (n + 1));
   var app = JSON.parse(DriveApp.getFileById(fid).getBlob().getDataAsString("UTF-8"));
   return { ok: true, app: app };
+}
+
+/* ことばの辞書：買った時代の分だけ（問題ファイルの glossary）。無料のお試しで、FREE_GLOSSARY の時代はログインした人みんなに */
+var FREE_GLOSSARY = ["azuchi"];
+function glossary(s) {
+  var c = CacheService.getScriptCache(), mine = owned(s.email), fs = files(), words = [];
+  mine.concat(FREE_GLOSSARY).filter(function (e, i, a) { return fs[e] && a.indexOf(e) === i; }).forEach(function (e) {
+    var k = "gl:" + e, v = c.get(k);
+    if (!v) { var app = JSON.parse(DriveApp.getFileById(fs[e]).getBlob().getDataAsString("UTF-8")); v = JSON.stringify(app.glossary || []); try { c.put(k, v, 3600); } catch (x) { } }
+    words = words.concat(JSON.parse(v));
+  });
+  return { ok: true, words: words };
 }
 
 /* 名簿や問題を入れかえたあと、すぐ反映したいときに手で実行する */

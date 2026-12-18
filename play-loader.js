@@ -1,23 +1,55 @@
 /* play.html?era=genshi：ログインを確かめて、その時代の問題を販売用GASから受け取ってから、ドリルを動かす。
    問題はこのタブを開いているあいだだけ持つ（sessionStorage。タブを閉じると消える） */
 (function () {
-  var ERA = ""; try { ERA = new URLSearchParams(location.search).get("era") || ""; } catch (e) {}
+  var ERA = "", REVIEW = false; try { var sp = new URLSearchParams(location.search); ERA = sp.get("era") || ""; REVIEW = sp.get("review") === "1"; } catch (e) {}
+  if (REVIEW) { ERA = "review"; }
   window.ERA = ERA; window.DRILL_FILE = "drill-" + ERA + ".html";
   var app = document.getElementById("app");
   function msg(t) { app.innerHTML = '<div class="card center"><div class="big">📝</div><p class="lead">' + t + '</p><a class="btn sub" href="index.html" style="text-decoration:none">時代えらびにもどる</a></div>'; }
   if (!/^[a-z0-9]+$/.test(ERA)) return msg("時代がえらばれていません。");
+  /* 復習：1回目でまちがえた問題（hubkit.js の記録）を、買った時代のドリルからさがして1つのドリルにする */
+  function buildReview() {
+    var L = window.HUBKIT && HUBKIT.lists ? HUBKIT.lists() : { wrong: [] };
+    var want = {}, eras = [];
+    L.wrong.forEach(function (x) { var m = /^hanbai-drill-([a-z0-9]+)(?:-[a-z]+)?$/.exec(x.g || ""); if (!m || x.rest) return; want[x.key] = 1; if (eras.indexOf(m[1]) < 0) eras.push(m[1]); });
+    if (!eras.length) return Promise.resolve({ ok: true, empty: "まちがえた問題はありません。ドリルで1回目にまちがえた問題が、ここに集まります。" });
+    return Promise.all(eras.map(getEra)).then(function (rs) {
+      var stages = [], first = null;
+      rs.forEach(function (j, i) {
+        if (!j || !j.ok) return; var A = j.app; first = first || A;
+        A.stages.forEach(function (st) {
+          if (!st.qs) return;
+          /* ドリルは分野ごとに id が「hanbai-drill-<時代>-<分野>」になる（engine.js の DRILL_CAT） */
+          var cat = window.CATS ? CATS.catOf("drill-" + eras[i] + ".html", st.name) : "", gid = A.id + (cat ? "-" + cat : "");
+          var ks = HUBKIT.stageKeys(gid, st), qs = st.qs.filter(function (q, n) { return (ks[n] || []).some(function (k) { return want[k]; }); });
+          if (!qs.length) return;
+          var c = JSON.parse(JSON.stringify(st)); c.qs = qs; c._game = gid; c._sec = st.name; c._title = cat ? A.title.replace("分野別ドリル", CATS.info(cat).name + "ドリル") : A.title;
+          c.name = A.title.replace(/ ?分野別ドリル$/, "") + "：" + st.name; stages.push(c);
+        });
+      });
+      if (!stages.length) return { ok: true, empty: "まちがえた問題はありません。ドリルで1回目にまちがえた問題が、ここに集まります。" };
+      var n = stages.reduce(function (a, s) { return a + s.qs.length; }, 0);
+      return { ok: true, app: { id: "hanbai-review", icon: "🔁", title: "復習", sub: "1回目でまちがえた問題 " + n + "問<br>復習で1回目に正解すると、コインがもらえるよ",
+        host: { face: "🦉", name: "復習の先生", say: "まちがえた問題をもう一度。思い出せたら、おまけのコインもあるよ！" }, ranks: first.ranks, stages: stages } };
+    });
+  }
   if (!HANBAI.ready()) return msg("ただいま準備中です。");
   if (!HANBAI.loggedIn()) { location.replace("index.html"); return; }
   app.innerHTML = '<div class="card center"><div class="big">⏳</div><p class="lead">問題をよみこんでいます…</p></div>';
-  var CK = "hanbai-era-" + ERA, cached = null;
-  try { cached = JSON.parse(sessionStorage.getItem(CK) || "null"); } catch (e) {}
-  (cached ? Promise.resolve({ ok: true, app: cached }) : HANBAI.call("era", { era: ERA })).then(function (j) {
+  function getEra(e) {
+    var CK = "hanbai-era-" + e, c = null;
+    try { c = JSON.parse(sessionStorage.getItem(CK) || "null"); } catch (x) {}
+    if (c) return Promise.resolve({ ok: true, app: c });
+    return HANBAI.call("era", { era: e }).then(function (j) { if (j && j.ok) try { sessionStorage.setItem(CK, JSON.stringify(j.app)); } catch (x) {} return j; });
+  }
+  (REVIEW ? buildReview() : getEra(ERA)).then(function (j) {
     if (!j || !j.ok) {
       var why = { login: "もう一度ログインしてください。", locked: "この時代はまだ購入されていません。", soon: "この時代は準備中です。", limit: "きょうはたくさん遊びました。また明日！" };
       if (j && j.err === "login") { location.replace("index.html"); return; }
       return msg((j && why[j.err]) || "よみこめませんでした。時間をおいてもう一度ためしてください。");
     }
-    if (!cached) try { sessionStorage.setItem(CK, JSON.stringify(j.app)); } catch (e) {}
+    if (j.empty) return msg(j.empty);
+    if (REVIEW) { try { delete window.CATS; } catch (e) { window.CATS = undefined; } }
     window.APP_DATA = j.app;
     document.title = j.app.title;
     var s = document.createElement("script"); s.src = "engine.js"; s.onload = function () {

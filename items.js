@@ -514,7 +514,7 @@ window.ITEMS = (function () {
   var COIN = 10;
   var SIM_ERA = { "sim-asuka": "asuka", "sim-nara": "nara", "sim-heian": "heian", "sim-genpei": "kamakura", "sim-mongol": "kamakura",
     "sim-nanboku": "muromachi", "muromachi-soudan": "muromachi", "sim-tenka": "azuchi", "hiyoshimaru": "azuchi", "sim-sakoku": "edo1",
-    "sim-yoshimune": "edo2", "sim-tanuma": "edo2", "edo2-soudan": "edo2", "bakumatsu-soudan": "bakumatsu" };
+    "sim-yoshimune": "edo2", "sim-tanuma": "edo2", "edo2-soudan": "edo2", "bakumatsu-soudan": "bakumatsu", "sim-ito": "meiji", "sim-nisshin": "meiji", "sim-taisen": "taisho", "sim-war2": "showa1", "sim-sengo": "showa2" };
   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function toast(t, ms) {
     addCss();
@@ -597,7 +597,7 @@ window.ITEMS = (function () {
     if (!bar || opts.preview || !player()) return null;
     addCss();
     statEl = document.createElement("div"); statEl.className = "it-stat"; statEl.setAttribute("role", "status");
-    statEl.innerHTML = '<button type="button" class="c" aria-label="アイテム（骨董屋）を開く">🪙 <b></b><small>コイン</small></button><span class="t"></span>';
+    statEl.innerHTML = '<button type="button" class="c" aria-label="お宝カード（骨董屋）を開く">🪙 <b></b><small>コイン</small></button><span class="t"></span>';
     statEl.querySelector(".c").onclick = function () {
       if (/(^|\/)(index\.html)?$/.test(location.pathname)) location.hash = "item"; else location.href = BASE + "index.html#item";
     };
@@ -724,7 +724,7 @@ window.ITEMS = (function () {
      ふつう：その日の1回目だけ。1回目でまちがえたら、その日は使い切り。まちがえた問題に正解しても0枚（その日はもう出ない）
      復習　：1問につき1日1回。その日ふつうでまちがえた問題でも、復習ならもらえる（ふつうでもうもらった問題は出ない）
      day.keys[k] … ふつうの記録（1=もらった "x"=使い切り）、day.keys["rv|"+k] … 復習の記録 */
-  var REVIEW_PAGE = /sougou\.html/.test(location.pathname) && /mode=review/.test(location.search);
+  var REVIEW_PAGE = /[?&]review=1/.test(location.search);
   function rule(keys, k, review, prevWrong, ok) {
     var rk = "rv|" + k;
     if (ADM()) return ok;
@@ -738,7 +738,7 @@ window.ITEMS = (function () {
   }
   /* 復習（sougou.html）で出せる問題か。出せない問題（理科・品詞・物語のゲーム・地図・ならべかえ・画像の問題）は、
      まちがえていても、ふつうのほうでコインがもらえる（もらえる場所がなくなるから） */
-  var RV_GAMES = /^(drill-[a-z0-9]+|kamakura-bunka|muromachi-shiwake|azuchi|edo-roju|edo-shonin|edo-bunka|roju-junban|kurofune)$/;
+  var RV_GAMES = /^(hanbai-drill-[a-z0-9]+|drill-[a-z0-9]+|kamakura-bunka|muromachi-shiwake|azuchi|edo-roju|edo-shonin|edo-bunka|roju-junban|kurofune)$/;
   function reviewable(k) {
     var p = String(k).split("|");
     return RV_GAMES.test(p[0]) && p[1] !== "地図でさがせ！" && !/：\d+番目$/.test(p[2] || "") && (p[2] || "").indexOf("［画像：") < 0;

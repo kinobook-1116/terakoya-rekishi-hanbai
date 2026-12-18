@@ -27,6 +27,8 @@ s = sub(s, "var batch = q8().slice(0, 50); if (!batch.length || !window.fetch) r
 s = sub(s, "function ADM() { return !!(window.ADMIN && ADMIN.on); }", "function ADM() { return false; }")
 # はじめの5分
 s = sub(s, "var BOOST_LEN = 15 * 60000;", "var BOOST_LEN = 5 * 60000;")
+s = sub(s, "/sougou\\.html/.test(location.pathname) && /mode=review/.test(location.search)", "/[?&]review=1/.test(location.search)")
+s = sub(s, "var RV_GAMES = /^(drill-[a-z0-9]+|", "var RV_GAMES = /^(hanbai-drill-[a-z0-9]+|drill-[a-z0-9]+|")
 s = s.replace("はじめの15分", "はじめの5分").replace("ここから15分間コイン", "ここから5分間コイン").replace("その日はじめて答えてから15分", "その日はじめて答えてから5分")
 # 集中ボーナスなし
 s = sub(s, "function focusTick() {\n", "function focusTick() { return; /* 販売版：集中ボーナスなし */\n")
@@ -66,6 +68,29 @@ b = sub(b, 'function player() { try { return localStorage.getItem("hub-player") 
 b = sub(b, 'function key() { return "hub-buddy:" + player(); }', 'function key() { return "hanbai-buddy:" + player(); }')
 b = "/* tools/port_rewards.py が作る（もとはゲーム館の buddy.js）。直接直さない */\n" + b
 open(os.path.join(root, "buddy.js"), "w", encoding="utf-8").write(b)
+
+# ---------- hubkit.js（復習の記録・ことば〔辞書とブックマーク〕・問題ごとの正答率・稼げる問題の目印） ----------
+h = open(os.path.join(src, "hubkit.js"), encoding="utf-8").read()
+h = sub(h, 'function player() { return ls("hub-player") || ""; }', 'function player() { try { return (JSON.parse(ls("hanbai-user") || "null") || {}).email || ""; } catch (e) { return ""; } }')
+h = h.replace('"hub-review:"', '"hanbai-review:"').replace('"hub-bm:"', '"hanbai-bm:"').replace('"hub-buddy:"', '"hanbai-buddy:"')
+# 辞書は、買った時代の分だけを販売用GASから受けとる（glossary.js は置かない）
+h = sub(h, """    ["glossary.js", "glossary-kokugo.js"].forEach(function (f, i) {""", """    var mk = document.createElement("i"); mk.id = "hk-gl"; mk.hidden = true; document.head.appendChild(mk);
+    var got = function (w) { window.GLOSSARY = w || []; window.GLOSSARY_KOKUGO = []; done(); done(); };
+    var c0 = null; try { c0 = JSON.parse(sessionStorage.getItem("hanbai-gl") || "null"); } catch (e) { }
+    if (c0) got(c0);
+    else if (window.HANBAI && HANBAI.ready() && HANBAI.loggedIn()) HANBAI.call("glossary").then(function (j) { var w = (j && j.ok && j.words) || []; try { sessionStorage.setItem("hanbai-gl", JSON.stringify(w)); } catch (e) { } got(w); }).catch(function () { got([]); });
+    else got([]);
+    if (0) [].forEach(function (f, i) {""")
+# ゲーム館の下のメニューは出さない（販売版は nav.js）
+h = sub(h, "  function mountFab() {\n    addCss();\n", "  function mountFab() {\n    addCss(); return; /* 販売版：メニューは nav.js */\n")
+# 「この言葉の問題をとく」（ゲーム館の総合ページ）は販売版にはない
+h = re.sub(r"\(e\.s === \"kokugo\" \? \"\" : '<a class=\"hk-go\" href=\"sougou\.html.*?</a>'\) \+", "", h)
+assert "sougou.html?mode=word" not in h, "ことばの問題リンクが消えていない"
+# 教科のえらび：販売版は社会・歴史だけ
+h = re.sub(r"var SUBJ = \[.*?\];", 'var SUBJ = [{ id: "shakai", n: "社会", u: [["rekishi", "歴史"]] }];', h, count=1, flags=re.S)
+h = "/* tools/port_rewards.py が作る（もとはゲーム館の hubkit.js）。直接直さない */\n" + h
+open(os.path.join(root, "hubkit.js"), "w", encoding="utf-8").write(h)
+shutil.copy(os.path.join(src, "furigana.js"), os.path.join(root, "furigana.js"))
 
 # ---------- 絵とカードの表 ----------
 os.makedirs(os.path.join(root, "data"), exist_ok=True)

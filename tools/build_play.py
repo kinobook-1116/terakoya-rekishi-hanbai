@@ -36,17 +36,21 @@ page = head + """<script src="config.js"></script><script src="auth.js"></script
 window.HUB=(function(){
   var tries={}, sid=Date.now().toString(36);
   function strip(s){ if(s===undefined||s===null) return ""; var d=document.createElement("div"); d.innerHTML=String(s); return (d.textContent||"").replace(/\\s+/g," ").trim().slice(0,400); }
-  function game(){ return (window.APP_DATA&&APP_DATA.id)||""; }
-  function log(o){ o=o||{}; var key=strip(o.sec)+"|"+strip(o.q)+"|"+(o.step||""); tries[key]=(tries[key]||0)+1;
-    var r={ev:"回答",sid:sid,game:game(),title:(window.APP_DATA&&APP_DATA.title)||"",sec:strip(o.sec),q:strip(o.q),step:o.step||"",tryNo:tries[key],ans:strip(o.ans),
-      ok:o.ok===true?"○":o.ok===false?"×":"",correct:strip(o.correct),kind:o.kind||"",note:strip(o.note),mode:o.mode||""};
+  var REVIEW=/[?&]review=1/.test(location.search);
+  /* 復習では、ステージごとにもとのゲームとステージ名（_game・_sec）で記録する（ゲーム館の sougou.html と同じ） */
+  function cur(){ try{ return (typeof S!=="undefined"&&S&&APP.stages[S.si])||null; }catch(e){ return null; } }
+  function game(){ var st=cur(); return (st&&st._game)||(window.APP_DATA&&APP_DATA.id)||""; }
+  function secOf(sec){ var st=cur(); return (st&&st._sec&&strip(sec)===strip(st.name))?st._sec:sec; }
+  function log(o){ o=o||{}; var sec=secOf(o.sec); var key=game()+"|"+strip(sec)+"|"+strip(o.q)+"|"+(o.step||""); tries[key]=(tries[key]||0)+1;
+    var r={ev:"回答",sid:sid,game:game(),title:(cur()&&cur()._title)||(window.APP_DATA&&APP_DATA.title)||"",sec:strip(sec),q:strip(o.q),step:o.step||"",tryNo:tries[key],ans:strip(o.ans),
+      ok:o.ok===true?"○":o.ok===false?"×":"",correct:strip(o.correct),kind:o.kind||"",note:strip(o.note),mode:o.mode||(REVIEW?"復習":"")};
     try{ if(window.BUDDY) BUDDY.onAnswer(r); }catch(e){} }
   function mark(){}
   return {log:log,mark:mark,flush:function(){}};
 })();
 window.IMGS={};window.IMG=function(n){return n||"";};
 </script>
-<script src="buddy.js"></script><script src="items.js"></script><script src="maps.js"></script><script src="cats.js"></script>
+<script src="buddy.js"></script><script src="hubkit.js"></script><script src="items.js"></script><script src="maps.js"></script><script src="cats.js"></script>
 """ + wrap + """<script src="nav.js"></script><script src="play-loader.js"></script>
 </body>
 </html>

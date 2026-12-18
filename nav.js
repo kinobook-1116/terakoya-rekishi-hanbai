@@ -1,9 +1,10 @@
-/* 販売版の下のメニュー（ホーム・相棒・アイテム・アカウント）。index.html と play.html で読む。
+/* 販売版の下のメニュー（ホーム・復習・ことば・相棒・お宝カード）。index.html と play.html で読む。
    Android の戻る・ホームのボタン（ナビゲーションバー）や iPhone の下のバーとかさならないように、
    viewport-fit=cover ＋ env(safe-area-inset-bottom) で下にすき間をとる */
 (function () {
   var IS_HOME = /(^|\/)(index\.html)?$/.test(location.pathname);
-  var TABS = [["home", "🏠", "ホーム"], ["buddy", "🐾", "相棒"], ["item", "🎴", "アイテム"], ["me", "👤", "アカウント"]];
+  var TABS = [["home", "🏠", "ホーム"], ["review", "🔁", "復習"], ["bm", "📖", "ことば"], ["buddy", "🐾", "相棒"], ["item", "🎴", "お宝カード"]];
+  var IS_REVIEW = /play\.html$/.test(location.pathname) && /[?&]review=1/.test(location.search);
   var css = ".nv-bar{position:fixed;left:0;right:0;bottom:0;z-index:9100;display:flex;justify-content:space-around;background:#fffdf7;border-top:2px solid #e6d9bf;" +
     "padding:6px max(6px,env(safe-area-inset-left)) max(10px,calc(6px + env(safe-area-inset-bottom))) max(6px,env(safe-area-inset-right));box-shadow:0 -4px 14px rgba(0,0,0,.08)}" +
     ".nv-bar button{flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;border-radius:12px;padding:4px 2px;font:800 12px/1.2 'M PLUS 1p',sans-serif;color:#6f6151;cursor:pointer;min-height:48px}" +
@@ -32,10 +33,13 @@
     bar.innerHTML = TABS.map(function (t) { return '<button type="button" data-k="' + t[0] + '"><span class="i">' + (t[0] === "buddy" ? petIcon() : t[1]) + '</span>' + t[2] + '</button>'; }).join("");
     bar.onclick = function (e) {
       var b = e.target.closest("button"); if (!b) return;
-      if (IS_HOME) { location.hash = b.dataset.k; } else location.href = "index.html#" + b.dataset.k;
+      var k = b.dataset.k;
+      if (k === "bm") { if (window.HUBKIT && HUBKIT.open) HUBKIT.open("bm"); return; }
+      if (k === "review") { location.href = "play.html?review=1"; return; }
+      if (IS_HOME) { location.hash = k; } else location.href = "index.html#" + k;
     };
     document.body.appendChild(bar); document.body.classList.add("nv-has-bar", "hk-has-bar");
-    if (IS_HOME) active((location.hash || "#home").slice(1));
+    if (IS_HOME) active((location.hash || "#home").slice(1)); else if (IS_REVIEW) active("review");
   }
   window.NAV = { active: active, refreshPet: function () { if (bar) bar.querySelector('[data-k="buddy"] .i').innerHTML = petIcon(); } };
   viewportFit();

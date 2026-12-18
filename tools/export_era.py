@@ -15,6 +15,15 @@ for e in eras:
     m = re.search(r"\nconst APP = (\{.*?\});\n", html, re.S)
     app = json.loads(m.group(1))
     app["id"] = "hanbai-drill-" + e
+    # ことばの辞書（その時代の分）。販売用GASが、その時代を買った人にだけ渡す
+    G = json.loads(open(os.path.join(src, "glossary.js"), encoding="utf-8").read().split("=", 1)[1].rsplit(";", 1)[0])
+    own = [g for g in G if g.get("e") == e]
+    # 時代をまたぐ言葉（2026-12-18 木野さん：明治を解くのに江戸の身分制がいる、など）：
+    # その時代の問題文・説明・辞書の説明に出てくる、ほかの時代の言葉も入れる
+    text = json.dumps(app["stages"], ensure_ascii=False) + "".join(g["d"] for g in own)
+    def head(w): return re.sub(r"（[^）]*）", "", w)
+    more = [g for g in G if g.get("e") != e and len(head(g["w"])) >= 2 and head(g["w"]) in text]
+    app["glossary"] = own + more
     p = os.path.join(root, "export", e + ".json")
     json.dump(app, open(p, "w", encoding="utf-8"), ensure_ascii=False)
     print(f"○ {e}：{sum(len(s['qs']) for s in app['stages'])}問 → {p}")

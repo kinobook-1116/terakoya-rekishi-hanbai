@@ -1,0 +1,680 @@
+/* tools/port_rewards.py が作る（もとはゲーム館の hubkit.js）。直接直さない */
+/* 歴史ゲーム館の共通道具：復習の記録とブックマーク（辞書）
+   - buddy.js の onAnswer から HUBKIT.onAnswer(r) が呼ばれる（全ゲーム共通）
+   - 記録はこの端末の localStorage（プレイヤーごと）
+     hub-review:<名前>  … 問題ごとの成績 {key: {g,t,sec,q,step,c,n,miss,fn,fmiss,lastFirst,at}}
+     hub-bm:<名前>      … ブックマーク [{w,n,t,sec,at}]
+   - どのページにも左下に📖ボタン。☆は答えのあとの説明の横に出る */
+window.HUBKIT = (function () {
+  function ls(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
+  }
+  function player() { try { return (JSON.parse(ls("hanbai-user") || "null") || {}).email || ""; } catch (e) { return ""; } }
+  function jget(k, d) { try { return JSON.parse(ls(k) || "null") || d; } catch (e) { return d; } }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function key(r) { return [r.game, r.sec, r.q, r.step || ""].join("|"); }
+
+  /* ---------- ことばの辞書（glossary.js をあとから読む） ---------- */
+  var GL = null;
+  function loadGl(cb) {
+    if (GL) { cb && cb(); return; }
+    if (document.getElementById("hk-gl")) { if (cb) setTimeout(function () { loadGl(cb); }, 200); return; }
+    /* 社会（歴史）の glossary.js と、国語（品詞）の glossary-kokugo.js をあわせて使う */
+    var n = 0, done = function () { if (++n < 2) return; GL = (window.GLOSSARY || []).concat(window.GLOSSARY_KOKUGO || []); cb && cb(); };
+    var mk = document.createElement("i"); mk.id = "hk-gl"; mk.hidden = true; document.head.appendChild(mk);
+    var got = function (w) { window.GLOSSARY = w || []; window.GLOSSARY_KOKUGO = []; done(); done(); };
+    var c0 = null; try { c0 = JSON.parse(sessionStorage.getItem("hanbai-gl") || "null"); } catch (e) { }
+    if (c0) got(c0);
+    else if (window.HANBAI && HANBAI.ready() && HANBAI.loggedIn()) HANBAI.call("glossary").then(function (j) { var w = (j && j.ok && j.words) || []; try { sessionStorage.setItem("hanbai-gl", JSON.stringify(w)); } catch (e) { } got(w); }).catch(function () { got([]); });
+    else got([]);
+    if (0) [].forEach(function (f, i) {
+      if (i === 0 && window.GLOSSARY) { done(); return; }
+      var sc = document.createElement("script"); if (!i) sc.id = "hk-gl"; sc.src = f;
+      sc.onload = done; sc.onerror = done; document.head.appendChild(sc);
+    });
+  }
+  function norm(t) { return String(t || "").replace(/[\s　「」『』（）()]/g, ""); }
+  /* 言葉そのもの、または言葉の中にふくまれるいちばん長い見出し語をさがす */
+  function lookup(t) {
+    if (!GL || !t) return null;
+    var n = norm(t), best = null;
+    for (var i = 0; i < GL.length; i++) {
+      var raw = String(GL[i].w), alt = (raw.match(/（([^）]*)）/) || [])[1], w = norm(raw.replace(/（[^）]*）/g, ""));
+      if (w === n || (alt && norm(alt) === n)) return GL[i];
+      if (w.length >= 2 && n.indexOf(w) >= 0 && (!best || w.length > norm(best.w).length)) best = GL[i];
+    }
+    return best;
+  }
+
+  /* ---------- 復習の記録 ---------- */
+  var COOL = 60 * 60 * 1000;
+  function revKey() { return "hanbai-review:" + player(); }
+  function loadRev() { return jget(revKey(), {}); }
+  function saveRev(o) {
+    var ks = Object.keys(o);
+    if (ks.length > 3000) { ks.sort(function (a, b) { return (o[a].at || 0) - (o[b].at || 0); }); ks.slice(0, ks.length - 3000).forEach(function (k) { delete o[k]; }); }
+    ls(revKey(), JSON.stringify(o));
+  }
+  var recent = [];
+  /* 覚える言葉にするもの：仕分けは仕分けた言葉（グループ名は説明に）、ペアは「左 ― 右」、ほかは正解 */
+  /* ブックマークは「用語」だけ。答えが文のときは、その中の辞書の言葉が1つだけなら、その言葉にする */
+  function isTerm(t) { t = String(t || ""); return t.length >= 1 && t.length <= 16 && !/[。、！？\s―]/.test(t); }
+  function wordsIn(t) {
+    if (!GL) return [];
+    var n = norm(t), out = [];
+    GL.forEach(function (g) { var w = norm(g.w); if (w.length >= 2 && n.indexOf(w) >= 0) out.push(g); });
+    return out.filter(function (g) { return !out.some(function (h) { return h !== g && norm(h.w).length > norm(g.w).length && norm(h.w).indexOf(norm(g.w)) >= 0; }); });
+  }
+  function termOf(r) {
+    if (!r.correct || r.kind === "正誤" || r.kind === "仕分け" || r.kind === "ペア") return null;
+    var a = String(r.correct).replace(/^[『「]|[』」]$/g, "");
+    if (isTerm(a)) {
+      /* 答えの表記のまま入れる（「天守閣」は「天守閣」）。説明は辞書から */
+      var g = lookup(a);
+      return { w: a, pre: "", g: g };
+    }
+    var ws = wordsIn(a);
+    if (ws.length === 1) return { w: ws[0].w, pre: "", g: ws[0] };
+    return null;
+  }
+  function baseTerm(r) {
+    if (r.kind === "仕分け") { var it = String(r.q).replace(/^[^：]*：/, ""); return { w: it, pre: "【" + r.correct + "】" }; }
+    if (r.kind === "ペア") return { w: r.q + " ― " + r.correct, pre: "" };
+    return { w: r.correct, pre: "" };
+  }
+  /* ---------- 問題ごとの正答率（一度でもまちがえた問題だけ、問題の画面に出す） ----------
+     HUBKIT.qrate({sec, q, step, game}) … 問題を出すときに1回だけ呼ぶ。HUB.log に渡すのと同じ sec・q・step を渡す。
+       これまでの「1回目の答え」の正解数 / 出題数を、まちがえたことがあれば html で返す（なければ ""）。
+       呼んだ問題は「新しく出した」と覚えておき、次の答えを1回目として数える
+       （同じページで同じ問題をもう一度出したときも、出題回数に入るように） */
+  var shown = {}, lastGame = "";
+  function hstrip(s) {
+    if (s === undefined || s === null) return "";
+    var d = document.createElement("div"); d.innerHTML = String(s);
+    return (d.textContent || "").replace(/\s+/g, " ").trim().slice(0, 400);
+  }
+  function pageGame() { return lastGame || (location.pathname.split("/").pop() || "").replace(/\.html?$/, ""); }
+  function qkey(o) { return [o.game || pageGame(), hstrip(o.sec), hstrip(o.q), o.step || ""].join("|"); }
+  function qstat(o) {
+    var x = loadRev()[qkey(o)];
+    if (!x || !x.miss || !x.fn) return null;
+    return { n: x.fn, ok: Math.max(0, x.fn - x.fmiss), miss: x.miss };
+  }
+  function qrate(o) {
+    o = o || {}; if (!player()) return "";
+    var k = qkey(o), st = qstat(o); shown[k] = 1;
+    addCss();
+    var cn = o.mini ? "" : coinTag(k);
+    if (!st) return cn ? '<div class="hk-qline">' + cn + '</div>' : "";
+    var pct = Math.round(st.ok / st.n * 100), cls = pct >= 80 ? "hi" : pct >= 50 ? "mid" : "lo";
+    if (o.mini) return ' <span class="hk-qrate mini ' + cls + '" title="この問題の正答率（これまで ' + st.n + '回中 ' + st.ok + '回正解）">📊' + pct + '%</span>';
+    return '<div class="hk-qline">' + cn + '<span class="hk-qrate ' + cls + '">📊 この問題の正答率 <b>' + pct + '%</b><span>（これまで ' + st.n + '回中 ' + st.ok + '回正解）</span></span></div>';
+  }
+  /* 稼げる問題の目印（items.js の ITEMS.earn）。1回目で正解するとコインがもらえるか、きょうはもうもらったか */
+  var EARN = {
+    coin: ["on", "🪙 1回目で正解すると コイン"],
+    recall: ["on rc", "🪙✨ 思い出せたら おまけつき"],
+    done: ["off", "✔ きょうの コインはもらったよ（れんしゅう）"],
+    used: ["off", "✔ きょうは おしまい（れんしゅう）"],
+    review: ["off rv", "🔁 まちがえた問題：コインは「復習」でもらえるよ"],
+    page: ["off", "🔁 れんしゅう（コインはなし）"]
+  };
+  function earnOf(k) { try { return window.ITEMS && ITEMS.earn ? ITEMS.earn(k) : ""; } catch (e) { return ""; } }
+  function coinTag(k) { var e = EARN[earnOf(k)]; return e ? '<span class="hk-earn ' + e[0] + '">' + e[1] + '</span>' : ""; }
+  /* ステージやリストの横に出す小さい目印。keysList は問題ごとの key の配列の配列（1問が段階に分かれるときのため） */
+  function earnCount(keysList) {
+    var n = 0, rc = 0, rv = 0, all = 0;
+    (keysList || []).forEach(function (ks) {
+      all++;
+      var e = ""; try { e = window.ITEMS && ITEMS.earnAny ? ITEMS.earnAny(ks) : ""; } catch (x) { }
+      if (e === "coin" || e === "recall") n++; if (e === "recall") rc++; if (e === "review") rv++;
+    });
+    return { n: n, recall: rc, rv: rv, all: all, on: !!(player() && window.ITEMS && ITEMS.earn) };
+  }
+  /* ホームのステージカードにも目印を出す（2026-12-14 木野さん）。
+     ゲームのHTMLを読んで、記録係の GAME と const APP を取り出し、ステージの問題の key を作る（drills/template.html の stageKeys と同じ形） */
+  var apps = {};
+  function cutObj(code, k) {
+    var d = 0;
+    for (var p = k; p < code.length; p++) {
+      var c = code[p];
+      if (c === '"' || c === "'" || c === "`") { p++; while (p < code.length && code[p] !== c) { if (code[p] === "\\") p++; p++; } continue; }
+      if (c === "/" && code[p + 1] === "/") { while (p < code.length && code[p] !== "\n") p++; continue; }
+      if (c === "/" && code[p + 1] === "*") { p = code.indexOf("*/", p + 2) + 1; continue; }
+      if (c === "{" || c === "[") d++;
+      if (c === "}" || c === "]") { d--; if (d === 0) return code.slice(k, p + 1); }
+    }
+    return "";
+  }
+  function loadApp(file) {
+    if (!apps[file]) apps[file] = fetch(file, { cache: "no-cache" }).then(function (r) { return r.text(); }).then(function (txt) {
+      var gm = /var GAME = "([^"]+)"/.exec(txt), i = txt.indexOf("const APP");
+      if (!gm || i < 0) return null;
+      var A = (new Function("return (" + cutObj(txt, txt.indexOf("{", i)) + ")"))();
+      return { game: gm[1], stages: A.stages || [] };
+    }).catch(function () { return null; });
+    return apps[file];
+  }
+  function stageKeys(game, st) {
+    var K = function (q, step) { return [game, hstrip(st.name), hstrip(q), step || ""].join("|"); };
+    var ask = st.ask || "";
+    if (st.type === "sort") return st.items.map(function (it) { return [K((st.ask || "どのグループ？") + "：" + (it[0] || it[4]))]; });
+    if (st.type === "match") return st.pairs.map(function (it) { return [K(it[0])]; });
+    if (st.type === "order") return st.items.map(function (x, i) { return [K((st.ask || "古い順") + "：" + (i + 1) + "番目")]; });
+    if (st.type === "map") return st.qs.map(function (q) { return [K(q.q)]; });
+    if (st.type === "pick") return st.qs.map(function (q) {
+      var t = q.q || ask, dup = st.qs.filter(function (x) { return (x.q || ask) === t; }).length > 1;
+      return [K(t + (dup ? "（" + q.opts.join("／") + "）" : "") + (q.img ? "［画像：" + q.img + "］" : ""))];
+    });
+    if (st.type === "flow") return st.qs.map(function (q) { return q.items.map(function (x, n) { return K("流れ「" + q.items.join("→") + "」の" + (n + 1) + "番目"); }); });
+    if (st.type === "type") return st.qs.map(function (q) { return [K((q.cloze || q.q || st.q || ask) + (q.hints && q.hints[0] ? "（ヒント1：" + q.hints[0] + "）" : ""), "記述")]; });
+    if (st.type === "tf") return st.qs.map(function (q) { return [K(q.q + "（" + q.opts.slice().sort().join("／").slice(0, 160) + "）")]; });
+    return [];
+  }
+  /* root の中の [data-earn="ファイル|ステージ名"] に目印を入れる */
+  function fillEarn(root) {
+    if (!player() || !window.ITEMS || !ITEMS.earn) return;
+    (root || document).querySelectorAll("[data-earn]").forEach(function (el) {
+      var v = el.getAttribute("data-earn"), i = v.indexOf("|"), file = v.slice(0, i), name = v.slice(i + 1);
+      loadApp(file).then(function (A) {
+        if (!A) return;
+        var st = A.stages.filter(function (x) { return x.name === name; })[0];
+        if (!st) return;
+        var ks = stageKeys(A.game, st);
+        el.innerHTML = el.hasAttribute("data-only") ? (earnCount(ks).n ? earnBadge(ks) : "") : earnBadge(ks);
+      });
+    });
+  }
+  /* ---------- 理科・国語のページ（const APP がないページ）の問題の key ----------
+     理科（rika-src/common/game.js）：sec は単元名、q は問題文。まとめの単元はそれより前の単元の問題もまぜる
+     品詞（hinshi-src/game.js）：探せ・当てろ・仲間外れ（sec は「名詞・探せ」など）と、品詞分類表の道（段階ごと） */
+  function rikaUnits(gid, QS) {
+    var K = function (sec, q) { return [gid, hstrip(sec), hstrip(q), ""].join("|"); };
+    return (QS || []).map(function (Q) {
+      var all = Q.qs.slice();
+      if (Q.mix) QS.forEach(function (x) { if (x.n < Q.n && !x.mix) x.qs.forEach(function (q) { if (!q.tf) all.push(q); }); });
+      return { n: Q.n, keys: all.map(function (q) { return [K(Q.t, q.k || q.q)]; }) };
+    });
+  }
+  var H_ORDER = ["名詞", "動詞", "形容詞", "形容動詞", "副詞", "連体詞", "接続詞", "感動詞", "助詞", "助動詞"];
+  var H_NEAR = { "名詞": ["副詞", "形容動詞", "動詞", "連体詞"], "動詞": ["名詞", "形容詞", "助動詞", "連体詞"], "形容詞": ["形容動詞", "助動詞", "連体詞", "動詞"], "形容動詞": ["形容詞", "名詞", "連体詞", "副詞"], "副詞": ["連体詞", "形容詞", "形容動詞", "接続詞"], "連体詞": ["形容詞", "副詞", "動詞", "名詞"], "接続詞": ["副詞", "助詞", "感動詞", "名詞"], "感動詞": ["副詞", "接続詞", "名詞", "助詞"], "助動詞": ["助詞", "形容詞", "動詞", "形容動詞"], "助詞": ["助動詞", "接続詞", "名詞", "副詞"] };
+  var H_ROUTE = { "動詞": ["自立語", "活用がある", "y"], "形容詞": ["自立語", "活用がある", "y"], "形容動詞": ["自立語", "活用がある", "y"], "名詞": ["自立語", "活用がない", 1], "副詞": ["自立語", "活用がない", 3], "連体詞": ["自立語", "活用がない", 3], "接続詞": ["自立語", "活用がない", 2], "感動詞": ["自立語", "活用がない", 2], "助動詞": ["付属語"], "助詞": ["付属語"] };
+  function hinshiSteps(h) {
+    var r = H_ROUTE[h], out = ["自立語か付属語か", "活用があるか"];
+    if (r[0] === "自立語") {
+      if (r[2] === "y") out.push("言い切りの形");
+      else { out.push("主語になれるか"); if (r[2] >= 2) out.push("文の中での役目"); if (r[2] >= 3) out.push("何を修飾するか"); }
+    }
+    out.push("何詞か"); return out;
+  }
+  function hinshiUnits(WORDS, DRILL) {
+    var G = "hinshi-quest", K = function (sec, q, step) { return [G, hstrip(sec), hstrip(q), step || ""].join("|"); };
+    var plainS = function (x) { return String(x).replace(/\{(.+?)\}/g, "［$1］"); };
+    var tp = function (t) { return t.map(function (x) { return x[0]; }).join(""); };
+    var sotoQ = function (it) { return it.ask + "：" + it.ss.map(plainS).join("／"); };
+    var out = {}, corpus = (DRILL && DRILL.corpus) || [];
+    H_ORDER.forEach(function (h) {
+      out[h + "|sagase"] = corpus.filter(function (t) { return t.some(function (x) { return x[1] === h; }); }).map(function (t) { return [K(h + "・探せ", tp(t) + "（" + h + "を探す）")]; });
+      var at = ((DRILL.ate || {})[h] || []).map(function (it) { return [K(h + "・当てろ", it.ask + "：" + plainS(it.s))]; });
+      corpus.forEach(function (t) { t.forEach(function (x, i) {
+        if (x[1] === h || (H_NEAR[h] || []).indexOf(x[1]) >= 0) at.push([K(h + "・当てろ", "何詞：" + t.map(function (y, j) { return j === i ? "［" + y[0] + "］" : y[0]; }).join(""))]);
+      }); });
+      out[h + "|ateru"] = at;
+      out[h + "|soto"] = ((DRILL.soto || {})[h] || []).map(function (it) { return [K(h + "・仲間外れ", sotoQ(it))]; });
+    });
+    out["全部|soto"] = []; H_ORDER.forEach(function (h) { ((DRILL.soto || {})[h] || []).forEach(function (it) { out["全部|soto"].push([K("総まとめ・仲間外れ", sotoQ(it))]); }); });
+    out.road = []; Object.keys(WORDS || {}).forEach(function (h) { if (!H_ROUTE[h]) return; WORDS[h].forEach(function (w) {
+      var q = w[1] + "（" + String(w[0]).replace(/[{}]/g, "") + "）";
+      out.road.push(hinshiSteps(h).map(function (st) { return K("品詞分類表の道", q, st); }));
+    }); });
+    return out;
+  }
+  /* ページの window.名前= の値を読む（ホームから理科・国語のページの問題を数えるため） */
+  var pages = {};
+  function loadVars(file, names) {
+    if (!pages[file]) pages[file] = fetch(file, { cache: "no-cache" }).then(function (r) { return r.text(); }).catch(function () { return ""; });
+    return pages[file].then(function (txt) {
+      var o = {};
+      names.forEach(function (n) {
+        var m = new RegExp("window\\." + n + "\\s*=\\s*").exec(txt); if (!m) return;
+        try { o[n] = (new Function("return (" + cutObj(txt, m.index + m[0].length) + ")"))(); } catch (e) { }
+      });
+      return o;
+    });
+  }
+  /* 理科・国語のページ全体で、きょうまだもらえる問題の数（Promise） */
+  function pageEarn(file) {
+    if (!player() || !window.ITEMS || !ITEMS.earn) return Promise.resolve(0);
+    return loadVars(file, ["UNIT", "QUESTS", "WORDS", "DRILL"]).then(function (o) {
+      var lists = [];
+      if (o.DRILL) { var u = hinshiUnits(o.WORDS, o.DRILL); Object.keys(u).forEach(function (k) { lists = lists.concat(u[k]); }); }
+      else if (o.QUESTS && o.UNIT) rikaUnits(o.UNIT.id, o.QUESTS).forEach(function (x) { lists = lists.concat(x.keys); });
+      return earnCount(lists).n;
+    });
+  }
+  /* ステージの組 [[ファイル, ステージ名], …] のうち、きょうまだコインがもらえる問題の数（Promise） */
+  function earnFor(list) {
+    if (!player() || !window.ITEMS || !ITEMS.earn) return Promise.resolve(0);
+    var files = {}; (list || []).forEach(function (x) { files[x[0]] = 1; });
+    return Promise.all(Object.keys(files).map(loadApp)).then(function () {
+      return Promise.all((list || []).map(function (x) {
+        return loadApp(x[0]).then(function (A) {
+          if (!A) return 0;
+          var st = A.stages.filter(function (y) { return y.name === x[1]; })[0];
+          return st ? earnCount(stageKeys(A.game, st)).n : 0;
+        });
+      }));
+    }).then(function (ns) { return ns.reduce(function (a, b) { return a + b; }, 0); });
+  }
+  function earnBadge(keysList, long) {
+    var c = earnCount(keysList); if (!c.on || !c.all) return "";
+    addCss();
+    if (!c.n && c.rv) return '<span class="hk-earn rv sm">🔁 まちがえた問題は 復習でコイン</span>';
+    if (!c.n) return '<span class="hk-earn off sm">' + (long ? "✔ きょうはコインなし（れんしゅう）" : "✔ きょうは おしまい") + '</span>';
+    return '<span class="hk-earn on sm">🪙 あと ' + c.n + (c.n === c.all ? "" : "/" + c.all) + '問' + (c.recall ? " ✨" + c.recall : "") + '</span>';
+  }
+  function onAnswer(r) {
+    if (r && r.game) lastGame = r.game;
+    if (!r || r.ev !== "回答" || (r.ok !== "○" && r.ok !== "×") || !player()) return;
+    var o = loadRev(), k = key(r), x = o[k] || { g: r.game, t: r.title, sec: r.sec, q: r.q, step: r.step || "", n: 0, miss: 0, fn: 0, fmiss: 0 };
+    x.c = r.correct; x.t = r.title; x.n++; if (r.ok === "×") x.miss++;
+    var first = r.tryNo === 1 || shown[k]; delete shown[k];
+    if (first) {
+      x.fn++; if (r.ok === "×") x.fmiss++;
+      /* 2回続けて1回目でまちがえたら、1時間は復習で選べない（ひと休み） */
+      if (r.ok === "×" && x.lastFirst === "×") x.cool = Date.now(); else if (r.ok === "○") delete x.cool;
+      x.lastFirst = r.ok;
+    }
+    x.at = Date.now();
+    o[k] = x; saveRev(o);
+    setTimeout(revCoin, 50);
+    var tm = termOf(r);
+    if (tm) {
+      recent = recent.filter(function (a) { return a.w !== tm.w; });
+      recent.unshift({ w: tm.w, n: tm.pre, t: r.title, sec: r.sec, q: r.q });
+      recent = recent.slice(0, 12);
+      setTimeout(function () { addStar(r, tm, r.ok !== "○"); }, 80);
+    }
+  }
+  /* まちがえた問題：さいごの1回目がまちがい。まちがえやすい：1回目で2回以上まちがえた */
+  function lists() {
+    var o = loadRev(), wrong = [], hard = [];
+    Object.keys(o).forEach(function (k) {
+      var x = o[k]; x.key = k;
+      if (x.lastFirst === "×") wrong.push(x);
+      if (x.fmiss >= 2 || (x.miss >= 3)) hard.push(x);
+    });
+    /* 相棒の「1回目でまちがえた」記録（前からある分）も入れる */
+    try {
+      var b = JSON.parse(ls("hanbai-buddy:" + player()) || "null");
+      if (b && b.missed) Object.keys(b.missed).forEach(function (k) {
+        if (o[k]) return;
+        var p = k.split("|");
+        wrong.push({ key: k, g: p[0], sec: p[1], q: p[2], step: p[3] || "", t: "", fmiss: 1, miss: 1, at: Number(b.missed[k]) || 0, old: true });
+      });
+    } catch (e) {}
+    wrong.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    var now = Date.now();
+    [wrong, hard].forEach(function (l) { l.forEach(function (x) { x.rest = x.cool && now - x.cool < COOL ? Math.ceil((COOL - (now - x.cool)) / 60000) : 0; }); });
+    hard.sort(function (a, b) { return (b.fmiss - a.fmiss) || (b.miss - a.miss); });
+    return { wrong: wrong, hard: hard, all: o };
+  }
+
+  /* ---------- ブックマーク ---------- */
+  function bmKey() { return "hanbai-bm:" + player(); }
+  function loadBm() { return jget(bmKey(), []); }
+  function saveBm(a) { ls(bmKey(), JSON.stringify(a.slice(0, 1000))); }
+  function hasBm(w) { return loadBm().some(function (b) { return b.w === w; }); }
+  function addBm(e) {
+    if (!player()) { alert("目次で「だれがあそぶ？」をえらんでから使ってね"); return false; }
+    var a = loadBm().filter(function (b) { return b.w !== e.w; });
+    e.at = Date.now(); a.unshift(e); saveBm(a);
+    try { if (window.HUB && HUB.mark) HUB.mark("ブックマーク", { sec: e.sec, q: e.w, note: e.n }); } catch (x) {}
+    return true;
+  }
+  function delBm(w) { saveBm(loadBm().filter(function (b) { return b.w !== w; })); }
+
+  function textOf(el) { if (!el) return ""; var c = el.cloneNode(true); c.querySelectorAll && c.querySelectorAll("rt").forEach(function (x) { x.remove(); }); return (c.textContent || "").replace(/\s+/g, " ").trim(); }
+  /* 答えのあとの説明の横に☆をつける */
+  function addStar(r, tm, wrongCase) {
+    var box = null, cands = document.querySelectorAll("#fb .fb, #res .result, .fb.good, .fb.bad, .result");
+    if (cands.length) box = cands[cands.length - 1];
+    if (!box || box.querySelector(".hk-star")) return;
+    if (wrongCase && !/正解は|こたえ|答え/.test(textOf(box))) return; /* まちがいの直後で正解が出ていないときは出さない */
+    var n = tm.g ? tm.g.d : tm.pre + (textOf(box.querySelector(".n")) || textOf(box).replace(/^[^\s]*\s*/, "").slice(0, 140));
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "hk-star";
+    function draw() { var on = hasBm(tm.w); b.classList.toggle("on", on); b.textContent = (on ? "★ 覚える言葉に入れた：" : "☆ 覚える言葉に入れる：") + tm.w; }
+    draw();
+    b.onclick = function (ev) {
+      ev.stopPropagation();
+      if (hasBm(tm.w)) delBm(tm.w); else addBm({ w: tm.w, n: n, t: r.title, sec: r.sec, q: r.q });
+      draw(); badge();
+    };
+    box.appendChild(b);
+  }
+
+  /* ---------- 📖 ボタンと辞書パネル ---------- */
+  var css = ".hk-qline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px}.hk-qline .hk-qrate{margin:0}.hk-earn{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:800;border:1.5px solid}.hk-earn.on{background:#fff6d6;color:#6b4e00;border-color:#e2bf55}.hk-earn.rc{background:#fff0c2;border-color:#d9a521}.hk-earn.rv{background:#eef3fa;color:#35557f;border-color:#b9cbe3}.hk-earn.off{background:#f1efeb;color:#8a8175;border-color:#dcd6cc;font-weight:700}.hk-earn.sm{font-size:12px;padding:1px 8px;white-space:nowrap}.hk-qrate{display:inline-block;margin:6px 0 2px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#fdecea;color:#a23b2a;border:1.5px solid #f0b8ad}.hk-qrate b{font-size:15px;margin:0 2px}.hk-qrate span{font-weight:600;font-size:12px;opacity:.85}.hk-qrate.mini{margin:0 0 0 4px;padding:0 6px;font-size:11px;vertical-align:middle;white-space:nowrap}.hk-qrate.mid{background:#fff4dc;color:#8a5a00;border-color:#efd28f}.hk-qrate.hi{background:#e6f4ea;color:#2d6a3e;border-color:#aed8b9}" +
+    "rt{font-size:.5em;font-weight:700;color:#7a6a55}ruby{ruby-position:over}.hk-bar{position:fixed;left:0;right:0;bottom:0;z-index:9100;display:flex;justify-content:space-around;background:#fffdf7;border-top:2px solid #e6d9bf;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.08)}" +
+    ".hk-bar button{flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;border-radius:12px;padding:4px 2px;font:800 12px/1.2 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;color:#6f6151;cursor:pointer}" +
+    ".hk-bar button .i{position:relative;font-size:24px;line-height:28px;height:28px;display:block}" +
+    ".hk-bar button .i.pet img{height:30px;width:auto;margin-top:-2px}" +
+    ".hk-bar button .i .hk-rc{position:absolute;right:-14px;top:-6px;font-style:normal;font-size:15px}.hk-bar button .i b{position:absolute;right:-12px;top:-4px;min-width:18px;height:18px;border-radius:9px;background:#d9a521;color:#2a2118;font:900 11px/18px sans-serif;padding:0 4px}" +
+    ".hk-bar button{white-space:nowrap;min-width:0}.hk-bar .sm{font-size:10px;letter-spacing:-.03em}" +
+    ".hk-bar button.on{color:#1d3557;background:#e8eef5}" +
+    "body.hk-has-bar{padding-bottom:84px}" +
+    ".hk-fab{position:fixed;left:14px;bottom:14px;z-index:9000;width:58px;height:58px;border-radius:50%;border:3px solid #fff;background:#1d3557;color:#fff;font-size:28px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}" +
+    ".hk-fab b{position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;border-radius:11px;background:#d9a521;color:#2a2118;font:900 12px/22px sans-serif;padding:0 5px}" +
+    ".hk-star{display:block;margin-top:8px;font:800 14px/1.3 'Zen Maru Gothic',sans-serif;padding:7px 12px;border-radius:99px;border:2px solid #d9a521;background:#fffbea;color:#6b4e00;cursor:pointer;text-align:left}" +
+    ".hk-star.on{background:#d9a521;color:#2a2118}" +
+    ".hk-over{position:fixed;inset:0;z-index:9600;background:rgba(10,20,35,.45);display:flex;justify-content:flex-start}" +
+    ".hk-pan{width:min(440px,100%);height:100%;background:#fffdf7;color:#2a2118;display:flex;flex-direction:column;font:500 15px/1.6 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;box-shadow:4px 0 24px rgba(0,0,0,.3)}" +
+    ".hk-pan header{background:#1d3557;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px}" +
+    ".hk-pan header h2{margin:0;font:800 20px/1.2 'Shippori Mincho B1',serif;flex:1}" +
+    ".hk-pan header button{font-size:22px;background:none;border:0;color:#fff;cursor:pointer}" +
+    ".hk-tabs{display:flex;gap:6px;padding:10px 12px 0}" +
+    ".hk-subj,.hk-unit{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}.hk-subj button,.hk-unit button{font:800 14px/1 inherit;font-family:inherit;padding:9px 14px;border-radius:99px;border:2px solid #e6d9bf;background:#fffdf7;color:#2a2118;cursor:pointer}" +
+    ".hk-subj button{font-size:15px;padding:10px 18px}.hk-subj button.on{background:#1d3557;color:#fff;border-color:#1d3557}.hk-unit button.on{background:#d9a521;border-color:#d9a521;color:#2a2118}.hk-unit button:disabled{opacity:.4;cursor:default}" +
+    ".hk-tabs button{flex:1;font:800 14px/1 inherit;font-family:inherit;padding:10px 6px;border-radius:10px 10px 0 0;border:2px solid #e6d9bf;border-bottom:0;background:#f3ead9;color:#6f6151;cursor:pointer}" +
+    ".hk-tabs button.on{background:#fffdf7;color:#1d3557}" +
+    ".hk-body{flex:1;overflow:auto;padding:12px 14px 30px;border-top:2px solid #e6d9bf}" +
+    ".hk-body input{width:100%;font:600 17px/1 inherit;font-family:inherit;padding:12px;border-radius:12px;border:2px solid #e6d9bf;margin-bottom:10px}" +
+    ".hk-it{border:2px solid #e6d9bf;border-radius:14px;padding:10px 12px;margin:0 0 10px;background:#fff}" +
+    ".hk-it .w{font:900 18px/1.3 inherit;font-family:inherit;display:flex;gap:8px;align-items:flex-start}" +
+    ".hk-it .w span{flex:1}" +
+    ".hk-it .w button{border:0;background:none;font-size:20px;cursor:pointer;color:#d9a521;padding:0}" +
+    ".hk-it .n{color:#4a3f33;font-size:14.5px;margin-top:4px}" +
+    ".hk-it .src{color:#8a7c69;font-size:12.5px;margin-top:4px}" +
+    ".hk-go{display:inline-block;margin-top:6px;font-weight:800;font-size:13.5px;color:#1d3557;background:#e8eef5;border-radius:99px;padding:4px 12px;text-decoration:none}" +
+    ".hk-empty{color:#6f6151;padding:10px 4px}" +
+    "@media (prefers-color-scheme:dark){.hk-bar{background:#1d2c3e;border-color:#2f425a}.hk-bar button{color:#b9ad9a}.hk-bar button.on{color:#9fc3ea;background:#14202e}.hk-pan{background:#1d2c3e;color:#f3ead9}.hk-it{background:#14202e;border-color:#2f425a}.hk-it .n{color:#d8ccb8}.hk-tabs button{background:#14202e;border-color:#2f425a}.hk-tabs button.on{background:#1d2c3e;color:#9fc3ea}.hk-body{border-color:#2f425a}.hk-body input{background:#14202e;color:#f3ead9;border-color:#2f425a}}";
+  function addCss() { if (document.getElementById("hk-css")) return; var s = document.createElement("style"); s.id = "hk-css"; s.textContent = css; document.head.appendChild(s); }
+  var bar, bmBtn;
+  /* 復習ボタンの🪙：復習で解けばきょうコインがもらえる問題があるとき（2026-12-14 木野さん：まちがえた問題は復習で稼ぐ） */
+  function revCount() {
+    if (!player() || !window.ITEMS || !ITEMS.earn) return 0;
+    var L = lists(), seen = {}, n = 0;
+    L.wrong.concat(L.hard).forEach(function (x) {
+      if (x.rest || seen[x.key]) return; seen[x.key] = 1;
+      var e = ITEMS.earn(x.key, "復習"); if (e === "coin" || e === "recall") n++;
+    });
+    return n;
+  }
+  function revCoin() {
+    if (!bar) return; var el = bar.querySelector(".hk-rc"); if (!el) return;
+    var n = 0; try { n = revCount(); } catch (e) { }
+    el.hidden = !n; el.title = n ? "復習で、きょうコインがもらえる問題 " + n + "問" : "";
+  }
+  function badge() { if (!bmBtn) return; var n = loadBm().length, b = bmBtn.querySelector("b"); if (b) b.textContent = n ? n : ""; b && (b.style.display = n ? "" : "none"); }
+  function petIcon() {
+    try {
+      var s = JSON.parse(ls("hanbai-buddy:" + player()) || "null");
+      if (s && s.cur && s.pets && s.pets[s.cur]) {
+        var xp = s.pets[s.cur].xp || 0, TH = [0, 100, 300, 700, 1500], lv = 0;
+        for (var i = 0; i < TH.length; i++) if (xp >= TH[i]) lv = i;
+        return '<img src="img/buddy/' + s.cur + '_' + (lv + 1) + '.webp" alt="">';
+      }
+    } catch (e) {}
+    return "🐾";
+  }
+  var IS_HUB = /(^|\/)(index\.html)?$/.test(location.pathname);
+  function go(v) {
+    if (IS_HUB) { if (location.hash !== "#" + v) location.hash = v; else window.dispatchEvent(new HashChangeEvent("hashchange")); }
+    else { if (v === "home" && window.HUBRET) HUBRET.setRet(); location.href = "index.html#" + v; }
+  }
+  function barActive(v) { if (!bar) return; bar.querySelectorAll("[data-k]").forEach(function (b) { b.classList.toggle("on", b.dataset.k === v); }); }
+  function mountFab() {
+    addCss(); return; /* 販売版：メニューは nav.js */
+    if (bar) return;
+    bar = document.createElement("nav");
+    bar.className = "hk-bar"; bar.setAttribute("aria-label", "寺子屋クエストのメニュー");
+    bar.innerHTML =
+      '<button type="button" data-k="home"><span class="i">🏠</span>ホーム</button>' +
+      '<button type="button" data-k="review"><span class="i">🔁<i class="hk-rc" hidden>🪙</i></span>復習</button>' +
+      '<button type="button" data-k="bm"><span class="i">📖<b></b></span>ことば</button>' +
+      '<button type="button" data-k="buddy"><span class="i pet">' + petIcon() + '</span>相棒</button>' +
+      '<button type="button" data-k="item"><span class="i">🎴</span>お宝カード</button>';
+    bar.onclick = function (e) {
+      var b = e.target.closest("[data-k]"); if (!b) return;
+      var k = b.dataset.k;
+      if (k === "bm") { open("bm"); return; }
+      if (k === "review") { location.href = "sougou.html?mode=review"; return; }
+      go(k);
+    };
+    document.body.appendChild(bar);
+    document.body.classList.add("hk-has-bar");
+    bmBtn = bar.querySelector('[data-k="bm"]');
+    badge(); revCoin();
+    if (/sougou\.html/.test(location.pathname) && /mode=review/.test(location.search)) barActive("review");
+    else if (IS_HUB) barActive((location.hash || "#home").slice(1));
+  }
+  var tab = "bm", query = "";
+  /* 教科 → 単元のタブ（2026-12-09）。データがない単元はグレー */
+  var SUBJ = [{ id: "shakai", n: "社会", u: [["rekishi", "歴史"]] }];
+  var dsel = jget("hk-dsel", { s: "shakai", u: "rekishi" });
+  function subjOf(e) { return e.s || "shakai"; }
+  function unitOf(e) { return e.u || "rekishi"; }
+  function inSel(e) { return subjOf(e) === dsel.s && unitOf(e) === dsel.u; }
+  function subjBar() {
+    var sj = SUBJ.filter(function (x) { return x.id === dsel.s; })[0] || SUBJ[1];
+    return '<div class="hk-subj">' + SUBJ.map(function (x) { return '<button type="button" data-s="' + x.id + '" class="' + (x.id === sj.id ? "on" : "") + '">' + x.n + '</button>'; }).join("") + '</div>' +
+      '<div class="hk-unit">' + sj.u.map(function (u) { return u[0] ? '<button type="button" data-u="' + u[0] + '" class="' + (u[0] === dsel.u ? "on" : "") + '">' + u[1] + '</button>' : '<button type="button" disabled>' + u[1] + '</button>'; }).join("") + '</div>';
+  }
+  function open(t) {
+    if (t) tab = t;
+    var o = document.createElement("div"); o.className = "hk-over";
+    o.innerHTML = '<div class="hk-pan" role="dialog" aria-label="覚える言葉"><header><h2>📖 覚える言葉</h2><button type="button" aria-label="とじる">✕</button></header>' +
+      '<div class="hk-tabs"><button type="button" data-t="bm">ブックマーク</button><button type="button" data-t="dict">辞書</button><button type="button" data-t="recent">さっきの答え</button></div><div class="hk-body"></div></div>';
+    document.body.appendChild(o);
+    o.addEventListener("click", function (e) { if (e.target === o) o.remove(); });
+    o.querySelector("header button").onclick = function () { o.remove(); };
+    o.querySelector(".hk-tabs").onclick = function (e) { var b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; body.innerHTML = ""; draw(); } };
+    var body = o.querySelector(".hk-body");
+    function item(e, on) {
+      var g = lookup(e.w); if (g) e = { w: e.w, n: g.d, t: e.t || "", sec: e.sec || "", q: e.q, r: g.r, en: g.en, s: g.s };
+      return '<div class="hk-it"><div class="w"><span>' + esc(e.w) + (e.r ? '<small style="font-weight:700;font-size:12px;color:#8a7c69;margin-left:6px">' + esc(e.r) + '</small>' : '') + '</span><button type="button" data-w="' + esc(e.w) + '" aria-label="' + (on ? "はずす" : "入れる") + '">' + (on ? "★" : "☆") + '</button></div>' +
+        (e.n ? '<div class="n">' + esc(e.n) + '</div>' : "") +
+        
+        '<div class="src">' + esc([e.en, e.t, e.sec].filter(Boolean).join("｜")) + (e.q && e.q !== e.w ? '<br>問題：' + esc(e.q) : "") + '</div></div>';
+    }
+    function draw() {
+      o.querySelectorAll(".hk-tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === tab); });
+      if (!player()) { body.innerHTML = '<p class="hk-empty">目次で「だれがあそぶ？」をえらぶと使えるよ。</p>'; return; }
+      var withSearch = tab === "bm" || tab === "dict";
+      if (withSearch && !body.querySelector("input")) {
+        body.innerHTML = '<div class="hk-sel"></div><input type="search" autocomplete="off"><div class="hk-res"></div>';
+        body.querySelector(".hk-sel").addEventListener("click", function (e) {
+          var b = e.target.closest("button"); if (!b || b.disabled) return;
+          if (b.dataset.s) { dsel.s = b.dataset.s; var sj = SUBJ.filter(function (x) { return x.id === dsel.s; })[0]; var f = sj.u.filter(function (u) { return u[0]; })[0]; dsel.u = f ? f[0] : ""; }
+          if (b.dataset.u) dsel.u = b.dataset.u;
+          ls("hk-dsel", JSON.stringify(dsel)); draw();
+        });
+        var inp = body.querySelector("input"), comp = false;
+        inp.value = query;
+        inp.addEventListener("compositionstart", function () { comp = true; });
+        inp.addEventListener("compositionend", function () { comp = false; query = inp.value; results(); });
+        inp.addEventListener("input", function (e) { if (comp || e.isComposing) return; query = inp.value; results(); });
+      }
+      if (!withSearch) body.innerHTML = '<div class="hk-res"></div>';
+      var selEl = body.querySelector(".hk-sel"); if (selEl) selEl.innerHTML = subjBar();
+      var inpEl = body.querySelector("input");
+      if (inpEl) { inpEl.placeholder = dsel.s === "kokugo" ? "🔍 言葉や読みでさがす（例：どうし）" : tab === "bm" ? "🔍 言葉をさがす（例：検地）" : "🔍 言葉や読みでさがす（例：けんち）"; inpEl.hidden = !dsel.u; }
+      results();
+    }
+    function results() {
+      var res = body.querySelector(".hk-res"); if (!res) return;
+      if ((tab === "bm" || tab === "dict") && !dsel.u) { res.innerHTML = '<p class="hk-empty">この教科の言葉は、いまじゅんびしているところだよ。</p>'; return; }
+      if (tab === "bm") {
+        var a = loadBm().filter(function (b) { var g = lookup(b.w); return inSel(g || b); }), qq = query.trim();
+        var hit = qq ? a.filter(function (b) { var g = lookup(b.w); return (b.w + " " + (b.n || "") + " " + (b.t || "") + (g ? " " + g.r + " " + g.d : "")).indexOf(qq) >= 0; }) : a;
+        res.innerHTML = a.length ? (hit.length ? hit.map(function (b) { return item(b, true); }).join("") : '<p class="hk-empty">見つからなかったよ。</p>')
+            : '<p class="hk-empty">まだ入っていないよ。問題に答えたあとに出る「☆ 覚える言葉に入れる」をおすと、ここにたまっていくよ。</p>';
+      } else if (tab === "dict") {
+        if (!GL) { res.innerHTML = '<p class="hk-empty">読みこみ中…</p>'; loadGl(results); return; }
+        var GLS = GL.filter(inSel), small = GLS.length <= 60;
+        var q2 = query.trim(), list = q2 ? GLS.filter(function (g) { return (g.w + " " + g.r + " " + g.d).indexOf(q2) >= 0; }) : (small ? GLS.slice() : []);
+        list.sort(function (x, y) { var p = function (g) { return g.w.indexOf(q2) === 0 || g.r.indexOf(q2) === 0 ? 0 : (g.w + g.r).indexOf(q2) >= 0 ? 1 : 2; }; return p(x) - p(y); });
+        res.innerHTML = q2 || small ? (list.length ? list.slice(0, 60).map(function (g) { return item({ w: g.w, t: "", sec: "" }, hasBm(g.w)); }).join("") : '<p class="hk-empty">見つからなかったよ。</p>')
+            : '<p class="hk-empty">' + GLS.length + 'この言葉が入っているよ。言葉か読みを入れてさがしてね。☆をおすとブックマークに入るよ。</p>';
+      } else {
+        res.innerHTML = recent.length ? '<p class="hk-empty">このページで答えた問題の正解だよ。☆をおすとブックマークに入るよ。</p>' + recent.map(function (e) { return item(e, hasBm(e.w)); }).join("")
+          : '<p class="hk-empty">このページで答えると、正解の言葉がここにならぶよ。</p>';
+      }
+      res.querySelectorAll("button[data-w]").forEach(function (btn) {
+        btn.onclick = function () {
+          var w = btn.dataset.w;
+          if (hasBm(w)) delBm(w);
+          else {
+            var e = recent.filter(function (x) { return x.w === w; })[0], g = lookup(w);
+            if (e) addBm({ w: e.w, n: g ? g.d : (e.n || ""), t: e.t, sec: e.sec, q: e.q });
+            else if (g) addBm({ w: g.w, n: g.d, t: "辞書から", sec: "", q: "" });
+          }
+          results(); badge();
+        };
+      });
+    }
+    draw();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountFab); else mountFab();
+  loadGl();
+
+  /* ---------- ふりがな：小学校で習わない漢字をふくむ言葉に（furigana.js をあとから読む） ---------- */
+  var FU = null, FRE = null, fuBusy = false;
+  function loadFuri() {
+    if (window.FURIGANA) { setFuri(); return; }
+    var sc = document.createElement("script"); sc.src = (document.querySelector('script[src*="hubkit.js"]') || {}).src.replace(/hubkit\.js.*$/, "furigana.js?v=1");
+    sc.onload = setFuri; document.head.appendChild(sc);
+  }
+  function setFuri() {
+    FU = window.FURIGANA || {}; var ks = Object.keys(FU).sort(function (a, b) { return b.length - a.length; });
+    if (!ks.length) return;
+    FRE = new RegExp(ks.map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|"), "g");
+    rubyAll();
+    new MutationObserver(function () { if (!fuBusy) { clearTimeout(window.__fuT); window.__fuT = setTimeout(rubyAll, 30); } }).observe(document.body, { childList: true, subtree: true });
+  }
+  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, RUBY: 1, RT: 1, OPTION: 1, SELECT: 1 };
+  function rubyAll() {
+    if (!FRE) return; fuBusy = true;
+    var roots = document.querySelectorAll("#app, #game, main, .wrap");
+    var seen = [];
+    roots.forEach(function (r) { if (seen.some(function (x) { return x.contains(r); })) return; seen.push(r); walk(r); });
+    fuBusy = false;
+  }
+  function walk(el) {
+    if (!el || SKIP[el.nodeName] || (el.namespaceURI && el.namespaceURI.indexOf("svg") >= 0) || (el.classList && (el.classList.contains("hk-drawer") || el.classList.contains("hk-bar")))) return;
+    for (var n = el.firstChild; n; ) {
+      var nx = n.nextSibling;
+      if (n.nodeType === 3) { if (FRE.test(n.nodeValue)) { FRE.lastIndex = 0; rubyText(n); } FRE.lastIndex = 0; }
+      else if (n.nodeType === 1) walk(n);
+      n = nx;
+    }
+  }
+  function rubyText(t) {
+    var s = t.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
+    FRE.lastIndex = 0;
+    while ((m = FRE.exec(s))) {
+      if (m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
+      var rb = document.createElement("ruby"); rb.textContent = m[0];
+      var rt = document.createElement("rt"); rt.textContent = FU[m[0]]; rb.appendChild(rt); frag.appendChild(rb);
+      last = m.index + m[0].length;
+    }
+    if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+    t.parentNode.replaceChild(frag, t);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadFuri); else setTimeout(loadFuri, 0);
+  return { qrate: qrate, qstat: qstat, earnCount: earnCount, earnBadge: earnBadge, stageKeys: stageKeys, fillEarn: fillEarn, earnFor: earnFor, rikaUnits: rikaUnits, hinshiUnits: hinshiUnits, pageEarn: pageEarn, addCss: addCss, revCount: revCount, onAnswer: onAnswer, lists: lists, open: open, loadBm: loadBm, badge: badge, key: key, barActive: barActive };
+})();
+
+/* 地図でさがせ：1問ごとに出す●をえらぶ（2026-12-07 木野さんの指摘から）
+   ・同じ都道府県の点は、いっしょに出さない（山崎と京都、大阪城と堺など。県の中の位置までは問わない）
+   ・日本の点どうしは35km以上はなれたものだけ
+   ・海外の点は地域（朝鮮・中国・満州・ロシア・台湾）がちがうものだけ。白村江・新羅は「朝鮮半島」とわかれば十分（木野さん）
+     問題文で地域がわかってしまう問題（遣唐使が向かった都、清の貿易港）は same:true にして、同じ地域の点も400km以上はなれていれば出す
+   ・答えに近い順に、条件に合う点を4つまで出す（遠い点ばかりで簡単すぎないように）
+   ・答えが2つある問題（長崎・平戸）は、どちらか1つだけ出す
+   点は [x, y, 名前, ラベルの向き, 都道府県（海外は空）, 経度, 緯度, 海外の地域]。経度がない古い地図は全部の点を出す */
+window.mapEntries = function (q, M) {
+  var P = M.pts, all = Object.keys(P);
+  if (!all.length || P[all[0]][5] == null) return all.map(function (id) { return [id, P[id]]; });
+  function km(a, b) {
+    var x = P[a], y = P[b], r = Math.PI / 180, la = (x[6] + y[6]) / 2 * r;
+    var dx = (x[5] - y[5]) * Math.cos(la), dy = x[6] - y[6];
+    return Math.sqrt(dx * dx + dy * dy) * 111;
+  }
+  function apart(a, b) {
+    var pa = P[a][4], pb = P[b][4];
+    if (pa && pb) return pa !== pb && km(a, b) >= 35;
+    if (pa || pb) return true;
+    var ra = P[a][7], rb = P[b][7];
+    if (ra && rb && ra !== rb) return true;
+    return !!q.same && km(a, b) >= 400;
+  }
+  var ans = (q.ans || []).filter(function (a) { return P[a]; });
+  if (!ans.length) return all.map(function (id) { return [id, P[id]]; });
+  var a0 = ans[Math.floor(Math.random() * ans.length)];
+  var pool = all.filter(function (id) { return ans.indexOf(id) < 0; })
+    .map(function (id) { return [id, km(a0, id) * (0.75 + Math.random() * 0.5)]; })
+    .sort(function (x, y) { return x[1] - y[1]; });
+  var pick = [a0];
+  for (var i = 0; i < pool.length && pick.length < 5; i++) {
+    var id = pool[i][0];
+    if (pick.every(function (c) { return apart(c, id); })) pick.push(id);
+  }
+  return pick.map(function (id) { return [id, P[id]]; });
+};
+
+/* ===== ホームで選んだ道をそのまま戻る（2026-12-14 木野さん） =====
+   ホームのステージカード（?stage= つき）から入ったときは、
+   ↩️・「ステージ一覧にもどる」・「タイトルにもどる」でゲーム内の一覧ではなくホームの同じ場所に戻す。
+   ゲーム内の一覧から入ったとき（?stage= なし）は今までどおり。
+   ホームへ戻るとき sessionStorage "hub-ret" に今のページ（file?search）を入れ、ホームはそのカードまでスクロールする。 */
+(function () {
+  var IS_HUB = /(^|\/)(index\.html)?$/.test(location.pathname);
+  function here() { return decodeURIComponent(location.pathname.split("/").pop() || "") + location.search; }
+  function setRet() { try { sessionStorage.setItem("hub-ret", here()); } catch (e) {} }
+  function goHome() { setRet(); location.href = "index.html#home"; }
+  window.HUBRET = { goHome: goHome, setRet: setRet };
+  if (IS_HUB) {
+    /* ホーム：戻ってきたら、さっきのカードを画面のまん中に出して光らせる */
+    var ret = ""; try { ret = sessionStorage.getItem("hub-ret") || ""; sessionStorage.removeItem("hub-ret"); } catch (e) {}
+    if (!ret) return;
+    var norm = function (h) {
+      try { var u = new URL(h, location.href); var p = new URLSearchParams(u.search), a = [];
+        p.forEach(function (v, k) { a.push(k + "=" + v); }); a.sort();
+        return decodeURIComponent(u.pathname.split("/").pop() || "") + "?" + a.join("&"); } catch (e) { return h; }
+    };
+    var want = norm(ret);
+    var find = function () {
+      var cs = document.querySelectorAll("a.card[href]");
+      for (var i = 0; i < cs.length; i++) if (norm(cs[i].getAttribute("href")) === want) return cs[i];
+      return null;
+    };
+    var show = function () {
+      if ((location.hash || "#home") !== "#home") return;
+      var el = find(); if (!el) return;
+      el.scrollIntoView({ block: "center" });
+      el.style.transition = "box-shadow .3s";
+      el.style.boxShadow = "0 0 0 4px #e9b949";
+      setTimeout(function () { el.style.boxShadow = ""; }, 1800);
+    };
+    /* index の showView が先頭へスクロールするので、そのあとに動かす */
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(show, 0); });
+    else setTimeout(show, 0);
+    return;
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="index.html"]');
+    if (a) setRet();
+  }, true);
+  var stage = ""; try { stage = new URLSearchParams(location.search).get("stage") || ""; } catch (e) {}
+  if (!stage) return;
+  /* ページの最初の処理（?stage= のステージを始める）が終わってから、goTitle をすりかえる */
+  function hook() {
+    var started = false; try { started = !!S; } catch (e) {}
+    if (!started || typeof window.goTitle !== "function") return;
+    window.goTitle = goHome;
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hook);
+  else hook();
+})();
