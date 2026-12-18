@@ -62,7 +62,9 @@
 - 単語帳（辞書）：辞書だけは売らない。買った時代の言葉＋その時代の問題・説明に出てくる他の時代の言葉（封建制度など）を、時代のファイルの glossary に入れる（tools/export_era.py）。GAS の glossary が持ち主の時代のぶんだけ返す。安土桃山の辞書は無料（FREE_GLOSSARY）
 - 画面の呼び名は「アイテム」でなく「お宝カード」
 
-## 無料の相談役シミュ（天下統一の相談役）
+## 相談役シミュ（時代ごと。天下統一の相談役は無料）
+- 2026-12-18 木野さん：シミュは別枠にせず、時代の中に入れる。ホームで時代をえらぶ → 時代のページ（#era-<時代>）にドリルとその時代の相談役が並ぶ。時代を買うと全部遊べる。安土・桃山は「天下統一の相談役」だけ最初から遊べる（GAS の FREE_SIMS）
+- 一覧は sims-list.js（export_sim.py がゲーム館の DATA と SIMERA から作る）。Drive に <名前>.json を置くと公開。中身を木野さんが確かめたものだけ OK_SIMS に入れる
 - sim.html?id=sim-tenka。画面は tools/build_sim.py がゲーム館の sims/template.html から作る（場面は入れない）。場面は tools/export_sim.py が export/sim-tenka.json に書き出し、Drive の問題フォルダに置くと遊べる（ログインだけ、名簿はいらない。GAS の FREE_SIMS）
 - ゲーム館で sims/sim-tenka.js を直したら、export_sim.py をもう一度実行して Drive のファイルを置きかえる。画面（template）を直したら build_sim.py も
 - ヒヨシ丸転生記は入れない

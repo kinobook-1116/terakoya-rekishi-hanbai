@@ -23,7 +23,7 @@ h2{font-size:19px;margin:0 0 10px;font-weight:800}
 .era.soon{opacity:.4;cursor:default}
 a.era.lock{opacity:1;cursor:pointer;border-style:dashed}
 .set{display:block;background:#fff8e1;border:2px solid #f0d58a;border-radius:14px;padding:14px;text-decoration:none;color:inherit;font-weight:800;margin-bottom:12px}
-.era .tag{margin-left:auto;font-size:12px;color:var(--sub);font-weight:500}
+.era .tag{margin-left:auto;font-size:12px;color:var(--sub);font-weight:500;white-space:nowrap}
 .free{display:flex;align-items:center;gap:12px;background:#e1f3e8;border:2px solid #bfe3cc;border-radius:14px;padding:14px;text-decoration:none;color:inherit;font-weight:800}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 button.link{background:none;border:none;color:var(--sub);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px}
@@ -83,11 +83,8 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
     <div class="card" id="loginbox" style="display:none"></div>
     <div class="card" id="me" style="display:none"></div>
     <div class="card">
-      <h2>🆓 まずは無料で遊ぼう</h2>
-      <a class="free" id="free" href="javascript:void(0)"><span style="font-size:28px">⚔️</span><span>天下統一の相談役（安土・桃山）<br><span class="small">Googleでログインすると無料で遊べます</span></span></a>
-    </div>
-    <div class="card">
-      <h2>📝 時代別ドリル</h2>
+      <h2>📜 時代をえらぶ</h2>
+      <p class="small" style="margin:-4px 0 10px">時代ごとに、分野別ドリルと相談役（シミュレーション）で遊べます。🆓の安土・桃山「天下統一の相談役」は無料です。</p>
       <div id="setbox"></div>
       <div class="grid" id="eras"></div>
       <p class="small" id="note" style="margin-top:10px"></p>
@@ -105,6 +102,10 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
     </div>
   </section>
 
+  <section data-view="era" hidden>
+    <div class="card" id="eraview"></div>
+  </section>
+
   <section data-view="buddy" hidden>
     <div class="card" id="buddybox"><h2>🐾 相棒</h2><div id="buddy"></div></div>
   </section>
@@ -114,7 +115,7 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
   </section>
 
 </div>
-<script src="nav.js"></script>
+<script src="nav.js"></script><script src="sims-list.js"></script>
 <script>
 const ERAS=[["genshi","原始・古墳"],["asuka","飛鳥"],["nara","奈良"],["heian","平安"],["kamakura","鎌倉"],["muromachi","室町"],["azuchi","安土・桃山"],["edo1","江戸前期"],["edo2","江戸中期"],["bakumatsu","江戸後期（幕末）"],["meiji","明治"],["taisho","大正"],["showa1","昭和（戦前・戦中）"],["showa2","昭和（戦後）"]];
 const loginEl=document.getElementById("loginbox"), meEl=document.getElementById("me"), erasEl=document.getElementById("eras"), noteEl=document.getElementById("note");
@@ -123,19 +124,39 @@ function draw(info){
   const owned=info&&info.owned||[], pub=info&&info.published||[], buy=info&&info.buy||{};
   const u=HANBAI.user()||{};
   const go=url=>url+(u.email?(url.includes("?")?"&":"?")+"prefilled_email="+encodeURIComponent(u.email):"");
-  /* 無料の相談役シミュ：Driveフォルダに sim-tenka.json があれば遊べる（ログインだけ。名簿はいらない） */
-  const fr=document.getElementById("free"), open=(info&&info.sims||[]).includes("sim-tenka");
-  fr.href=open?"sim.html?id=sim-tenka":"javascript:void(0)";
-  fr.querySelector(".small").textContent=open?"無料で遊べます ▶":info?"準備中です。もう少しお待ちください":"Googleでログインすると無料で遊べます";
+  INFO=info;
+  const sims=info&&info.sims||[], free=info&&info.free||["sim-tenka"];
+  const simsOf=e=>(window.SIMS||[]).filter(x=>x.era.includes(e));
   const rest=pub.filter(id=>!owned.includes(id));
   document.getElementById("setbox").innerHTML=(buy.all&&rest.length)?`<a class="set" href="${esc(go(buy.all))}" target="_blank" rel="noopener">🎁 全時代セット<br><span class="small">いま公開中の時代も、これから増える時代も、ぜんぶ遊べます</span></a>`:"";
+  /* 時代のカード：ドリルかシミュが1つでも公開中なら、時代のページへ */
   erasEl.innerHTML=ERAS.map(([id,name])=>{
-    if(!pub.includes(id)) return `<div class="era soon"><span class="ic">⏳</span><span>${name}</span><span class="tag">準備中</span></div>`;
-    if(owned.includes(id)) return `<a class="era" href="play.html?era=${id}"><span class="ic">📝</span><span>${name}</span><span class="tag">あそぶ ▶</span></a>`;
-    if(buy[id]) return `<a class="era lock" href="${esc(go(buy[id]))}" target="_blank" rel="noopener"><span class="ic">🔒</span><span>${name}</span><span class="tag">買う ▶</span></a>`;
-    return `<div class="era lock" title="購入すると遊べます"><span class="ic">🔒</span><span>${name}</span><span class="tag">未購入</span></div>`;
+    const ss=simsOf(id).filter(x=>sims.includes(x.id)), hasFree=ss.some(x=>free.includes(x.id));
+    if(!pub.includes(id)&&!ss.length) return `<div class="era soon"><span class="ic">⏳</span><span>${name}</span><span class="tag">準備中</span></div>`;
+    if(owned.includes(id)) return `<a class="era" href="#era-${id}"><span class="ic">📜</span><span>${name}</span><span class="tag">あそぶ ▶</span></a>`;
+    return `<a class="era lock" href="#era-${id}"><span class="ic">${hasFree?"🆓":"🔒"}</span><span>${name}</span><span class="tag">${hasFree?"無料あり ▶":"見る ▶"}</span></a>`;
   }).join("");
+  if(/^#era-/.test(location.hash)) drawEra();
   noteEl.textContent=info&&info.published?"🔒の時代は、購入すると遊べるようになります。支払いのとき、ログインに使うGoogleのメールアドレスを入れてください。購入から10分ほどで遊べるようになります（このページを開き直してください）。":"ログインすると、購入した時代が遊べます。";
+}
+/* 時代のページ：ドリルと、その時代の相談役。買っていない時代は🔒（無料のシミュだけ遊べる） */
+let INFO=null;
+function drawEra(){
+  const id=(location.hash.match(/^#era-([a-z0-9]+)$/)||[])[1], el=document.getElementById("eraview"); if(!id) return;
+  const name=(ERAS.find(x=>x[0]===id)||[])[1]||"", info=INFO||{}, owned=info.owned||[], pub=info.published||[], buy=info.buy||{}, sims=info.sims||[], free=info.free||["sim-tenka"];
+  const u=HANBAI.user()||{}, go=url=>url+(u.email?(url.includes("?")?"&":"?")+"prefilled_email="+encodeURIComponent(u.email):"");
+  const mine=owned.includes(id);
+  const row=(ic,t,d,state,href)=>state==="open"?`<a class="era" href="${href}" style="margin-bottom:8px"><span class="ic">${ic}</span><span>${esc(t)}<br><span class="small" style="font-weight:500">${esc(d)}</span></span><span class="tag">あそぶ ▶</span></a>`
+    :`<div class="era ${state==="soon"?"soon":"lock"}" style="margin-bottom:8px"><span class="ic">${state==="soon"?"⏳":"🔒"}</span><span>${esc(t)}<br><span class="small" style="font-weight:500">${esc(d)}</span></span><span class="tag">${state==="soon"?"準備中":"未購入"}</span></div>`;
+  let h=`<p style="margin:0 0 6px"><a href="#home" class="small">← 時代をえらぶ</a></p><h2>📜 ${esc(name)}</h2>`;
+  if(!INFO) h+=`<p class="small">ログインすると遊べます。<a href="#home">ホーム</a>からGoogleでログインしてください。</p>`;
+  else if(!mine&&buy[id]) h+=`<a class="set" href="${esc(go(buy[id]))}" target="_blank" rel="noopener">🔓 ${esc(name)}を買う<br><span class="small">この時代のドリルと相談役、単語帳の言葉がぜんぶ遊べます</span></a>`;
+  h+=row("📝",name+" 分野別ドリル","言葉を、政治・社会と経済・文化・外交に分けて練習",!pub.includes(id)?"soon":mine?"open":"lock","play.html?era="+id);
+  (window.SIMS||[]).filter(x=>x.era.includes(id)).forEach(x=>{
+    const st=!sims.includes(x.id)?"soon":(free.includes(x.id)||x.era.some(e=>owned.includes(e)))?"open":"lock";
+    h+=row(free.includes(x.id)?"🆓":"⚔️",x.t,x.d,st,"sim.html?id="+x.id);
+  });
+  el.innerHTML=h;
 }
 function needLogin(){ ["buddy","items"].forEach(id=>{ document.getElementById(id).innerHTML='<p class="small">ログインすると使えます。<a href="#home">ホーム</a>からGoogleでログインしてください。</p>'; }); mounted=false; }
 function showLogin(err){
@@ -189,8 +210,8 @@ document.getElementById("csend").onclick=async()=>{
   }).catch(()=>{ b.disabled=false; m.textContent="通信できませんでした。"; });
 };
 /* 下のメニューで切りかえる画面 */
-function route(){ const v=(location.hash||"#home").slice(1); const ok=["home","buddy","item"].includes(v)?v:"home";
-  document.querySelectorAll("[data-view]").forEach(el=>el.hidden=el.dataset.view!==ok); document.getElementById("hero").hidden=ok!=="home"; if(window.NAV) NAV.active(ok); window.scrollTo(0,0); }
+function route(){ const v=(location.hash||"#home").slice(1); const ok=/^era-[a-z0-9]+$/.test(v)?"era":["home","buddy","item"].includes(v)?v:"home"; if(ok==="era") drawEra();
+  document.querySelectorAll("[data-view]").forEach(el=>el.hidden=el.dataset.view!==ok); document.getElementById("hero").hidden=ok!=="home"; if(window.NAV) NAV.active(ok==="era"?"home":ok); window.scrollTo(0,0); }
 window.addEventListener("hashchange",route); route();
 refresh();
 </script>

@@ -3,7 +3,8 @@
 (function () {
   var ERA = "", REVIEW = false; try { var sp = new URLSearchParams(location.search); ERA = sp.get("era") || ""; REVIEW = sp.get("review") === "1"; } catch (e) {}
   if (REVIEW) { ERA = "review"; }
-  window.ERA = ERA; window.DRILL_FILE = "drill-" + ERA + ".html";
+  window.ERA = ERA;
+  try { if (!REVIEW) { var hb = document.getElementById("hub-back"); hb.href = "index.html#era-" + ERA; hb.textContent = "← 時代のページにもどる"; } } catch (e) {} window.DRILL_FILE = "drill-" + ERA + ".html";
   var app = document.getElementById("app");
   function msg(t) { app.innerHTML = '<div class="card center"><div class="big">📝</div><p class="lead">' + t + '</p><a class="btn sub" href="index.html" style="text-decoration:none">時代えらびにもどる</a></div>'; }
   if (!/^[a-z0-9]+$/.test(ERA)) return msg("時代がえらばれていません。");

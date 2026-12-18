@@ -26,7 +26,7 @@ function doPost(e) {
     if (req.op === "logout") { endSession(req.token); return out({ ok: true }); }
     var s = session(req.token);
     if (!s) return out({ ok: false, err: "login" });
-    if (req.op === "me") return out({ ok: true, email: s.email, owned: owned(s.email), published: published(), sims: simsOpen(), buy: buyLinks() });
+    if (req.op === "me") return out({ ok: true, email: s.email, owned: owned(s.email), published: published(), sims: simsOpen(), free: FREE_SIMS, buy: buyLinks() });
     if (req.op === "era") return out(era(s, String(req.era || "")));
     if (req.op === "glossary") return out(glossary(s));
     if (req.op === "sim") return out(sim(s, String(req.id || "")));
@@ -112,7 +112,7 @@ function files() {
   return m;
 }
 function published() { return Object.keys(files()).filter(function (k) { return /^[a-z0-9]+$/.test(k); }); } // 時代だけ（sim-… は相談役シミュ）
-function simsOpen() { return FREE_SIMS.filter(function (k) { return files()[k]; }); }
+function simsOpen() { return Object.keys(files()).filter(isSim); } // 公開中のシミュ（遊べるかは時代を買ったかで画面が決める）
 
 function era(s, id) {
   var fid = files()[id];
@@ -123,14 +123,20 @@ function era(s, id) {
   return { ok: true, app: app };
 }
 
-/* 相談役シミュ：FREE_SIMS はログインした人みんな（名簿はいらない）。Driveフォルダに sim-<名前>.json を置くと公開 */
+/* 相談役シミュ：Driveフォルダに <名前>.json（例 sim-asuka.json）を置くと公開。
+   遊べるのは、ファイルの era（時代のならび）のどれかを買った人。FREE_SIMS はログインした人みんな（名簿はいらない） */
 var FREE_SIMS = ["sim-tenka"];
+function isSim(id) { return /^[a-z0-9]+-[a-z0-9]+$/.test(id); }
 function sim(s, id) {
   var fid = files()[id];
-  if (!/^sim-[a-z0-9]+$/.test(id) || !fid) return { ok: false, err: "soon" };
-  if (FREE_SIMS.indexOf(id) < 0) return { ok: false, err: "locked" };
+  if (!isSim(id) || !fid) return { ok: false, err: "soon" };
+  var c = CacheService.getScriptCache(), v = c.get("sim:" + id);
+  if (!v) { v = DriveApp.getFileById(fid).getBlob().getDataAsString("UTF-8"); try { c.put("sim:" + id, v, 3600); } catch (x) { } }
+  var app = JSON.parse(v), mine = owned(s.email);
+  var ok = FREE_SIMS.indexOf(id) >= 0 || (app.era || []).some(function (e) { return mine.indexOf(e) >= 0; });
+  if (!ok) return { ok: false, err: "locked" };
   if (!countLoad(s)) return { ok: false, err: "limit" };
-  return { ok: true, sim: JSON.parse(DriveApp.getFileById(fid).getBlob().getDataAsString("UTF-8")) };
+  return { ok: true, sim: app };
 }
 /* 1日に受け取れる回数（大量に抜き出そうとする人を止める）。時代とシミュで合わせて数える */
 function countLoad(s) {
@@ -201,7 +207,7 @@ function feedback(s, name, req) {
 }
 
 /* 名簿や問題を入れかえたあと、すぐ反映したいときに手で実行する */
-function clearCache() { CacheService.getScriptCache().removeAll(["roster", "files", "products"]); }
+function clearCache() { var c = CacheService.getScriptCache(); c.removeAll(["roster", "files", "products"]); c.removeAll(Object.keys(files()).map(function (k) { return "sim:" + k; }).concat(published().map(function (e) { return "gl:" + e; }))); }
 
 /* ---------- 支払い（Stripe の支払いリンク・買い切り） ----------
    - 時代ごとと全時代セットの支払いリンクを Stripe で作り、シート「商品」に書く
