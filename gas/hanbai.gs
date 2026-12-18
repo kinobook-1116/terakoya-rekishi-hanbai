@@ -6,7 +6,9 @@
        CLIENT_ID … OAuth クライアントID
        SHEET_ID  … 購入者名簿のスプレッドシートのID（シート名「名簿」）
        FOLDER_ID … 問題ファイルを入れるDriveフォルダのID
-   名簿の列：A メール（「@school.ed.jp」と書くとそのドメイン全員） / B 時代（all か genshi,azuchi のように） / C 期限（空ならなし） / D メモ */
+       STRIPE_KEY … Stripe の制限付きキー（Checkout Sessions の読み取りだけ許可した rk_live_…）。支払いを始めるときに入れる
+   名簿の列：A メール（「@school.ed.jp」と書くとそのドメイン全員） / B 時代（all か genshi,azuchi のように） / C 期限（空ならなし） / D メモ
+   シート「商品」の列：A 支払いリンクのID（plink_…） / B 時代（genshi など。全時代セットは all） / C 支払いリンクのURL（https://buy.stripe.com/…） / D 値段のメモ */
 var SESSION_DAYS = 180;
 var MAX_DEVICES = 2;      // 1アカウントで同時に使える端末
 var DAILY_ERA_LOADS = 60; // 1日に問題を受け取れる回数（ふつうに遊ぶ量の数倍。同じタブの中では2回目から受け取らない）
@@ -24,7 +26,7 @@ function doPost(e) {
     if (req.op === "logout") { endSession(req.token); return out({ ok: true }); }
     var s = session(req.token);
     if (!s) return out({ ok: false, err: "login" });
-    if (req.op === "me") return out({ ok: true, email: s.email, owned: owned(s.email), published: published() });
+    if (req.op === "me") return out({ ok: true, email: s.email, owned: owned(s.email), published: published(), buy: buyLinks() });
     if (req.op === "era") return out(era(s, String(req.era || "")));
     return out({ ok: false, err: "op" });
   } catch (x) { return out({ ok: false, err: String(x) }); }
@@ -121,4 +123,67 @@ function era(s, id) {
 }
 
 /* 名簿や問題を入れかえたあと、すぐ反映したいときに手で実行する */
-function clearCache() { CacheService.getScriptCache().removeAll(["roster", "files"]); }
+function clearCache() { CacheService.getScriptCache().removeAll(["roster", "files", "products"]); }
+
+/* ---------- 支払い（Stripe の支払いリンク・買い切り） ----------
+   - 時代ごとと全時代セットの支払いリンクを Stripe で作り、シート「商品」に書く
+   - 支払いリンクには「ログインに使うGoogleのメールアドレス」の入力欄（カスタムフィールド、キー googlemail）を付ける
+   - syncStripe を「時間主導型・10分ごと」のトリガーで動かす。支払いが済んだ人を名簿に1行ずつ足す（メモに Stripe の番号）
+   - 返金したときは、名簿のその行を消す */
+function products() {
+  var c = CacheService.getScriptCache(), v = c.get("products");
+  if (v) return JSON.parse(v);
+  var sh = SpreadsheetApp.openById(cfg("SHEET_ID")).getSheetByName("商品");
+  var list = sh ? sh.getDataRange().getValues().slice(1).filter(function (r) { return r[0]; }).map(function (r) {
+    return { link: String(r[0]).trim(), era: String(r[1] || "").trim().toLowerCase(), url: String(r[2] || "").trim() };
+  }) : [];
+  c.put("products", JSON.stringify(list), 300);
+  return list;
+}
+
+/* 画面に出す「買う」ボタンの行き先。公開中の時代と all だけ */
+function buyLinks() {
+  var pub = published(), m = {};
+  products().forEach(function (p) { if (/^https:\/\//.test(p.url) && (p.era === "all" || pub.indexOf(p.era) >= 0)) m[p.era] = p.url; });
+  return m;
+}
+
+function stripe(path) {
+  var r = UrlFetchApp.fetch("https://api.stripe.com/v1/" + path, { headers: { Authorization: "Bearer " + cfg("STRIPE_KEY") }, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error("stripe " + r.getResponseCode() + " " + r.getContentText().slice(0, 200));
+  return JSON.parse(r.getContentText());
+}
+
+function syncStripe() {
+  if (!cfg("STRIPE_KEY")) return;
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(30000)) return;
+  try {
+    var byLink = {}; products().forEach(function (p) { byLink[p.link] = p.era; });
+    var sh = SpreadsheetApp.openById(cfg("SHEET_ID")).getSheetByName("名簿");
+    var done = {}; sh.getDataRange().getValues().forEach(function (r) { var m = String(r[3] || "").match(/cs_[A-Za-z0-9_]+/); if (m) done[m[0]] = 1; });
+    var since = +(P().getProperty("stripe_since") || 0), newest = since, after = "", add = [];
+    for (var page = 0; page < 20; page++) {
+      var j = stripe("checkout/sessions?limit=100&status=complete" + (since ? "&created[gt]=" + (since - 600) : "") + (after ? "&starting_after=" + after : ""));
+      j.data.forEach(function (cs) {
+        newest = Math.max(newest, cs.created);
+        if (done[cs.id] || cs.payment_status !== "paid" || !byLink[cs.payment_link]) return;
+        var cf = (cs.custom_fields || []).filter(function (f) { return f.text && f.text.value; });
+        var g = cf.filter(function (f) { return f.key === "googlemail"; })[0] || cf[0]; // キーがちがっても、入力欄が1つならそれを使う
+        var email = String((g && g.text && g.text.value) || (cs.customer_details && cs.customer_details.email) || "").trim().toLowerCase();
+        if (!email) return;
+        add.push([email, byLink[cs.payment_link], "", "Stripe " + cs.id + " " + Utilities.formatDate(new Date(cs.created * 1000), "Asia/Tokyo", "yyyy-MM-dd HH:mm")]);
+        done[cs.id] = 1;
+      });
+      if (!j.has_more || !j.data.length) break;
+      after = j.data[j.data.length - 1].id;
+    }
+    if (add.length) { sh.getRange(sh.getLastRow() + 1, 1, add.length, 4).setValues(add); CacheService.getScriptCache().remove("roster"); }
+    P().setProperty("stripe_since", String(newest));
+  } finally { lock.releaseLock(); }
+}
+
+/* はじめに1回だけ手で実行：syncStripe を10分ごとに動かすトリガーを作る */
+function setupTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "syncStripe") ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger("syncStripe").timeBased().everyMinutes(10).create();
+}
