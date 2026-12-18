@@ -7,6 +7,10 @@ const topEl = document.getElementById("top");
 const pbar = document.getElementById("pbar");
 const pfill = document.getElementById("pfill");
 const TOTAL = CHAPTERS.reduce((a,c)=>a+c.scenes.length,0);
+/* 問いの数：2段目（why）のない場面は1問 */
+function NQ(s){ return s.why?2:1; }
+function chapQ(c){ return c.scenes.reduce((a,s)=>a+NQ(s),0); }
+function RQ(){ return retryList.reduce((a,r)=>a+NQ(CHAPTERS[r.ci].scenes[r.si]),0); }
 const MARKS = ["ア","イ","ウ","エ","オ","カ"];
 let state;
 
@@ -20,7 +24,7 @@ function renderTop(){
   const label = state.mode==="final" ? "結果発表" : c.no+"　"+c.title;
   topEl.innerHTML = `<span class="pill" style="border-color:${c?c.color:'var(--line)'}">${label}</span>`;
   pbar.style.display="block";
-  const planned = state.plan.reduce((a,i)=>a+CHAPTERS[i].scenes.length*2,0);
+  const planned = state.plan.reduce((a,i)=>a+chapQ(CHAPTERS[i]),0);
   pfill.style.width = (state.total/planned*100)+"%";
 }
 
@@ -148,9 +152,9 @@ function scene(){
   const {s,c} = cur();
   /* 一度でもまちがえた問題に、その問題の正答率を出す（hubkit.js）。HUB.log と同じ sec・q・step */
   state.qr={1:"",2:""};
-  try{ if(window.HUBKIT&&HUBKIT.qrate) state.qr={1:HUBKIT.qrate({sec:c.no+" "+c.title,q:SCQ(1),step:"判断"}),2:HUBKIT.qrate({sec:c.no+" "+c.title,q:SCQ(2),step:"理由"})}; }catch(e){}
+  try{ if(window.HUBKIT&&HUBKIT.qrate) state.qr={1:HUBKIT.qrate({sec:c.no+" "+c.title,q:SCQ(1),step:"判断"}),2:s.why?HUBKIT.qrate({sec:c.no+" "+c.title,q:SCQ(2),step:"理由"}):""}; }catch(e){}
   state.order1 = shuffle(s.choices.map((x,i)=>i));
-  state.order2 = shuffle(s.why.choices.map((x,i)=>i));
+  state.order2 = s.why ? shuffle(s.why.choices.map((x,i)=>i)) : [];
   render();
 }
 function rewind(){ state.answered=false; render(); }
@@ -222,6 +226,7 @@ function pick(idx){
   if(ch.ok){
     lockChoices(idx,"ok");
     const head = first ? (s.cq?"⭐ 正解！":"⭐ 名助言！") : "✅ こんどは正解！<span class='small'>（正答率に数えるのは1回目で当てたときだけ）</span>";
+    if(!s.why){ renderTop(); finishScene(first, first ? (s.cq?"⭐ 正解！":"⭐ 名助言！") : "✅ こんどは正解！"); return; }
     showRes(`<div class="result good"><div class="head">${head}</div><div>…でも、まだ終わりじゃない。つぎの質問が来るぞ！</div></div>
       <button class="btn main" onclick="toWhy()">つぎへ ▶</button>`);
     renderTop();
@@ -326,7 +331,7 @@ function chapterEnd(){
       <div class="no">${c.no} クリア！</div>
       <div class="ttl">${c.title}</div>
     </div>
-    <div class="center"><div class="small" style="font-weight:800">この章の正答率</div><div style="font-size:30px;font-weight:900">${Math.round(got/(c.scenes.length*2)*100)}%</div><div class="small">1回目で正解 ${got} / ${c.scenes.length*2}問</div></div>
+    <div class="center"><div class="small" style="font-weight:800">この章の正答率</div><div style="font-size:30px;font-weight:900">${Math.round(got/chapQ(c)*100)}%</div><div class="small">1回目で正解 ${got} / ${chapQ(c)}問</div></div>
     <h3>🔑 この章のキーワード</h3>
     <div class="kw">${c.keywords.map(k=>`<span>${k}</span>`).join("")}</div>
     ${hasNext
@@ -355,7 +360,7 @@ function finalScreen(){
     <div class="scorebig">${state.score}<span style="font-size:24px"> / ${state.total}</span></div>
     <p style="font-weight:700">${r.msg}</p>
     <div class="chap-list" style="text-align:left">
-      ${played.map(i=>{const c=CHAPTERS[i];const g=state.chapScore[i];return `<div><i style="background:${c.color}"></i>${c.title}<span style="margin-left:auto;font-weight:800">${Math.round(g/(c.scenes.length*2)*100)}%</span></div>`}).join("")}
+      ${played.map(i=>{const c=CHAPTERS[i];const g=state.chapScore[i];return `<div><i style="background:${c.color}"></i>${c.title}<span style="margin-left:auto;font-weight:800">${Math.round(g/chapQ(c)*100)}%</span></div>`}).join("")}
     </div>
   </div>
   ${state.missed.length?`
@@ -381,9 +386,9 @@ function retryEnd(){
   topEl.innerHTML = `<span class="pill">🔁 復習モード</span>`; pfill.style.width="100%";
   app.innerHTML = `
   <div class="card center">
-    <div class="big-emoji">${rScore===retryList.length*2?"🎉":"💪"}</div>
-    <h2>復習 1回目で正解 ${rScore} / ${retryList.length*2}問</h2>
-    <p style="font-weight:700">${rScore===retryList.length*2?"苦手を全部つぶせた！":"あと少し。もう一度チャレンジしてみよう。"}</p>
+    <div class="big-emoji">${rScore===RQ()?"🎉":"💪"}</div>
+    <h2>復習 1回目で正解 ${rScore} / ${RQ()}問</h2>
+    <p style="font-weight:700">${rScore===RQ()?"苦手を全部つぶせた！":"あと少し。もう一度チャレンジしてみよう。"}</p>
     <button class="btn main" onclick="titleScreen()">タイトルにもどる</button>
   </div>`;
 }
