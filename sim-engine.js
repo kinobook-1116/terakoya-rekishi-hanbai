@@ -226,6 +226,7 @@ function wrongInput(v){
   tally(false, step, v?v:"（わからない）", "");
   state.fb[step]=true;
   renderTop();
+  if(!v){ state.answered=false; render(); return; }  /* わからない：すぐ選択肢を出す（2026-12-18 木野さん） */
   showRes(`<div class="result bad"><div class="head">${v?`💦 「${v}」はちがうみたい…`:"🤔 だいじょうぶ、ここから思い出そう"}</div><div>選択肢から選んで、再チャレンジ！</div></div>
     <button class="btn main" onclick="rewind()">🔁 選択肢から再チャレンジ</button>`);
 }
