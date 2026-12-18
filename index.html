@@ -92,6 +92,15 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
       <div class="grid" id="eras"></div>
       <p class="small" id="note" style="margin-top:10px"></p>
     </div>
+    <div class="card" id="contact">
+      <h2>✉️ お問い合わせ</h2>
+      <p class="small" style="margin:0 0 8px">使い方・購入・ログインのことはこちらから。問題や解説のまちがいは、解説の下の「🚨 この問題を通報」から送ると、どの問題かがすぐわかります。</p>
+      <select id="ckind" style="font:inherit;padding:6px 8px;border:2px solid var(--line);border-radius:10px;margin-bottom:8px"><option>使い方</option><option>購入・支払い</option><option>ログイン</option><option>問題・解説のまちがい</option><option>その他</option></select>
+      <textarea id="ctext" maxlength="2000" placeholder="お問い合わせの内容" style="display:block;width:100%;min-height:96px;font:inherit;border:2px solid var(--line);border-radius:10px;padding:8px"></textarea>
+      <button type="button" id="csend" style="margin-top:10px;background:#1d3557;color:#fff;border:0;border-radius:12px;padding:10px 18px;font:800 15px inherit;cursor:pointer">送る</button>
+      <p class="small" id="cmsg" aria-live="polite" style="margin:8px 0 0"></p>
+      <p class="small" style="margin:6px 0 0">ログインできないときは、購入したときに届いた領収書のメールに返信してください。</p>
+    </div>
   </section>
 
   <section data-view="buddy" hidden>
@@ -156,6 +165,18 @@ function refresh(){
   document.getElementById("out").onclick=()=>{ try{ sessionStorage.clear(); }catch(e){} HANBAI.logout().then(refresh); };
   HANBAI.call("me").then(j=>{ if(!j||!j.ok) return showLogin(j&&j.err); draw(j); rewards(j); }).catch(()=>draw(null));
 }
+/* お問い合わせ（販売用GASの contact → シート「問い合わせ」） */
+document.getElementById("csend").onclick=()=>{
+  const m=document.getElementById("cmsg"), t=document.getElementById("ctext"), b=document.getElementById("csend");
+  if(!HANBAI.ready()||!HANBAI.loggedIn()){ m.textContent="ログインすると送れます。"; return; }
+  if(!t.value.trim()){ m.textContent="内容を書いてください。"; return; }
+  b.disabled=true; m.textContent="送っています…";
+  HANBAI.call("contact",{kind:document.getElementById("ckind").value,text:t.value.slice(0,2000),page:"index"}).then(j=>{
+    b.disabled=false;
+    if(j&&j.ok){ t.value=""; m.textContent="送りました。ありがとうございます。返事はログインのメールアドレスにお送りします。"; }
+    else m.textContent=j&&j.err==="limit"?"きょうはこれ以上送れません。また明日お願いします。":"送れませんでした。もう一度ためしてください。";
+  }).catch(()=>{ b.disabled=false; m.textContent="通信できませんでした。"; });
+};
 /* 下のメニューで切りかえる画面 */
 function route(){ const v=(location.hash||"#home").slice(1); const ok=["home","buddy","item"].includes(v)?v:"home";
   document.querySelectorAll("[data-view]").forEach(el=>el.hidden=el.dataset.view!==ok); document.getElementById("hero").hidden=ok!=="home"; if(window.NAV) NAV.active(ok); window.scrollTo(0,0); }

@@ -30,6 +30,8 @@ function doPost(e) {
     if (req.op === "era") return out(era(s, String(req.era || "")));
     if (req.op === "glossary") return out(glossary(s));
     if (req.op === "sim") return out(sim(s, String(req.id || "")));
+    if (req.op === "report") return out(feedback(s, "報告", req));
+    if (req.op === "contact") return out(feedback(s, "問い合わせ", req));
     return out({ ok: false, err: "op" });
   } catch (x) { return out({ ok: false, err: String(x) }); }
 }
@@ -149,6 +151,38 @@ function glossary(s) {
     words = words.concat(JSON.parse(v));
   });
   return { ok: true, words: words };
+}
+
+/* ---------- ミスの報告・お問い合わせ ----------
+   名簿と同じスプレッドシートのシート「報告」「問い合わせ」に1行ずつ足す（なければ作る）。
+   スクリプトのプロパティ NOTIFY にメールアドレスを入れると、届くたびにメールで知らせる（空なら知らせない）。
+   いたずらで大量に来ないよう、1人1日 FEEDBACK_MAX 件まで */
+var FEEDBACK_MAX = 30;
+var FEEDBACK_COLS = {
+  "報告": ["日時", "メール", "ゲーム", "タイトル", "章・ステージ", "問題", "段階", "選んだ答え", "正解", "選択肢", "解説", "どこが", "内容", "ページ", "対応"],
+  "問い合わせ": ["日時", "メール", "種類", "内容", "ページ", "対応"]
+};
+function feedback(s, name, req) {
+  var day = Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyyMMdd"), k = "f:" + s.sub;
+  var cur = (P().getProperty(k) || "").split("|"), n = cur[0] === day ? +cur[1] : 0;
+  if (n >= FEEDBACK_MAX) return { ok: false, err: "limit" };
+  P().setProperty(k, day + "|" + (n + 1));
+  function t(v, max) { return String(v == null ? "" : v).slice(0, max || 500); }
+  var row = name === "報告"
+    ? [new Date(), s.email, t(req.game, 80), t(req.title, 80), t(req.sec, 200), t(req.q, 600), t(req.step, 20), t(req.ans, 200), t(req.correct, 200), t(req.opts, 600), t(req.exp, 600), t(req.kind, 20), t(req.text, 1000), t(req.page, 200), ""]
+    : [new Date(), s.email, t(req.kind, 40), t(req.text, 2000), t(req.page, 200), ""];
+  /* 「=」などで始まると式として読まれるので、文字の前に ' を付ける */
+  row = row.map(function (v) { return typeof v === "string" && /^[=+\-@]/.test(v) ? "'" + v : v; });
+  var ss = SpreadsheetApp.openById(cfg("SHEET_ID")), sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(FEEDBACK_COLS[name]); sh.setFrozenRows(1); }
+  sh.appendRow(row);
+  var to = cfg("NOTIFY");
+  if (to) try {
+    MailApp.sendEmail(to, "【寺子屋クエスト】" + name + "が届きました",
+      FEEDBACK_COLS[name].map(function (h, i) { return h + "：" + (row[i] instanceof Date ? Utilities.formatDate(row[i], "Asia/Tokyo", "yyyy/MM/dd HH:mm") : row[i]); }).filter(function (x) { return !/：$/.test(x); }).join("\n") +
+      "\n\nシート：" + ss.getUrl());
+  } catch (e) { }
+  return { ok: true };
 }
 
 /* 名簿や問題を入れかえたあと、すぐ反映したいときに手で実行する */
