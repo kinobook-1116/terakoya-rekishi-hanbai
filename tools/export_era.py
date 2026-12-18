@@ -1,0 +1,20 @@
+"""販売版に載せる時代の問題を、ゲーム館（rekishi-game）のドリルから書き出す。
+  python3 tools/export_era.py ../rekishi-game genshi azuchi
+→ export/<時代>.json ができる。これを販売用のDriveフォルダに上げる（同じ名前のファイルは置きかえ）。
+載せてよいのは、著作権の点検が済んで木野さんが確認した時代だけ（下の OK に書く）。
+export/ は git に入れない（問題をリポジトリに置かないため）。"""
+import json, os, re, sys
+OK = set()  # 点検済みで、木野さんが販売してよいと確認した時代。例：{"genshi"}
+src = sys.argv[1]; eras = sys.argv[2:]
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.makedirs(os.path.join(root, "export"), exist_ok=True)
+for e in eras:
+    if e not in OK and "--force" not in os.environ.get("HANBAI_EXPORT", ""):
+        print(f"× {e}：点検済みの一覧（OK）に入っていないので書き出しません"); continue
+    html = open(os.path.join(src, f"drill-{e}.html"), encoding="utf-8").read()
+    m = re.search(r"\nconst APP = (\{.*?\});\n", html, re.S)
+    app = json.loads(m.group(1))
+    app["id"] = "hanbai-drill-" + e
+    p = os.path.join(root, "export", e + ".json")
+    json.dump(app, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+    print(f"○ {e}：{sum(len(s['qs']) for s in app['stages'])}問 → {p}")

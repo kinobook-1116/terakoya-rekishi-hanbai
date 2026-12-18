@@ -1,0 +1,48 @@
+"""ゲーム館（rekishi-game）のドリルの画面から、販売版の play.html と engine.js を作る。
+問題は入れない（ログインした購入者に、販売用GASが時代ごとに渡す）。
+  python3 tools/build_play.py ../rekishi-game
+ゲーム館の drills/template.html を直したら、これをもう一度実行する。"""
+import os, re, shutil, sys
+src = sys.argv[1] if len(sys.argv) > 1 else "../rekishi-game"
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+tpl = open(os.path.join(src, "drills", "template.html"), encoding="utf-8").read()
+
+head, body = tpl.split("</head>", 1)
+# <head>：ゲーム館のクラウド保存・管理画面は読まない
+head = re.sub(r'<script src="(cloud|admin)\.js[^"]*"></script>', "", head)
+head = head.replace("__TITLE__", "歴史ドリル")
+style = head  # CSS はそのまま
+
+# 画面の本体（<div class="wrap">…）とエンジン（const APP = … から tf.js の前まで）を取り出す
+wrap = re.search(r'<div class="wrap">.*?\n</div>\n', body, re.S).group(0)
+m = re.search(r'<script>\nconst APP = __APP__;(.*)</script>\n<script src="tf\.js', body, re.S)
+eng = m.group(1)
+eng = eng.replace("</script>\n<script>", "\n")  # 2つのブロックを1つのファイルに
+eng = "/* tools/build_play.py が作る（もとはゲーム館の drills/template.html）。直接直さない */\nconst APP = window.APP_DATA;\n" + eng
+# ファイル名で分野を決めているところ → 時代のドリルのファイル名を使う
+eng = eng.replace('decodeURIComponent(location.pathname.split("/").pop()||"")', "DRILL_FILE")
+# 分野えらびのリンク：時代をのこす
+eng = eng.replace('href="?cat=${c}"', 'href="?era=${ERA}&cat=${c}"')
+eng = eng.replace("__ID__", "")
+eng = eng.replace('const GAME_ID="";', 'const GAME_ID=APP.id;')
+open(os.path.join(root, "engine.js"), "w", encoding="utf-8").write(eng)
+
+page = head + """<script src="config.js"></script><script src="auth.js"></script>
+</head>
+<body>
+<a href="index.html" id="hub-back" style="display:block;background:#1d3557;color:#fff;font:700 15px/1 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;padding:12px 16px;text-decoration:none">← 時代えらびにもどる</a>
+<script>
+/* 販売版では回答を送らない。ゲーム館の HUB のかわりに、何もしないものを置く */
+window.HUB={log:function(){},mark:function(){},flush:function(){}};
+window.IMGS={};window.IMG=function(n){return n||"";};
+</script>
+<script src="maps.js"></script><script src="cats.js"></script>
+""" + wrap + """<script src="play-loader.js"></script>
+</body>
+</html>
+"""
+open(os.path.join(root, "play.html"), "w", encoding="utf-8").write(page)
+# 問題の入っていない部品をコピー（地図の形・分野の表・正誤問題の動き）
+for f in ("maps.js", "cats.js", "tf.js", "favicon.svg"):
+    shutil.copy(os.path.join(src, f), os.path.join(root, f))
+print("play.html / engine.js を作りました")

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>寺子屋クエスト 歴史ドリル</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbf5e9;--paper:#fffdf7;--ink:#2b2622;--sub:#6d6259;--line:#e6dccb;--main:#b8862b;--green:#2f8f5b}
+*{box-sizing:border-box}
+body{margin:0;font-family:"M PLUS 1p",sans-serif;color:var(--ink);background:var(--bg);line-height:1.6;font-size:17px}
+.wrap{max-width:720px;margin:0 auto;padding:20px 14px 60px}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:20px 18px;box-shadow:0 6px 0 #eadfcb;margin-bottom:18px}
+h1{font-size:26px;margin:0 0 6px;font-weight:800}
+h2{font-size:19px;margin:0 0 10px;font-weight:800}
+.lead{color:var(--sub);margin:0}
+.small{font-size:14px;color:var(--sub)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.era{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px;text-decoration:none;color:inherit;font-weight:700}
+.era .ic{font-size:22px}
+.era.lock{opacity:.6;cursor:default}
+.era.soon{opacity:.4;cursor:default}
+.era .tag{margin-left:auto;font-size:12px;color:var(--sub);font-weight:500}
+.free{display:flex;align-items:center;gap:12px;background:#e1f3e8;border:2px solid #bfe3cc;border-radius:14px;padding:14px;text-decoration:none;color:inherit;font-weight:800}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+button.link{background:none;border:none;color:var(--sub);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px}
+</style>
+<script src="config.js"></script><script src="auth.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>📜 寺子屋クエスト 歴史ドリル</h1>
+    <p class="lead">中学受験の歴史を、時代ごと・分野ごとに練習しよう。</p>
+  </div>
+
+  <div class="card">
+    <h2>🆓 まずは無料で遊ぼう</h2>
+    <a class="free" id="free" href="javascript:void(0)"><span style="font-size:28px">⚔️</span><span>安土桃山時代 シミュレーション<br><span class="small">ログインなしで遊べます（準備中）</span></span></a>
+  </div>
+
+  <div class="card" id="me"></div>
+
+  <div class="card">
+    <h2>📝 時代別ドリル</h2>
+    <div class="grid" id="eras"></div>
+    <p class="small" id="note" style="margin-top:10px"></p>
+  </div>
+</div>
+<script>
+const ERAS=[["genshi","原始・古墳"],["asuka","飛鳥"],["nara","奈良"],["heian","平安"],["kamakura","鎌倉"],["muromachi","室町"],["azuchi","安土・桃山"],["edo1","江戸前期"],["edo2","江戸中期"],["bakumatsu","江戸後期（幕末）"],["meiji","明治"],["taisho","大正"],["showa1","昭和（戦前・戦中）"],["showa2","昭和（戦後）"]];
+const meEl=document.getElementById("me"), erasEl=document.getElementById("eras"), noteEl=document.getElementById("note");
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function draw(info){
+  const owned=info&&info.owned||[], pub=info&&info.published||[];
+  erasEl.innerHTML=ERAS.map(([id,name])=>{
+    if(!pub.includes(id)) return `<div class="era soon"><span class="ic">⏳</span><span>${name}</span><span class="tag">準備中</span></div>`;
+    if(owned.includes(id)) return `<a class="era" href="play.html?era=${id}"><span class="ic">📝</span><span>${name}</span><span class="tag">あそぶ ▶</span></a>`;
+    return `<div class="era lock" title="購入すると遊べます"><span class="ic">🔒</span><span>${name}</span><span class="tag">未購入</span></div>`;
+  }).join("");
+  noteEl.textContent=info&&info.published?"🔒の時代は、購入すると遊べるようになります。":"ログインすると、購入した時代が遊べます。";
+}
+function showLogin(err){
+  const why={allow:"",net:"通信できませんでした。",token:"ログインを確かめられませんでした。もう一度ためしてください。"};
+  meEl.innerHTML=`<h2>🔑 ログイン</h2><p class="small">購入したときのGoogleアカウントでログインしてください。</p><div id="gbtn"></div>${err&&why[err]?`<p class="small" style="color:#c8463a">${why[err]}</p>`:""}`;
+  HANBAI.button(document.getElementById("gbtn"),j=>{ if(j&&j.ok) refresh(); else showLogin(j&&j.err); });
+  draw(null);
+}
+function refresh(){
+  if(!HANBAI.ready()){ meEl.innerHTML=`<h2>🔑 ログイン</h2><p class="small">ただいま準備中です。</p>`; draw(null); return; }
+  if(!HANBAI.loggedIn()) return showLogin();
+  const u=HANBAI.user()||{};
+  meEl.innerHTML=`<div class="row"><span>👤 ${esc(u.email||"")}</span><button class="link" id="out">ログアウト</button></div>`;
+  document.getElementById("out").onclick=()=>HANBAI.logout().then(refresh);
+  HANBAI.call("me").then(j=>{ if(!j||!j.ok) return showLogin(j&&j.err); draw(j); }).catch(()=>draw(null));
+}
+refresh();
+</script>
+</body>
+</html>
