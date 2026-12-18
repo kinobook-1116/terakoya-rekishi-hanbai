@@ -1,3 +1,17 @@
+/* 🪙 をどの機械でも金貨に（2026-12-18 木野さん）：絵文字はOSごとにデザインがちがい、Appleは銀貨になる。
+   Google（Noto Color Emoji）の🪙1文字だけのフォントを、ページで使っている字体に「🪙だけ」足す。
+   COLRv1（Chrome・Edge・Firefox）と SVG（Safari）の2つ。fonts/ に置いてある */
+(function () {
+  try {
+    var b = (document.currentScript && document.currentScript.src || "").replace(/[^\/]*$/, "") + "fonts/";
+    var src = 'url(' + b + 'coin-colr.woff2) format("woff2") tech(color-COLRv1),url(' + b + 'coin-svg.woff2) format("woff2") tech(color-SVG),url(' + b + 'coin-svg.woff2) format("woff2")';
+    var css = ["M PLUS 1p", "Zen Maru Gothic", "Zen Kaku Gothic New", "Shippori Mincho B1", "DotGothic16"].map(function (f) {
+      return '@font-face{font-family:"' + f + '";src:' + src + ';unicode-range:U+1FA99;font-display:block}';
+    }).join("");
+    var st = document.createElement("style"); st.id = "coin-font"; st.textContent = css;
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) { }
+})();
 /* 販売版のログインと、販売用GASとのやりとり。
    - Googleでログイン → GAS がIDトークンを確かめて、この端末用の鍵（token）をくれる
    - 鍵は localStorage に入れる。同じアカウントで使える端末は2台まで（3台目でいちばん古い端末がログアウト） */
