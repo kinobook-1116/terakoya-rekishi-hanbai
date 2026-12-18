@@ -80,9 +80,10 @@ function whoOf(c,s){ return s.who || {face:c.leader.face, name:c.leader.name}; }
 function selN(s, step){ return step===1 ? (s.n1||1) : (s.why&&s.why.n||1); }
 function stepMap(s, step){ return step===1 ? s.map1 : (s.why&&s.why.map); }
 const MAPBB={jp:[128.0,30.6,146.2,45.7],ok:[126.8,25.8,146.8,45.8],kanto_pf:[138.2,34.55,141.0,37.25],kinki_pf:[134.0,33.4,137.0,35.85]};
-function mapXY(b,lon,lat){ const bb=MAPBB[b], W=900, sx=W/(bb[2]-bb[0]), sy=sx/Math.cos((bb[1]+bb[3])/2*Math.PI/180); return [(lon-bb[0])*sx,(bb[3]-lat)*sy]; }
+function mapBase(b){ return (window.SIMMAPS||{})[b] || (window.MAPS||{})[b]; }
+function mapXY(b,lon,lat){ const bb=(mapBase(b)&&mapBase(b).bb)||MAPBB[b], W=900, sx=W/(bb[2]-bb[0]), sy=sx/Math.cos((bb[1]+bb[3])/2*Math.PI/180); return [(lon-bb[0])*sx,(bb[3]-lat)*sy]; }
 function mapHTML(list, mp, tried, handler){
-  const B=(window.MAPS||{})[mp.b]; if(!B) return "";
+  const B=mapBase(mp.b); if(!B) return "";
   const dots=list.map((x,i)=>{ const p=mp.p[x.t]; if(!p) return ""; const [X,Y]=mapXY(mp.b,p[0],p[1]); const t=tried.includes(i);
     return `<g class="mdot${t?" ng":""}" data-idx="${i}" onclick="${handler}(${i})"><circle cx="${X}" cy="${Y}" r="36" class="hit"/><circle cx="${X}" cy="${Y}" r="16" class="dot"/><text class="mlab" x="${X+(X>620?-24:24)}" y="${Y+9}" text-anchor="${X>620?"end":"start"}">${x.t}</text></g>`; }).join("");
   return `<div class="mapbox"><svg viewBox="0 0 ${B.w} ${B.h}" xmlns="http://www.w3.org/2000/svg">${B.svg}${dots}</svg></div><div class="small" style="text-align:center">●をタップしてこたえよう</div>`;
