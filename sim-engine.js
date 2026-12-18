@@ -7,7 +7,7 @@ const topEl = document.getElementById("top");
 const pbar = document.getElementById("pbar");
 const pfill = document.getElementById("pfill");
 const TOTAL = CHAPTERS.reduce((a,c)=>a+c.scenes.length,0);
-const MARKS = ["ア","イ","ウ","エ"];
+const MARKS = ["ア","イ","ウ","エ","オ","カ"];
 let state;
 
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
@@ -109,7 +109,7 @@ function sceneHTML(){
     top = `<div class="adopted">✅ あなたのこたえ「${okc.t}」が採用された！</div>
       <div class="who" style="margin-top:12px"><div class="face">${w.face}</div><div class="name">${w.name}</div></div>
       <div class="bubble why">${stripName(s.why.q)}</div>
-      <div class="q">${useInput?'書いてこたえよう <span class="tag">✍️</span>':'こたえて、説明しよう'}</div>`;
+      <div class="q">${useInput?'書いてこたえよう <span class="tag">✍️</span>':(s.why.n>1?`<b>${s.why.n}つ</b>えらんで、こたえよう`:'こたえて、説明しよう')}</div>`;
   }
   return `
   <div class="card">
@@ -237,15 +237,48 @@ function reveal(idx){
   const ch = s.choices[idx];
   state.tried1.push(idx);
   const end = String(ch.end||"").split("｜");
-  const head = ch.end ? `<div class="head">💀 バッドエンド「${end[0]}」</div><div>${end[1]||""}</div>` : `<div class="head">💥 失敗！歴史はそうは進まなかった…</div>`;
+  const head = ch.end ? `<div class="head">💥 失敗！「${end[0]}」</div><div>${end[1]||""}</div>` : `<div class="head">💥 失敗！歴史はそうは進まなかった…</div>`;
   showRes(`<div class="result bad">${head}</div>
       <button class="btn main" onclick="rewind()">⏪ 時をまきもどして、こたえなおす</button>`);
 }
-function toWhy(){ state.step=2; state.answered=false; render(); }
+function toWhy(){ state.step=2; state.answered=false; state.sel=[]; render(); }
+function rewind2(){ state.sel=[]; rewind(); }
+
+/* 2段目で、いくつかえらぶ問題（SC の wn） */
+function toggleWhy(idx){
+  const n=cur().s.why.n; state.sel=state.sel||[];
+  const k=state.sel.indexOf(idx);
+  if(k>=0) state.sel.splice(k,1); else { if(state.sel.length>=n) return; state.sel.push(idx); }
+  document.querySelectorAll(".choice").forEach(b=>b.classList.toggle("picked", state.sel.includes(+b.dataset.idx)));
+  const r=document.getElementById("res");
+  r.innerHTML = state.sel.length===n ? `<button class="btn main" onclick="submitWhy()">この${n}つでこたえる ▶</button>` : `<div class="small" style="margin-top:10px">あと${n-state.sel.length}つえらんでね</div>`;
+}
+function submitWhy(){
+  if(state.answered) return;
+  const {s} = cur(); const n=s.why.n; const sel=(state.sel||[]).slice();
+  if(sel.length!==n) return;
+  state.answered=true;
+  const list=s.why.choices; const wrong=sel.filter(i=>!list[i].ok);
+  const ok=!wrong.length;
+  const ans=sel.map(i=>list[i].t).join("・"), correct=list.filter(x=>x.ok).map(x=>x.t).join("・");
+  HUB.log({sec:cur().c.no+" "+cur().c.title, q:SCQ(2), step:"理由", ans:ans, ok:ok, correct:correct, kind:"選択（"+n+"つ）", mode:state.review?"復習":"本番", note:hintNote(2)});
+  const first = !state.tallied[2];
+  tally(ok, 2, ans, wrong.map(i=>list[i].note).filter(Boolean).join(" "));
+  renderTop();
+  document.querySelectorAll(".choice").forEach(b=>{ b.disabled=true; const i=+b.dataset.idx; if(sel.includes(i)){ b.classList.remove("picked"); b.classList.add(list[i].ok?(ok?"ok":"picked"):"ng"); } });
+  if(ok){ finishScene(first, first ? "⭐ 見事！" : "✅ こんどは納得してもらえた！"); return; }
+  wrong.forEach(i=>state.tried2.push(i));
+  const right=n-wrong.length;
+  showRes(`<div class="result bad">${wrong.map(i=>{const ch=list[i];return `<div class="head">🤔 「${ch.t}」…${ch.back}</div>${ch.later?`<div class="later">📜 のちの話：${ch.later}</div>`:""}`}).join("")}
+    ${right?`<div style="margin-top:8px;font-weight:700">えらんだうち、${right}つは合っているぞ。</div>`:""}</div>
+    <button class="btn main" onclick="rewind2()">⏪ こたえなおす</button>`);
+}
 
 /* 2段目 */
 function pickWhy(idx){
-  if(state.answered) return; state.answered=true;
+  if(state.answered) return;
+  if(cur().s.why.n>1) return toggleWhy(idx);
+  state.answered=true;
   const {s} = cur();
   const ch = s.why.choices[idx];
   HUB.log({sec:cur().c.no+" "+cur().c.title, q:SCQ(2), step:"理由", ans:ch.t, ok:!!ch.ok, correct:(s.why.choices.find(x=>x.ok)||{}).t, kind:"選択", mode:state.review?"復習":"本番", note:hintNote(2)});
