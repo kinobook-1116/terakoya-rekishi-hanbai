@@ -35,7 +35,7 @@ window.HUB=(function(){
   return {log:log,mark:function(){},flush:function(){}};
 })();
 </script>
-<script src="buddy.js"></script><script src="hubkit.js"></script><script src="items.js"></script><script src="cats.js"></script>
+<script src="buddy.js"></script><script src="hubkit.js"></script><script src="items.js"></script><script src="cats.js"></script><script src="maps.js"></script>
 """ + wrap + """<script src="nav.js"></script><script src="report.js"></script><script src="sim-loader.js"></script>
 </body>
 </html>
