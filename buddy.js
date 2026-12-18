@@ -10,9 +10,9 @@ window.BUDDY = (function () {
     ["penguin", "ペンギン"], ["polarbear", "シロクマ"], ["blackcat", "くろねこ"], ["chick", "ひよこ"],
     ["momonga", "フクロモモンガ"]];
   var GEN2 = { penguin: 1, polarbear: 1, blackcat: 1, chick: 1 };
-  var RANKS = ["寺子屋の子", "見習い役人", "若年寄", "老中", "大老", "征夷大将軍", "関白", "太政大臣", "天下人"];
-  /* 大老までは倍々、その先は +80・+90・+100・+110（2026-12-09） */
-  var TH = [0, 10, 30, 70, 150, 230, 320, 420, 530];
+  var RANKS = ["寺子屋の子", "見習い役人", "若年寄", "老中", "大老"];
+  /* 大老までは倍々。大老がさいこうの位（その先は絵がないので置かない。2026-12-18 木野さん） */
+  var TH = [0, 10, 30, 70, 150];
   var MAX = RANKS.length - 1;
   /* 絵があるのは5段階目（大老）まで。6段階目からは絵ができるまで大老の絵＋かんむりの印で仮表示 */
   var IMGMAX = 4;
@@ -236,6 +236,7 @@ window.BUDDY = (function () {
   function showEvo() {
     var s = load(); if (!s || !s.evo) return;
     var e = s.evo; delete s.evo; save(s);
+    if (!(e.lv >= 1 && e.lv <= MAX)) return;
     evolveShow(e.a, e.lv, e.name, function () { if (hubEl) renderHub(); try { if (window.ITEMS) ITEMS.bonus(e.lv); } catch (x) {} });
   }
   window.addEventListener("load", function () { ["stageEnd", "finalScreen", "chapterEnd", "result", "retryEnd"].forEach(function (fn) {
@@ -269,7 +270,7 @@ window.BUDDY = (function () {
       '<div class="bd-main"><div class="bd-stage"><img class="bd-hubpet" src="' + anim(s.cur, lv, "base") + '" data-base="' + anim(s.cur, lv, "base") + '" alt="' + esc(p.name) + '"></div>' +
       '<div class="bd-info"><div class="bd-rank">' + RANKS[lv] + '</div><div class="bd-name">' + esc(p.name || aname(s.cur)) + '<small>（' + aname(s.cur) + '）</small></div>' +
       '<div class="bd-bar"><i style="width:' + pct + '%"></i></div><div class="bd-next">レベル ' + (lv + 1) + '／' + RANKS.length + '　' + next + '</div>' +
-      '<p class="bd-note">1回目で正解すると経験値+1（同じ問題は1日1回まで）。経験値10・30・70・150・230・320・420・530で出世して、天下人をめざそう。</p>' +
+      '<p class="bd-note">1回目で正解すると経験値+1（同じ問題は1日1回まで）。経験値10・30・70・150で出世して、大老をめざそう。</p>' +
       '<button type="button" class="bd-btn bd-ghost" data-act="new">相棒をかえる</button>' +
       '</div></div>' +
       '<div class="bd-shelfhead">相棒カード　' + nOwned + '／' + ANIMALS.length * RANKS.length + '</div><div class="bd-shelf">' + cards + '</div></div>';
