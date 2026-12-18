@@ -126,7 +126,7 @@ function era(s, id) {
 /* 相談役シミュ：Driveフォルダに <名前>.json（例 sim-asuka.json）を置くと公開。
    遊べるのは、ファイルの era（時代のならび）のどれかを買った人。FREE_SIMS はログインした人みんな（名簿はいらない） */
 var FREE_SIMS = ["sim-tenka"];
-function isSim(id) { return /^[a-z0-9]+-[a-z0-9]+$/.test(id); }
+function isSim(id) { return /^[a-z0-9]+(-[a-z0-9]+)+$/.test(id); } // 相談役（sim-…）と app系ゲーム（app-…）
 function sim(s, id) {
   var fid = files()[id];
   if (!isSim(id) || !fid) return { ok: false, err: "soon" };

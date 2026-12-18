@@ -84,7 +84,7 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
     <div class="card" id="me" style="display:none"></div>
     <div class="card">
       <h2>📜 時代をえらぶ</h2>
-      <p class="small" style="margin:-4px 0 10px">時代ごとに、分野別ドリルと相談役（シミュレーション）で遊べます。🆓の安土・桃山「天下統一の相談役」は無料です。</p>
+      <p class="small" style="margin:-4px 0 10px">時代ごとに、分野別ドリル・相談役（シミュレーション）・仕分けやならべかえのゲームで遊べます。🆓の安土・桃山「天下統一の相談役」は無料です。</p>
       <div id="setbox"></div>
       <div class="grid" id="eras"></div>
       <p class="small" id="note" style="margin-top:10px"></p>
@@ -115,7 +115,7 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
   </section>
 
 </div>
-<script src="nav.js"></script><script src="sims-list.js"></script>
+<script src="nav.js"></script><script src="sims-list.js"></script><script src="apps-list.js"></script>
 <script>
 const ERAS=[["genshi","原始・古墳"],["asuka","飛鳥"],["nara","奈良"],["heian","平安"],["kamakura","鎌倉"],["muromachi","室町"],["azuchi","安土・桃山"],["edo1","江戸前期"],["edo2","江戸中期"],["bakumatsu","江戸後期（幕末）"],["meiji","明治"],["taisho","大正"],["showa1","昭和（戦前・戦中）"],["showa2","昭和（戦後）"]];
 const loginEl=document.getElementById("loginbox"), meEl=document.getElementById("me"), erasEl=document.getElementById("eras"), noteEl=document.getElementById("note");
@@ -131,7 +131,7 @@ function draw(info){
   document.getElementById("setbox").innerHTML=(buy.all&&rest.length)?`<a class="set" href="${esc(go(buy.all))}" target="_blank" rel="noopener">🎁 全時代セット<br><span class="small">いま公開中の時代も、これから増える時代も、ぜんぶ遊べます</span></a>`:"";
   /* 時代のカード：ドリルかシミュが1つでも公開中なら、時代のページへ */
   erasEl.innerHTML=ERAS.map(([id,name])=>{
-    const ss=simsOf(id).filter(x=>sims.includes(x.id)), hasFree=ss.some(x=>free.includes(x.id));
+    const ss=simsOf(id).concat((window.APPS||[]).filter(x=>x.era.includes(id))).filter(x=>sims.includes(x.id)), hasFree=ss.some(x=>free.includes(x.id));
     if(!pub.includes(id)&&!ss.length) return `<div class="era soon"><span class="ic">⏳</span><span>${name}</span><span class="tag">準備中</span></div>`;
     if(owned.includes(id)) return `<a class="era" href="#era-${id}"><span class="ic">📜</span><span>${name}</span><span class="tag">あそぶ ▶</span></a>`;
     return `<a class="era lock" href="#era-${id}"><span class="ic">${hasFree?"🆓":"🔒"}</span><span>${name}</span><span class="tag">${hasFree?"無料あり ▶":"見る ▶"}</span></a>`;
@@ -150,11 +150,14 @@ function drawEra(){
     :`<div class="era ${state==="soon"?"soon":"lock"}" style="margin-bottom:8px"><span class="ic">${state==="soon"?"⏳":"🔒"}</span><span>${esc(t)}<br><span class="small" style="font-weight:500">${esc(d)}</span></span><span class="tag">${state==="soon"?"準備中":"未購入"}</span></div>`;
   let h=`<p style="margin:0 0 6px"><a href="#home" class="small">← 時代をえらぶ</a></p><h2>📜 ${esc(name)}</h2>`;
   if(!INFO) h+=`<p class="small">ログインすると遊べます。<a href="#home">ホーム</a>からGoogleでログインしてください。</p>`;
-  else if(!mine&&buy[id]) h+=`<a class="set" href="${esc(go(buy[id]))}" target="_blank" rel="noopener">🔓 ${esc(name)}を買う<br><span class="small">この時代のドリルと相談役、単語帳の言葉がぜんぶ遊べます</span></a>`;
+  else if(!mine&&buy[id]) h+=`<a class="set" href="${esc(go(buy[id]))}" target="_blank" rel="noopener">🔓 ${esc(name)}を買う<br><span class="small">この時代のドリル・相談役・ゲーム、単語帳の言葉がぜんぶ遊べます</span></a>`;
   h+=row("📝",name+" 分野別ドリル","言葉を、政治・社会と経済・文化・外交に分けて練習",!pub.includes(id)?"soon":mine?"open":"lock","play.html?era="+id);
   (window.SIMS||[]).filter(x=>x.era.includes(id)).forEach(x=>{
     const st=!sims.includes(x.id)?"soon":(free.includes(x.id)||x.era.some(e=>owned.includes(e)))?"open":"lock";
     h+=row(free.includes(x.id)?"🆓":"⚔️",x.t,x.d,st,"sim.html?id="+x.id);
+  });
+  (window.APPS||[]).filter(x=>x.era.includes(id)).forEach(x=>{
+    h+=row("🎮",x.t,x.d,!sims.includes(x.id)?"soon":mine?"open":"lock","app.html?id="+x.id);
   });
   el.innerHTML=h;
 }

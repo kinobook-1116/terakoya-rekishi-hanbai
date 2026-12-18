@@ -512,7 +512,7 @@ window.ITEMS = (function () {
 
   /* ---------- ゲームとのつなぎ ---------- */
   var COIN = 10;
-  var SIM_ERA = { "sim-asuka": "asuka", "sim-nara": "nara", "sim-heian": "heian", "sim-genpei": "kamakura", "sim-mongol": "kamakura",
+  var SIM_ERA = { "sim-genshi": "genshi", "sim-asuka": "asuka", "sim-nara": "nara", "sim-heian": "heian", "sim-genpei": "kamakura", "sim-mongol": "kamakura",
     "sim-nanboku": "muromachi", "muromachi-soudan": "muromachi", "sim-tenka": "azuchi", "hiyoshimaru": "azuchi", "sim-sakoku": "edo1",
     "sim-yoshimune": "edo2", "sim-tanuma": "edo2", "edo2-soudan": "edo2", "bakumatsu-soudan": "bakumatsu", "sim-ito": "meiji", "sim-nisshin": "meiji", "sim-taisen": "taisho", "sim-war2": "showa1", "sim-sengo": "showa2" };
   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
@@ -738,7 +738,7 @@ window.ITEMS = (function () {
   }
   /* 復習（sougou.html）で出せる問題か。出せない問題（理科・品詞・物語のゲーム・地図・ならべかえ・画像の問題）は、
      まちがえていても、ふつうのほうでコインがもらえる（もらえる場所がなくなるから） */
-  var RV_GAMES = /^(hanbai-drill-[a-z0-9]+|drill-[a-z0-9]+|kamakura-bunka|muromachi-shiwake|azuchi|edo-roju|edo-shonin|edo-bunka|roju-junban|kurofune)$/;
+  var RV_GAMES = /^(hanbai-drill-[a-z0-9]+|drill-[a-z0-9]+|kamakura-bunka|muromachi-shiwake|azuchi|edo-roju|edo-shonin|edo-bunka|roju-junban|kurofune|genshi-kuni|asuka-kuni|nara-miyako|heian-emaki|kamakura-bushi|meiji-kindai|taisho-demo|showa1-sensou|showa2-sengo)$/;
   function reviewable(k) {
     var p = String(k).split("|");
     return RV_GAMES.test(p[0]) && p[1] !== "地図でさがせ！" && !/：\d+番目$/.test(p[2] || "") && (p[2] || "").indexOf("［画像：") < 0;

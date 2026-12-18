@@ -64,6 +64,7 @@
 
 ## 相談役シミュ（時代ごと。天下統一の相談役は無料）
 - 2026-12-18 木野さん：シミュは別枠にせず、時代の中に入れる。ホームで時代をえらぶ → 時代のページ（#era-<時代>）にドリルとその時代の相談役が並ぶ。時代を買うと全部遊べる。安土・桃山は「天下統一の相談役」だけ最初から遊べる（GAS の FREE_SIMS）
+- app系ゲーム（仕分け・ならべかえ・ペアなど、kurofune.html と同じエンジンの13作）も時代のページに並ぶ：app.html?id=app-<id>、画面は tools/build_app.py、問題は tools/export_app.py（export/app-<id>.json、一覧 apps-list.js）。画像入りの江戸の2作・エンジンがちがう azuchi・muromachi-shiwake はまだ入れていない
 - 一覧は sims-list.js（export_sim.py がゲーム館の DATA と SIMERA から作る）。Drive に <名前>.json を置くと公開。中身を木野さんが確かめたものだけ OK_SIMS に入れる
 - sim.html?id=sim-tenka。画面は tools/build_sim.py がゲーム館の sims/template.html から作る（場面は入れない）。場面は tools/export_sim.py が export/sim-tenka.json に書き出し、Drive の問題フォルダに置くと遊べる（ログインだけ、名簿はいらない。GAS の FREE_SIMS）
 - ゲーム館で sims/sim-tenka.js を直したら、export_sim.py をもう一度実行して Drive のファイルを置きかえる。画面（template）を直したら build_sim.py も
