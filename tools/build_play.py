@@ -47,7 +47,7 @@ window.HUB=(function(){
 window.IMGS={};window.IMG=function(n){return n||"";};
 </script>
 <script src="buddy.js"></script><script src="items.js"></script><script src="maps.js"></script><script src="cats.js"></script>
-""" + wrap + """<script src="play-loader.js"></script>
+""" + wrap + """<script src="nav.js"></script><script src="play-loader.js"></script>
 </body>
 </html>
 """

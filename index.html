@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>寺子屋クエスト 歴史ドリル</title>
+<title>寺子屋クエスト</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -34,38 +34,40 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
 </head>
 <body>
 <div class="wrap">
-  <div class="card">
-    <h1>📜 寺子屋クエスト 歴史ドリル</h1>
-    <p class="lead">中学受験の歴史を、時代ごと・分野ごとに練習しよう。</p>
-  </div>
+  <section data-view="home">
+    <div class="card">
+      <h1>📜 寺子屋クエスト</h1>
+      <p class="lead">中学受験の歴史を、時代ごと・分野ごとに練習しよう。</p>
+    </div>
+    <div class="card" id="loginbox" style="display:none"></div>
+    <div class="card">
+      <h2>🆓 まずは無料で遊ぼう</h2>
+      <a class="free" id="free" href="javascript:void(0)"><span style="font-size:28px">⚔️</span><span>安土桃山時代 シミュレーション<br><span class="small">Googleでログインすると無料で遊べます（準備中）</span></span></a>
+    </div>
+    <div class="card">
+      <h2>📝 時代別ドリル</h2>
+      <div id="setbox"></div>
+      <div class="grid" id="eras"></div>
+      <p class="small" id="note" style="margin-top:10px"></p>
+    </div>
+  </section>
 
-  <div class="card">
-    <h2>🆓 まずは無料で遊ぼう</h2>
-    <a class="free" id="free" href="javascript:void(0)"><span style="font-size:28px">⚔️</span><span>安土桃山時代 シミュレーション<br><span class="small">Googleでログインすると無料で遊べます（準備中）</span></span></a>
-  </div>
+  <section data-view="buddy" hidden>
+    <div class="card" id="buddybox"><h2>🐾 相棒</h2><div id="buddy"></div></div>
+  </section>
 
-  <div class="card" id="me"></div>
+  <section data-view="item" hidden>
+    <div class="card" id="itembox"><h2>🎴 アイテム</h2><div id="items"></div></div>
+  </section>
 
-  <div class="card" id="buddybox" style="display:none">
-    <h2>🐹 相棒</h2>
-    <div id="buddy"></div>
-  </div>
-
-  <div class="card" id="itembox" style="display:none">
-    <h2>🎴 カード集め</h2>
-    <div id="items"></div>
-  </div>
-
-  <div class="card">
-    <h2>📝 時代別ドリル</h2>
-    <div id="setbox"></div>
-    <div class="grid" id="eras"></div>
-    <p class="small" id="note" style="margin-top:10px"></p>
-  </div>
+  <section data-view="me" hidden>
+    <div class="card" id="me"></div>
+  </section>
 </div>
+<script src="nav.js"></script>
 <script>
 const ERAS=[["genshi","原始・古墳"],["asuka","飛鳥"],["nara","奈良"],["heian","平安"],["kamakura","鎌倉"],["muromachi","室町"],["azuchi","安土・桃山"],["edo1","江戸前期"],["edo2","江戸中期"],["bakumatsu","江戸後期（幕末）"],["meiji","明治"],["taisho","大正"],["showa1","昭和（戦前・戦中）"],["showa2","昭和（戦後）"]];
-const meEl=document.getElementById("me"), erasEl=document.getElementById("eras"), noteEl=document.getElementById("note");
+const loginEl=document.getElementById("loginbox"), meEl=document.getElementById("me"), erasEl=document.getElementById("eras"), noteEl=document.getElementById("note");
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function draw(info){
   const owned=info&&info.owned||[], pub=info&&info.published||[], buy=info&&info.buy||{};
@@ -81,11 +83,13 @@ function draw(info){
   }).join("");
   noteEl.textContent=info&&info.published?"🔒の時代は、購入すると遊べるようになります。支払いのとき、ログインに使うGoogleのメールアドレスを入れてください。購入から10分ほどで遊べるようになります（このページを開き直してください）。":"ログインすると、購入した時代が遊べます。";
 }
+function needLogin(){ ["buddy","items"].forEach(id=>{ document.getElementById(id).innerHTML='<p class="small">ログインすると使えます。<a href="#home">ホーム</a>からGoogleでログインしてください。</p>'; }); mounted=false; }
 function showLogin(err){
-  document.getElementById("buddybox").style.display="none"; document.getElementById("itembox").style.display="none";
+  needLogin();
   const why={allow:"",net:"通信できませんでした。",token:"ログインを確かめられませんでした。もう一度ためしてください。"};
-  meEl.innerHTML=`<h2>🔑 ログイン</h2><p class="small">購入したときのGoogleアカウントでログインしてください。</p><div id="gbtn"></div>${err&&why[err]?`<p class="small" style="color:#c8463a">${why[err]}</p>`:""}`;
-  HANBAI.button(document.getElementById("gbtn"),j=>{ if(j&&j.ok) refresh(); else showLogin(j&&j.err); });
+  const box=`<h2>🔑 ログイン</h2><p class="small">Googleアカウントでログインしてください。購入した人は、購入したときのアカウントで。</p><div class="gbtn"></div>${err&&why[err]?`<p class="small" style="color:#c8463a">${why[err]}</p>`:""}`;
+  meEl.innerHTML=box; loginEl.innerHTML=box; loginEl.style.display="";
+  document.querySelectorAll(".gbtn").forEach(el=>HANBAI.button(el,j=>{ if(j&&j.ok) refresh(); else showLogin(j&&j.err); }));
   draw(null);
 }
 /* 相棒（無料）とカード集め（cards を買った人だけ。ない人は見本と買うボタン） */
@@ -94,18 +98,24 @@ function rewards(j){
   const u=HANBAI.user()||{};
   try{ localStorage.setItem("hanbai-cards:"+u.email,(j.owned||[]).includes("cards")?"1":"0"); }catch(e){}
   window.HANBAI_BUY={cards:j.buy&&j.buy.cards?j.buy.cards+(j.buy.cards.includes("?")?"&":"?")+"prefilled_email="+encodeURIComponent(u.email||""):""};
-  document.getElementById("buddybox").style.display=""; document.getElementById("itembox").style.display="";
-  if(!mounted){ mounted=true; if(window.BUDDY) BUDDY.mountHub(document.getElementById("buddy")); if(window.ITEMS) ITEMS.mount(document.getElementById("items")); }
+  const names=Object.fromEntries(ERAS); const own=(j.owned||[]).map(x=>x==="cards"?"カード集め":names[x]).filter(Boolean);
+  const mine=document.getElementById("mine"); if(mine) mine.textContent=own.length?"購入済み："+own.join("、"):"まだ購入したものはありません。";
+  if(!mounted){ mounted=true; if(window.BUDDY) BUDDY.mountHub(document.getElementById("buddy")); if(window.NAV) NAV.refreshPet(); if(window.ITEMS) ITEMS.mount(document.getElementById("items")); }
   else { if(window.BUDDY) BUDDY.refresh(); if(window.ITEMS) ITEMS.refresh(); }
 }
 function refresh(){
-  if(!HANBAI.ready()){ meEl.innerHTML=`<h2>🔑 ログイン</h2><p class="small">ただいま準備中です。</p>`; draw(null); return; }
+  if(!HANBAI.ready()){ meEl.innerHTML=loginEl.innerHTML=`<h2>🔑 ログイン</h2><p class="small">ただいま準備中です。</p>`; loginEl.style.display=""; needLogin(); draw(null); return; }
   if(!HANBAI.loggedIn()) return showLogin();
   const u=HANBAI.user()||{};
-  meEl.innerHTML=`<div class="row"><span>👤 ${esc(u.email||"")}</span><button class="link" id="out">ログアウト</button></div>`;
+  loginEl.style.display="none";
+  meEl.innerHTML=`<h2>👤 アカウント</h2><div class="row"><span>${esc(u.email||"")}</span><button class="link" id="out">ログアウト</button></div><p class="small" id="mine"></p>`;
   document.getElementById("out").onclick=()=>HANBAI.logout().then(refresh);
   HANBAI.call("me").then(j=>{ if(!j||!j.ok) return showLogin(j&&j.err); draw(j); rewards(j); }).catch(()=>draw(null));
 }
+/* 下のメニューで切りかえる画面 */
+function route(){ const v=(location.hash||"#home").slice(1); const ok=["home","buddy","item","me"].includes(v)?v:"home";
+  document.querySelectorAll("[data-view]").forEach(el=>el.hidden=el.dataset.view!==ok); if(window.NAV) NAV.active(ok); window.scrollTo(0,0); }
+window.addEventListener("hashchange",route); route();
 refresh();
 </script>
 </body>
