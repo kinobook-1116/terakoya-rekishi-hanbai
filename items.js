@@ -882,9 +882,9 @@ window.ITEMS = (function () {
     }
     loadData(function () {
       var s = load(), min = window.__itForce || 3, cs = DATA.cards.filter(function (c) { return c.rarity >= min && c.rarity < 5; });
-      var p = cs.filter(function (c) { return !s.own[c.id]; }); if (!p.length) p = cs;
+      /* 2026-12-18 木野さん：まだ持っていないカードにしぼらない（ダブりもある。ダブりは骨董屋の値段の半分がコインでもどる） */
       /* 3つの箱の中身を先に決めておく（同じカードは入れない） */
-      var box = [], pool = p.slice();
+      var box = [], pool = cs.slice();
       while (box.length < 3 && pool.length) {
         var tot = 0; pool.forEach(function (c) { tot += rar(c).dropWeight; });
         var r = Math.random() * tot, k = pool.length - 1;
