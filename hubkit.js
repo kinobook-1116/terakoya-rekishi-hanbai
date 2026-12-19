@@ -580,6 +580,9 @@ window.HUBKIT = (function () {
       last = m.index + m[0].length;
     }
     if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+    /* 親が flex・grid だと、文字と ruby がばらばらの箱に分かれて行がずれる → 1つの span にまとめる */
+    var pd = getComputedStyle(t.parentNode).display;
+    if (/flex|grid/.test(pd)) { var sp = document.createElement("span"); sp.appendChild(frag); frag = sp; }
     t.parentNode.replaceChild(frag, t);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadFuri); else setTimeout(loadFuri, 0);
