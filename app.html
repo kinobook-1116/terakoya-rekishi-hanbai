@@ -116,7 +116,7 @@ window.HUB=(function(){
     try{ if(window.BUDDY) BUDDY.onAnswer(r); }catch(e){} }
   return {log:log,mark:function(){},flush:function(){}};
 })();
-window.IMGS={};window.IMG=function(n){return "";};
+window.IMGS={};window.IMG=function(n){return /^[\w-]+\.jpg$/.test(n||"")?"img/q/"+n:"";};
 window.GAME_ENGINE="app-engine.js";
 </script>
 <script src="buddy.js"></script><script src="hubkit.js"></script><script src="items.js"></script><script src="cats.js"></script><script src="maps.js"></script>
