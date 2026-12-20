@@ -18,7 +18,7 @@ h2{font-size:19px;margin:0 0 10px;font-weight:800}
 .small{font-size:14px;color:var(--sub)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .era{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px;text-decoration:none;color:inherit;font-weight:700}
-.era .ic{font-size:22px}
+.era .ic{font-size:22px}.era .ic img.ei{width:1.2em;height:1.2em;display:block}
 .era.lock{opacity:.6;cursor:default}
 .era.soon{opacity:.4;cursor:default}
 a.era.lock{opacity:1;cursor:pointer;border-style:dashed}
@@ -154,7 +154,7 @@ function drawEra(){
   h+=row("📝",name+" 分野別ドリル","言葉を、政治・社会と経済・文化・外交に分けて練習",!pub.includes(id)?"soon":mine?"open":"lock","play.html?era="+id);
   (window.SIMS||[]).filter(x=>x.era.includes(id)).forEach(x=>{
     const st=!sims.includes(x.id)?"soon":(free.includes(x.id)||x.era.some(e=>owned.includes(e)))?"open":"lock";
-    h+=row(free.includes(x.id)?"🆓":"⚔️",x.t,x.d,st,"sim.html?id="+x.id);
+    h+=row(free.includes(x.id)?"🆓":'<img class="ei" src="img/soudanyaku.svg" alt="👴">',x.t,x.d,st,"sim.html?id="+x.id);
   });
   (window.APPS||[]).filter(x=>x.era.includes(id)).forEach(x=>{
     h+=row("🎮",x.t,x.d,!sims.includes(x.id)?"soon":mine?"open":"lock","app.html?id="+x.id);

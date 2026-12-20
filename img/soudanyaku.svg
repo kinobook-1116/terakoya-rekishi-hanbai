@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 耳 -->
+  <ellipse cx="11.5" cy="31" rx="4" ry="5.5" fill="#f3d9c6" stroke="#c9a58c" stroke-width="1"/>
+  <ellipse cx="52.5" cy="31" rx="4" ry="5.5" fill="#f3d9c6" stroke="#c9a58c" stroke-width="1"/>
+  <!-- 横の白髪（ふわふわ） -->
+  <g fill="#fff" stroke="#9a9aa8" stroke-width="1.3">
+    <circle cx="13" cy="20" r="4.5"/><circle cx="11.5" cy="24.5" r="4.5"/><circle cx="17.5" cy="15" r="4"/>
+    <circle cx="51" cy="20" r="4.5"/><circle cx="52.5" cy="24.5" r="4.5"/><circle cx="46.5" cy="15" r="4"/>
+  </g>
+  <!-- 顔（白い肌） -->
+  <ellipse cx="32" cy="29" rx="20" ry="22" fill="#fbe9dc" stroke="#b8927a" stroke-width="1.6"/>
+  <!-- おでこのしわ -->
+  <path d="M25 14q7-2.5 14 0M27 17.5q5-1.8 10 0" fill="none" stroke="#d8b49c" stroke-width="1.1" stroke-linecap="round"/>
+  <!-- 太い白まゆ -->
+  <path d="M17.5 24.5q5-5 11.5-1.5q-6 0-11.5 1.5z" fill="#fff" stroke="#9a9aa8" stroke-width="1.1" stroke-linejoin="round"/>
+  <path d="M46.5 24.5q-5-5-11.5-1.5q6 0 11.5 1.5z" fill="#fff" stroke="#9a9aa8" stroke-width="1.1" stroke-linejoin="round"/>
+  <!-- にっこり目 -->
+  <path d="M20.5 29.5q3.5-3 7 0" fill="none" stroke="#3a2a22" stroke-width="2" stroke-linecap="round"/>
+  <path d="M36.5 29.5q3.5-3 7 0" fill="none" stroke="#3a2a22" stroke-width="2" stroke-linecap="round"/>
+  <!-- ほお -->
+  <ellipse cx="19" cy="35" rx="3.2" ry="2" fill="#f4b6a6" opacity=".7"/>
+  <ellipse cx="45" cy="35" rx="3.2" ry="2" fill="#f4b6a6" opacity=".7"/>
+  <!-- 長い白ひげ -->
+  <path d="M16 36c1 10 6 19 16 25c10-6 15-15 16-25c-4 3-9 4-16 4s-12-1-16-4z" fill="#fff" stroke="#9a9aa8" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M26 45q1 7 6 12M38 45q-1 7-6 12M32 44v13" fill="none" stroke="#c7c7d2" stroke-width="1" stroke-linecap="round"/>
+  <!-- 鼻 -->
+  <ellipse cx="32" cy="33.5" rx="3.3" ry="2.8" fill="#f3cdb8" stroke="#c9a58c" stroke-width="1"/>
+  <!-- 口ひげ -->
+  <path d="M32 37.5c-3-2.5-9-2.5-13 1c4 2.5 9 2 13-.3c4 2.3 9 2.8 13 .3c-4-3.5-10-3.5-13-1z" fill="#fff" stroke="#9a9aa8" stroke-width="1.1" stroke-linejoin="round"/>
+</svg>
