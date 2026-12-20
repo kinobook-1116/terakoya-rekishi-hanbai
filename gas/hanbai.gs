@@ -7,8 +7,8 @@
        SHEET_ID  … 購入者名簿のスプレッドシートのID（シート名「名簿」）
        FOLDER_ID … 問題ファイルを入れるDriveフォルダのID
        STRIPE_KEY … Stripe の制限付きキー（Checkout Sessions の読み取りだけ許可した rk_live_…）。支払いを始めるときに入れる
-   名簿の列：A メール（「@school.ed.jp」と書くとそのドメイン全員） / B 時代（all か genshi,azuchi のように。カード集めは cards） / C 期限（空ならなし） / D メモ
-   シート「商品」の列：A 支払いリンクのID（plink_…） / B 時代（genshi など。全時代セットは all、カード集めは cards） / C 支払いリンクのURL（https://buy.stripe.com/…） / D 値段のメモ */
+   名簿の列：A メール（「@school.ed.jp」と書くとそのドメイン全員） / B 時代（all か genshi,azuchi のように） / C 期限（空ならなし） / D メモ
+   シート「商品」の列：A 支払いリンクのID（plink_…） / B 時代（genshi など。全時代セットは all） / C 支払いリンクのURL（https://buy.stripe.com/…） / D 値段のメモ */
 var SESSION_DAYS = 180;
 var MAX_DEVICES = 2;      // 1アカウントで同時に使える端末
 var DAILY_ERA_LOADS = 60; // 1日に問題を受け取れる回数（ふつうに遊ぶ量の数倍。同じタブの中では2回目から受け取らない）
@@ -98,7 +98,7 @@ function owned(email) {
     if (!hit || (r.exp && r.exp < now)) return;
     r.eras.forEach(function (e) { set[e] = 1; });
   });
-  if (set.all) return published().concat(set.cards ? ["cards"] : []); // 全時代セットにカード集めはふくまない（cards は別の商品）
+  if (set.all) return published();
   return Object.keys(set);
 }
 
@@ -228,7 +228,7 @@ function products() {
 /* 画面に出す「買う」ボタンの行き先。公開中の時代と all だけ */
 function buyLinks() {
   var pub = published(), m = {};
-  products().forEach(function (p) { if (/^https:\/\//.test(p.url) && (p.era === "all" || p.era === "cards" || pub.indexOf(p.era) >= 0)) m[p.era] = p.url; });
+  products().forEach(function (p) { if (/^https:\/\//.test(p.url) && (p.era === "all" || pub.indexOf(p.era) >= 0)) m[p.era] = p.url; });
   return m;
 }
 

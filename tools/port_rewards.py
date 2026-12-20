@@ -4,8 +4,8 @@
 - 記録用スプレッドシートには何も送らない（ゲーム館の記録に、購入者のデータを混ぜない）
 - 保存のキーを「hanbai-」で始める（同じサイト上のゲーム館の記録とまざらないように）。遊ぶ人はログイン中のメール
 - その日はじめて答えてからのコイン2倍は「はじめの5分」（ゲーム館は15分）
-- 集中ボーナスは入れない
-- 相棒は無料。カード集め（図鑑・骨董屋・宝箱・出世の宝箱）は、名簿の時代に cards がある人だけ（ない人は見本と「買う」）
+- 集中ボーナス（15分ごとの🪙+50）は入れない。集中ガチャ（10分つづけて答えると1日1回、宝箱を3つから1つ）は入れる（2026-12-20 木野さん）
+- 相棒もカード集め（図鑑・骨董屋・宝箱・出世の宝箱）も無料。全員に最初から解除（2026-12-20 木野さん。売るのは時代だけ）
 - 管理人モードはない"""
 import os, re, shutil, sys
 src = sys.argv[1] if len(sys.argv) > 1 else "../rekishi-game"
@@ -27,38 +27,24 @@ s = sub(s, "var batch = q8().slice(0, 50); if (!batch.length || !window.fetch) r
 s = sub(s, "function ADM() { return !!(window.ADMIN && ADMIN.on); }", "function ADM() { return false; }")
 # はじめの5分
 s = sub(s, "var BOOST_LEN = 15 * 60000;", "var BOOST_LEN = 5 * 60000;")
-s = sub(s, "/sougou\\.html/.test(location.pathname) && /mode=review/.test(location.search)", "/[?&]review=1/.test(location.search)")
+s = sub(s, "/sougou\\.html/.test(location.pathname) && /mode=(review|nigate)/.test(location.search)", "/[?&]review=1/.test(location.search)")
 s = sub(s, "var RV_GAMES = /^(drill-[a-z0-9]+|", "var RV_GAMES = /^(hanbai-drill-[a-z0-9]+|drill-[a-z0-9]+|")
 s = s.replace("はじめの15分", "はじめの5分").replace("ここから15分間コイン", "ここから5分間コイン").replace("その日はじめて答えてから15分", "その日はじめて答えてから5分")
-# 集中ボーナスなし
-s = sub(s, "function focusTick() {\n", "function focusTick() { return; /* 販売版：集中ボーナスなし */\n")
-s = sub(s, "function focusNudge() {\n", "function focusNudge() { return;\n")
-s = re.sub(r'90秒以内に答えつづけて15分たつと「集中ボーナス」🪙\+50（ほかのタブに行くと0から）。', "", s)
-# カード集めは買った人だけ
-s = sub(s, "  function ADM() { return false; }", "  function ADM() { return false; }\n  function CARDS() { try { return localStorage.getItem(\"hanbai-cards:\" + player()) === \"1\"; } catch (e) { return false; } }")
-s = sub(s, "    var s = load();\n    root.innerHTML = '<div class=\"it\">",
-       "    var s = load();\n    if (!CARDS()) { root.innerHTML = lockedHtml(s); return; }\n    root.innerHTML = '<div class=\"it\">")
-s = sub(s, "  function zukan(s) {", """  /* カード集めを買っていない人：コインと、カードの見本と、買うボタン */
-  function lockedHtml(s) {
-    var cs = DATA.cards.filter(function (c) { return c.rarity >= 3 && c.rarity < 5; }).slice(0, 6);
-    var buy = window.HANBAI_BUY && HANBAI_BUY.cards;
-    return '<div class="it"><div class="it-top"><div class="it-seg"><button type="button" class="on">🔒 カード集め</button></div>' +
-      '<div class="it-coin" title="クイズでたまるコイン">🪙 <b>' + s.coins + '</b><small>コイン</small></div></div>' +
-      '<div class="it-body"><p class="it-note">問題に正解してためたコインで、歴史のお宝カードを集められます（全' + DATA.cards.length + '種類）。図鑑・骨董屋・ふしぎな宝箱は、カード集めを購入すると使えます。コインはこれまでの分もそのまま使えます。</p>' +
-      '<div class="it-grid">' + cs.map(function (c) { return '<div class="it-card" style="pointer-events:none">' + face(c, true) + '</div>'; }).join("") + '</div>' +
-      (buy ? '<p style="text-align:center"><a class="it-buybtn" href="' + esc(buy) + '" target="_blank" rel="noopener">🎴 カード集めを購入する</a></p>' : '<p class="it-note">カード集めは準備中です。</p>') +
-      '</div></div>';
-  }
-  function zukan(s) {""")
-s = sub(s, "  function bonus(lv) {\n    if (!player()) return;", "  function bonus(lv) {\n    if (!player()) return;\n    if ((lv || 4) >= 4 && !CARDS()) { var s9 = load(); s9.coins += 800; save(s9); toast(\"🎉 相棒が大老に出世した！ 🪙 +800\"); refresh(); return; }")
-s = sub(s, "  function buyBox() {\n", "  function buyBox() {\n    if (!CARDS()) return;\n")
+# 集中ボーナス（15分ごとの+50）はなし。集中ガチャ（10分・1日1回）は残す
+s = sub(s, """    if (now - f.start >= FOCUS_LEN) {
+      f.start = now; s.focus = f; s.coins += FOCUS_COIN; save(s);""", """    if (0) {
+      f.start = now; s.focus = f; s.coins += FOCUS_COIN; save(s);""")
+# ステージの終わりの「あと◯分で」は、きょうの集中ガチャがまだのときだけ
+s = sub(s, "    var f = load().focus; if (!f) return;\n    nudgeOff(); addCss();", "    var f = load().focus; if (!f || !gachaReady(load()) || f.g === today()) return;\n    nudgeOff(); addCss();")
+s = sub(s, "var min = Math.floor((now - f2.start) / 60000), gc = gachaReady(load()) && f2.g !== today();", "var min = Math.floor((now - f2.start) / 60000), gc = gachaReady(load()) && f2.g !== today(); if (!gc) { nudgeOff(); return; }")
+s = sub(s, "。15分ごとに「集中ボーナス」🪙+50（ほかのタブに行くと0から）。", "（ほかのタブに行くと0から）。")
+# カード集めは全員に解除（2026-12-20 木野さん）
 s = sub(s, "  function onClear(sec) {\n    if (!player()) return;", """  function onClear(sec) {
     if (!player()) return;
     /* 販売版：play.html?era=… のドリル。クリアした時代のたなを開ける */
     if (window.ERA) { loadData(function () { var eraName = DATA.eraOfId[ERA] || ""; if (!eraName || !DATA.cards.some(function (c) { return c.era === eraName; })) return;
-      var s = load(); if (s.shop[eraName]) return; s.shop[eraName] = 1; save(s); if (CARDS()) toast("🏺 骨董屋に「" + eraName + "のたな」が開いたよ！"); refresh(); }); return; }""")
+      var s = load(); if (s.shop[eraName]) return; s.shop[eraName] = 1; save(s); toast("🏺 骨董屋に「" + eraName + "のたな」が開いたよ！"); refresh(); }); return; }""")
 s = s.replace('location.href = BASE + "index.html#item"', 'location.href = BASE + "index.html#item"')
-s += "\n/* 販売版：カード集めの買うボタン */\n(function(){var c=document.createElement('style');c.textContent='.it-buybtn{display:inline-block;background:#b8862b;color:#fff;font-weight:800;padding:12px 20px;border-radius:14px;text-decoration:none;margin-top:10px}';document.head.appendChild(c);})();\n"
 s = "/* tools/port_rewards.py が作る（もとはゲーム館の items.js）。直接直さない */\n" + s
 open(os.path.join(root, "items.js"), "w", encoding="utf-8").write(s)
 
@@ -84,7 +70,7 @@ h = sub(h, """    ["glossary.js", "glossary-kokugo.js"].forEach(function (f, i) 
 # ゲーム館の下のメニューは出さない（販売版は nav.js）
 h = sub(h, "  function mountFab() {\n    addCss();\n", "  function mountFab() {\n    addCss(); return; /* 販売版：メニューは nav.js */\n")
 # 「この言葉の問題をとく」（ゲーム館の総合ページ）は販売版にはない
-h = re.sub(r"\(e\.s === \"kokugo\" \? \"\" : '<a class=\"hk-go\" href=\"sougou\.html.*?</a>'\) \+", "", h)
+h = re.sub(r"\(e\.s === \"kokugo\"( \|\| e\.o)? \? \"\" : '<a class=\"hk-go\" href=\"sougou\.html.*?</a>'\) \+", "", h)
 assert "sougou.html?mode=word" not in h, "ことばの問題リンクが消えていない"
 # 教科のえらび：販売版は社会・歴史だけ
 h = re.sub(r"var SUBJ = \[.*?\];", 'var SUBJ = [{ id: "shakai", n: "社会", u: [["rekishi", "歴史"]] }];', h, count=1, flags=re.S)

@@ -181,7 +181,7 @@ window.BUDDY = (function () {
   function hstrip(t) { var d = document.createElement("div"); d.innerHTML = String(t == null ? "" : t); return (d.textContent || "").replace(/\s+/g, " ").trim().slice(0, 400); }
   /* 経験値もコインと同じきまり（items.js の rule）：まちがえた問題はふつうではもらえず、復習でもらえる */
   function rule(keys, k, r, ok) {
-    if (window.ITEMS && ITEMS.rule) return ITEMS.rule(keys, k, r.mode === "復習", !!r._pw, ok);
+    if (window.ITEMS && ITEMS.rule) return ITEMS.rule(keys, k, r.mode === "復習" || r.mode === "苦手10問", !!r._pw, ok);
     if (keys[k] && !ADM()) return false; keys[k] = ok ? 1 : "x"; return ok;
   }
   function onAnswer(r) {

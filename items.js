@@ -38,7 +38,6 @@ window.ITEMS = (function () {
   var opts = {};
   /* 管理人モード（admin.js）：たなは全部開く・コインの「1日1回」「1回目だけ」なし・小づちはいつでも・ためしパネルを出す */
   function ADM() { return false; }
-  function CARDS() { try { return localStorage.getItem("hanbai-cards:" + player()) === "1"; } catch (e) { return false; } }
 
   /* ---------- 入手・コイン ---------- */
   function addCoins(n, kind, detail) { var s = load(), b = s.coins; s.coins = Math.max(0, s.coins + n); save(s); coinLog(kind || "ためし", detail, s.coins - b, s.coins); refresh(); return s.coins; }
@@ -256,13 +255,13 @@ window.ITEMS = (function () {
     ".it-try b{color:#d8452f}" +
     ".it-nudge{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:9550;background:#1d3557;color:#fff;font:800 17px/1.5 'Zen Maru Gothic',sans-serif;padding:12px 22px;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.25);text-align:center;max-width:92vw;pointer-events:none}" +
     ".hk-bar.it-stbar{flex-wrap:wrap;padding-top:0}" +
-    ".it-stat{flex:0 0 100%;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;padding:3px 8px 2px;margin-bottom:2px;border-bottom:1px dashed #e6d9bf;font:800 13px/1.2 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;color:#6b4c00}" +
+    ".it-stat{flex:0 0 100%;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:6px 8px 4px;margin-bottom:2px;border-bottom:1px dashed #e6d9bf;font:800 13px/1.2 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;color:#6b4c00}" +
     ".hk-bar .it-stat .c{flex:0 0 auto;max-width:none;flex-direction:row;align-items:center;gap:4px;background:#fff6d8;border:2px solid #e9c95c;border-radius:99px;padding:2px 10px;font:900 14px/1.2 'Zen Maru Gothic',sans-serif;color:#6b4c00;cursor:pointer}.it-stat .c b{font-size:16px}.it-stat .c small{font-size:11px}" +
     ".it-stat .t{display:flex;align-items:center;gap:5px;white-space:nowrap}.it-stat .t:empty{display:none}" +
     ".it-stat.kz .t,.it-stat.bs .t{background:#fff6d8;border:2px solid #e9c95c;border-radius:99px;padding:1px 10px 1px 3px}.it-stat.bs .t{padding-left:10px}" +
     ".it-stat .t img{height:26px;width:auto;border-radius:4px}.it-stat .t b{color:#c0392b;font-size:15px}.it-stat .t i{font-style:normal;font-weight:900;font-variant-numeric:tabular-nums;color:#c0392b}" +
     ".it-stat .t em{font-style:normal}@media (max-width:359px){.it-stat{padding:3px 4px 2px}.hk-bar .it-stat .c small,.it-stat .t em{display:none}}" +
-    "body.hk-has-bar.it-stat-on{padding-bottom:118px}body.it-stat-on .bd-float{bottom:112px}body.it-stat-on .it-nudge{bottom:120px}" +
+    "body.hk-has-bar.it-stat-on{padding-bottom:124px}body.it-stat-on .bd-float{bottom:118px}body.it-stat-on .it-nudge{bottom:126px}" +
     "@media (prefers-color-scheme:dark){.it-stat{border-color:#2f425a}}" +
     ".it-kozuchi:after{content:'';display:block;clear:both}.it-kozuchi img.kz{float:left;width:110px;margin:0 14px 6px 0;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:zoom-in}" +
     ".it-kozuchi.off>*:not(img.kz){filter:grayscale(1);opacity:.6}.it-kozuchi.off img.kz{filter:grayscale(1);opacity:.6}" +
@@ -345,27 +344,15 @@ window.ITEMS = (function () {
     if (!root) return;
     if (!player()) { root.innerHTML = '<p class="it-empty">右上で「のん」か「お試し」をえらぶと、図鑑と骨董屋が使えるよ。</p>'; return; }
     var s = load();
-    if (!CARDS()) { root.innerHTML = lockedHtml(s); return; }
     root.innerHTML = '<div class="it"><div class="it-top"><div class="it-seg">' +
       '<button type="button" data-v="zukan" class="' + (view === "zukan" ? "on" : "") + '">📚 図鑑</button>' +
       '<button type="button" data-v="shop" class="' + (view === "shop" ? "on" : "") + '">🏺 骨董屋</button></div>' +
       '<div class="it-coin" title="クイズでたまるコイン">🪙 <b>' + s.coins + '</b><small>コイン</small></div></div>' +
       '<div class="it-body">' + (view === "zukan" ? zukan(s) : shop(s)) + '</div>' + (opts.preview || ADM() ? tryPanel() : "") + '</div>';
   }
-  /* カード集めを買っていない人：コインと、カードの見本と、買うボタン */
-  function lockedHtml(s) {
-    var cs = DATA.cards.filter(function (c) { return c.rarity >= 3 && c.rarity < 5; }).slice(0, 6);
-    var buy = window.HANBAI_BUY && HANBAI_BUY.cards;
-    return '<div class="it"><div class="it-top"><div class="it-seg"><button type="button" class="on">🔒 カード集め</button></div>' +
-      '<div class="it-coin" title="クイズでたまるコイン">🪙 <b>' + s.coins + '</b><small>コイン</small></div></div>' +
-      '<div class="it-body"><p class="it-note">問題に正解してためたコインで、歴史のお宝カードを集められます（全' + DATA.cards.length + '種類）。図鑑・骨董屋・ふしぎな宝箱は、カード集めを購入すると使えます。コインはこれまでの分もそのまま使えます。</p>' +
-      '<div class="it-grid">' + cs.map(function (c) { return '<div class="it-card" style="pointer-events:none">' + face(c, true) + '</div>'; }).join("") + '</div>' +
-      (buy ? '<p style="text-align:center"><a class="it-buybtn" href="' + esc(buy) + '" target="_blank" rel="noopener">🎴 カード集めを購入する</a></p>' : '<p class="it-note">カード集めは準備中です。</p>') +
-      '</div></div>';
-  }
   function zukan(s) {
     var cs = DATA.cards, own = cs.filter(function (c) { return s.own[c.id]; }).length;
-    var h = '<p class="it-note">クイズで1回目に正解すると 🪙+10（正誤問題は2倍の 🪙+20）。きのうより前にまちがえた問題を1回目で正解すると「思い出せた！」で 🪙+10 のおまけ。<b>朝6:00〜7:30 は「朝のボーナスタイム」で、問題のコインがさらに2倍！</b>相棒が出世してもコインがもらえるよ。カードは骨董屋で買おう。' + own + '</b> / ' + cs.length + '</span></div><div class="it-bar"><i style="width:' + (own / cs.length * 100) + '%"></i></div></div>';
+    var h = '<p class="it-note">クイズで1回目に正解すると 🪙+10（正誤問題は2倍の 🪙+20）。きのうより前にまちがえた問題を1回目で正解すると「思い出せた！」で 🪙+10 のおまけ。<b>朝6:00〜7:30 は「朝のボーナスタイム」で、問題のコインがさらに2倍！</b>90秒以内に答えつづけて' + FOCUS_GACHA_MIN + '分たつと、1日1回「集中ガチャ」で宝箱がひとつ（ほかのタブに行くと0から）。相棒が出世してもコインがもらえるよ。カードは骨董屋で買おう。' + own + '</b> / ' + cs.length + '</span></div><div class="it-bar"><i style="width:' + (own / cs.length * 100) + '%"></i></div></div>';
     h += '<div class="it-f" data-f="era"><button type="button" data-x="" class="' + (fEra ? "" : "on") + '">ぜんぶ</button>' + DATA.eras.filter(function (e) { return cs.some(function (c) { return c.era === e; }); }).map(function (e) {
       var a = cs.filter(function (c) { return c.era === e; }), n = a.filter(function (c) { return s.own[c.id]; }).length;
       return '<button type="button" data-x="' + esc(e) + '" class="' + (fEra === e ? "on" : "") + '">' + esc(e) + '<small>' + n + '/' + a.length + '</small></button>';
@@ -535,7 +522,7 @@ window.ITEMS = (function () {
     if (kozuchiLeft()) { boostBadge(); return null; }
     if (!s.boost || s.boost.date !== d) {
       s.boost = { date: d, start: Date.now() }; save(s);
-      setTimeout(function () { toast("🌟 今日はじめての回答！ ここから5分間コイン" + (isMorning() ? "4倍（朝のボーナスつき）" : "2倍"), 3500); }, 600);
+      setTimeout(function () { toast("🌟 今日はじめての回答！ ここから5分間コイン" + (isMorning() ? "4倍（朝のボーナスつき）" : "2倍") + "。" + FOCUS_GACHA_MIN + "分つづけて答えると 🎁 宝箱ガチャ！", 4500); }, 600);
     }
     boostBadge();
     return s.boost;
@@ -652,13 +639,22 @@ window.ITEMS = (function () {
   /* 集中ボーナス（2026-12-10 木野さん）：答えと答えの間が90秒以内のまま15分続いたら 🪙+50。続ければ15分ごとに何回でも。
      ほかのタブで動画を見はじめるなどして90秒あくと、そこから数えなおし。ページをまたいでも続く（localStorage の s.focus {start, last}） */
   var FOCUS_GAP = 90000, FOCUS_LEN = 15 * 60000, FOCUS_COIN = 50;
-  function focusTick() { return; /* 販売版：集中ボーナスなし */
+  /* 集中ガチャ（2026-12-20 木野さん：15分の+50は遠すぎてやる気が乗らない）：その日はじめて集中タイムが FOCUS_GACHA_MIN 分つづいたら、
+     1日1回だけ宝箱ガチャ（骨董屋のふしぎな宝箱と同じ中身をただで）。分数はここだけで変える。集中タイムは0にもどさず、15分の+50もそのまま */
+  var FOCUS_GACHA_MIN = 10, FOCUS_GACHA_LEN = FOCUS_GACHA_MIN * 60000;
+  function gachaReady(s) { return ADM() || s.focusGacha !== today(); }
+  function focusTick() {
     if (opts.preview || !player()) return;
     var s = load(), now = Date.now(), f = s.focus;
     if (!f || now - f.last > FOCUS_GAP || now < f.last) f = { start: now, last: now };
     delete f.away;
     f.last = now;
-    if (now - f.start >= FOCUS_LEN) {
+    if (now - f.start >= FOCUS_GACHA_LEN && gachaReady(s) && !(f.g === today())) {
+      f.g = today(); s.focusGacha = today(); s.focus = f; save(s);
+      setTimeout(focusGacha, 1400);
+      return;
+    }
+    if (0) {
       f.start = now; s.focus = f; s.coins += FOCUS_COIN; save(s);
       coinLog("集中ボーナス", "15分つづけて答えた", FOCUS_COIN, s.coins);
       setTimeout(function () { toast("⏱ 15分集中できた！ 集中ボーナス 🪙+" + FOCUS_COIN, 3000); }, 1400);
@@ -695,9 +691,9 @@ window.ITEMS = (function () {
      「あと◯秒で次の問題を答えれば続く」をカウントダウン。次に答えるか、タブを離れると消える */
   var nudgeEl = null, nudgeT = null;
   function nudgeOff() { if (nudgeT) { clearInterval(nudgeT); nudgeT = null; } if (nudgeEl) { nudgeEl.remove(); nudgeEl = null; } }
-  function focusNudge() { return;
+  function focusNudge() {
     if (opts.preview || !player()) return;
-    var f = load().focus; if (!f) return;
+    var f = load().focus; if (!f || !gachaReady(load()) || f.g === today()) return;
     nudgeOff(); addCss();
     nudgeEl = document.createElement("div"); nudgeEl.className = "it-nudge"; nudgeEl.setAttribute("role", "status");
     document.body.appendChild(nudgeEl);
@@ -706,8 +702,9 @@ window.ITEMS = (function () {
       if (!f2) { nudgeOff(); return; }
       var left = Math.ceil((FOCUS_GAP - (now - f2.last)) / 1000);
       if (left <= 0) { nudgeEl.innerHTML = "⏱ 集中タイムがきれちゃった… つぎの問題からまた0分スタート"; clearInterval(nudgeT); nudgeT = null; setTimeout(nudgeOff, 5000); return; }
-      var min = Math.floor((now - f2.start) / 60000), rest = Math.max(1, Math.ceil((FOCUS_LEN - (now - f2.start)) / 60000));
-      nudgeEl.innerHTML = "⏱ 集中タイム <b>" + min + "分</b>　あと" + rest + "分で 🪙+" + FOCUS_COIN + "！<br><span>つぎのステージへ。<b>" + left + "秒</b>以内に答えれば つづくよ</span>";
+      var min = Math.floor((now - f2.start) / 60000), gc = gachaReady(load()) && f2.g !== today(); if (!gc) { nudgeOff(); return; }
+      var rest = Math.max(1, Math.ceil(((gc ? FOCUS_GACHA_LEN : FOCUS_LEN) - (now - f2.start)) / 60000));
+      nudgeEl.innerHTML = "⏱ 集中タイム <b>" + min + "分</b>　あと" + rest + "分で " + (gc ? "🎁 宝箱ガチャ" : "🪙+" + FOCUS_COIN) + "！<br><span>つぎのステージへ。<b>" + left + "秒</b>以内に答えれば つづくよ</span>";
     }
     tick(); nudgeT = setInterval(tick, 1000);
   }
@@ -755,7 +752,7 @@ window.ITEMS = (function () {
     }
     var s = earnCtx.s, d = today(), keys = (s.day && s.day.date === d && s.day.keys) || {};
     var rv = earnCtx.rv[k], wrong = !!(rv && rv.lastFirst === "×") && reviewable(k);
-    if (mode === "復習" || (mode === undefined && REVIEW_PAGE)) {
+    if (mode === "復習" || mode === "苦手10問" || (mode === undefined && REVIEW_PAGE)) {
       if (keys[k] === 1) return "done";
       if (keys["rv|" + k]) return keys["rv|" + k] === "x" ? "used" : "done";
       var old = (s.miss && s.miss[k] && s.miss[k] < dayStart()) || (rv && rv.lastFirst === "×" && (rv.at || 0) < dayStart());
@@ -777,7 +774,7 @@ window.ITEMS = (function () {
     var s = load(), d = today(), now = Date.now();
     var k = [r.game, r.sec, r.q, r.step || ""].join("|");
     s.miss = s.miss || {}; s.recall = s.recall || {};
-    var review = r.mode === "復習", prevWrong = r._pw !== undefined ? r._pw : wasWrong(k);
+    var review = r.mode === "復習" || r.mode === "苦手10問", prevWrong = r._pw !== undefined ? r._pw : wasWrong(k);
     if (!s.day || s.day.date !== d) s.day = { date: d, keys: {} };
     /* 1回目でまちがえた問題をおぼえておく（思い出せたボーナス用）。その日の分は使い切り（rule） */
     if (r.ok === "×") {
@@ -845,7 +842,7 @@ window.ITEMS = (function () {
     if (!player()) return;
     /* 販売版：play.html?era=… のドリル。クリアした時代のたなを開ける */
     if (window.ERA) { loadData(function () { var eraName = DATA.eraOfId[ERA] || ""; if (!eraName || !DATA.cards.some(function (c) { return c.era === eraName; })) return;
-      var s = load(); if (s.shop[eraName]) return; s.shop[eraName] = 1; save(s); if (CARDS()) toast("🏺 骨董屋に「" + eraName + "のたな」が開いたよ！"); refresh(); }); return; }
+      var s = load(); if (s.shop[eraName]) return; s.shop[eraName] = 1; save(s); toast("🏺 骨董屋に「" + eraName + "のたな」が開いたよ！"); refresh(); }); return; }
     var file = pageFile(), gid = "", name = sec || "";
     try { if (file === "sougou.html" && typeof APP !== "undefined" && typeof S !== "undefined" && APP.stages[S.si] && APP.stages[S.si]._game) { gid = APP.stages[S.si]._game; name = APP.stages[S.si]._sec || name; } } catch (e) { }
     loadGames(function () { loadData(function () {
@@ -870,7 +867,6 @@ window.ITEMS = (function () {
   var PROMO = [0, 100, 200, 400];
   function bonus(lv) {
     if (!player()) return;
-    if ((lv || 4) >= 4 && !CARDS()) { var s9 = load(); s9.coins += 800; save(s9); toast("🎉 相棒が大老に出世した！ 🪙 +800"); refresh(); return; }
     lv = lv || 4;
     if (lv < 4) {
       var n = PROMO[lv] || 100, s0 = load(); s0.coins += n; save(s0); coinLog("出世ボーナス", ["", "見習い役人", "若年寄", "老中"][lv] || "", n, s0.coins); refresh();
@@ -900,7 +896,6 @@ window.ITEMS = (function () {
   /* ふしぎな宝箱：骨董屋で買う。開いているたなのカードから、レア度の重み（★1 50／★2 30／★3 15／★4 5）で。被りはコインにもどる */
   var BOX_PRICE = 300;
   function buyBox() {
-    if (!CARDS()) return;
     loadData(function () {
       var s = load();
       var p = DATA.cards.filter(function (c) { return c.rarity < 5 && s.shop[c.era]; });
@@ -914,6 +909,25 @@ window.ITEMS = (function () {
         box.push(p[k]);
       }
       chooseChest(box, { t1: "🎁 ふしぎな宝箱", t2: "★1〜★4、なにが出るかな？", how: "ふしぎな宝箱", memo: "🪙" + BOX_PRICE + " つかった", title: "ふしぎな宝箱から出た！" });
+    });
+  }
+  /* 集中ガチャ：開いているたながまだないときは 🪙+50 */
+  function focusGacha() {
+    loadData(function () {
+      var s = load();
+      var p = DATA.cards.filter(function (c) { return c.rarity < 5 && s.shop[c.era]; });
+      if (!p.length) {
+        s.coins += FOCUS_COIN; save(s); coinLog("集中ガチャ", FOCUS_GACHA_MIN + "分つづけて答えた（たながまだないのでコイン）", FOCUS_COIN, s.coins); refresh();
+        toast("⏱ " + FOCUS_GACHA_MIN + "分集中できた！ 🪙+" + FOCUS_COIN, 3000); return;
+      }
+      var box = [];
+      for (var j = 0; j < 3; j++) {
+        var tot = 0; p.forEach(function (c) { tot += rar(c).dropWeight; });
+        var r = Math.random() * tot, k = p.length - 1;
+        for (var i = 0; i < p.length; i++) { r -= rar(p[i]).dropWeight; if (r < 0) { k = i; break; } }
+        box.push(p[k]);
+      }
+      chooseChest(box, { t1: "⏱ " + FOCUS_GACHA_MIN + "分 集中できた！ きょうの集中ガチャ", t2: "★1〜★4、なにが出るかな？", how: "集中ガチャ", memo: FOCUS_GACHA_MIN + "分つづけて答えた", title: "集中ガチャから出た！" });
     });
   }
   function chooseChest(box, o2) {
@@ -981,6 +995,3 @@ window.ITEMS = (function () {
   return { mount: mount, refresh: refresh, addCoins: addCoins, pairSet: pairSet, grant: grant, unlockEra: unlockEra, drawBox: drawBox,
     state: load, ready: loadData, onAnswer: onAnswer, earn: earn, earnAny: earnAny, rule: rule, wasWrong: wasWrong, onClear: onClear, bonus: bonus, buyBox: buyBox };
 })();
-
-/* 販売版：カード集めの買うボタン */
-(function(){var c=document.createElement('style');c.textContent='.it-buybtn{display:inline-block;background:#b8862b;color:#fff;font-weight:800;padding:12px 20px;border-radius:14px;text-decoration:none;margin-top:10px}';document.head.appendChild(c);})();

@@ -170,13 +170,10 @@ function showLogin(err){
   document.querySelectorAll(".gbtn").forEach(el=>HANBAI.button(el,j=>{ if(j&&j.ok) refresh(); else showLogin(j&&j.err); }));
   draw(null);
 }
-/* 相棒（無料）とカード集め（cards を買った人だけ。ない人は見本と買うボタン） */
+/* 相棒とカード集め（どちらも無料。2026-12-20 木野さん：売るのは時代だけ） */
 let mounted=false;
 function rewards(j){
-  const u=HANBAI.user()||{};
-  try{ localStorage.setItem("hanbai-cards:"+u.email,(j.owned||[]).includes("cards")?"1":"0"); }catch(e){}
-  window.HANBAI_BUY={cards:j.buy&&j.buy.cards?j.buy.cards+(j.buy.cards.includes("?")?"&":"?")+"prefilled_email="+encodeURIComponent(u.email||""):""};
-  const names=Object.fromEntries(ERAS); const own=(j.owned||[]).map(x=>x==="cards"?"カード集め":names[x]).filter(Boolean);
+  const names=Object.fromEntries(ERAS); const own=(j.owned||[]).map(x=>names[x]).filter(Boolean);
   const mine=document.getElementById("mine"); if(mine) mine.textContent=own.length?"購入済み："+own.join("、"):"まだ購入したものはありません。";
   if(!mounted){ mounted=true; if(window.BUDDY) BUDDY.mountHub(document.getElementById("buddy")); if(window.NAV) NAV.refreshPet(); if(window.ITEMS) ITEMS.mount(document.getElementById("items")); }
   else { if(window.BUDDY) BUDDY.refresh(); if(window.ITEMS) ITEMS.refresh(); }
