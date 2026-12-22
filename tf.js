@@ -15,10 +15,13 @@
   function cur(){ var st=APP.stages[S.si]; return {st:st,q:st.qs[S.qs[S.qk]]}; }
   /* つながりリレー（st.relay）：ドリルでは順番どおりに出し、解説の下に次の問題をチラ見せする。総合テストなどではふつうの正誤問題 */
   function relay(st){ return !!(st.relay&&APP.id&&/^(hanbai-)?drill-/.test(APP.id)); }
-  window.playTf=function(st){ S.qs=relay(st)?st.qs.map(function(x,i){return i;}):shuffle(st.qs.map(function(x,i){return i;})); S.qk=0; drawTf(st); };
+  window.playTf=function(st){ S.qs=relay(st)?st.qs.map(function(x,i){return i;}):shuffle(st.qs.map(function(x,i){return i;})); S.qk=0;
+    /* グラフのステージ：図のある問題を先に出す（図のない問題から始まると、グラフが出ないように見える） */
+    if(!relay(st)&&st.qs.some(function(q){return q.fig;})) S.qs=S.qs.filter(function(i){return st.qs[i].fig;}).concat(S.qs.filter(function(i){return !st.qs[i].fig;}));
+    drawTf(st); };
   window.drawTf=function(st){
     var q=st.qs[S.qs[S.qk]]; S.po=shuffle(q.opts.map(function(x,i){return i;})); S.sel=[]; S.tfDone=false; S.tfMiss=false;
-    var qr=typeof QR==="function"?QR(st,tfKey(q)):"";
+    var qr=window.HUBKIT&&HUBKIT.qrate?HUBKIT.qrate({game:st._game,sec:st._sec||st.name,q:tfKey(q),kind:"正誤"}):"";
     app.innerHTML='<div class="card"><div class="small">'+(S.qk+1)+' / '+st.qs.length+'</div>'+(relay(st)&&q.f?'<div class="rtag">'+q.f+'</div>':'')+
       (q.fig?'<div class="fig">'+q.fig+'</div>':'')+(q.img&&typeof pic==="function"?pic(q.img,q.cap):'')+'<div class="q">'+q.q.replace(/(正しいもの|誤っているもの|ではないもの|2つ|すべて)/g,'<span class="tfq">$1</span>')+'</div>'+qr+
       S.po.map(function(i,k){return '<button class="opt" id="f'+i+'" onclick="tfTog('+i+')"><span class="mk">'+MK[k]+'</span><span>'+q.opts[i]+'</span></button>';}).join("")+

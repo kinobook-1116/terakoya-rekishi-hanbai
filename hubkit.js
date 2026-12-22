@@ -115,7 +115,7 @@ window.HUBKIT = (function () {
     o = o || {}; if (!player()) return "";
     var k = qkey(o), st = qstat(o); shown[k] = 1;
     addCss();
-    var cn = o.mini ? "" : coinTag(k);
+    var cn = o.mini ? "" : coinTag(k, o.kind);
     if (!st) return cn ? '<div class="hk-qline">' + cn + '</div>' : "";
     var pct = Math.round(st.ok / st.n * 100), cls = pct >= 80 ? "hi" : pct >= 50 ? "mid" : "lo";
     /* 直近5回の1回目（左が古く、右はしが最新）：🔴ヒントなしで正解　🔵4択にして正解　❌まちがい */
@@ -127,15 +127,26 @@ window.HUBKIT = (function () {
   }
   /* 稼げる問題の目印（items.js の ITEMS.earn）。1回目で正解するとコインがもらえるか、きょうはもうもらったか */
   var EARN = {
-    coin: ["on", "🪙 1回目で正解すると コイン"],
-    recall: ["on rc", "🪙✨ 思い出せたら おまけつき"],
+    coin: ["on", "🪙 1回目で正解すると "],
+    recall: ["on rc", "🪙✨ 思い出せたら "],
     done: ["off", "✔ きょうの コインはもらったよ（れんしゅう）"],
     used: ["off", "✔ きょうは おしまい（れんしゅう）"],
     review: ["off rv", "🔁 まちがえた問題：コインは「復習」でもらえるよ"],
     page: ["off", "🔁 れんしゅう（コインはなし）"]
   };
   function earnOf(k) { try { return window.ITEMS && ITEMS.earn ? ITEMS.earn(k) : ""; } catch (e) { return ""; } }
-  function coinTag(k) { var e = EARN[earnOf(k)]; return e ? '<span class="hk-earn ' + e[0] + '">' + e[1] + '</span>' : ""; }
+  /* 金額は、いまの倍率をかけて実際にもらえる額（items.js の ITEMS.payText。2026-12-22 木野さん）。
+     ならべかえ・流れは組を完答したときにまとめて入るので「1つにつき」 */
+  function coinTag(k, kind) {
+    var w = earnOf(k), e = EARN[w]; if (!e) return "";
+    var t = e[1];
+    if (w === "coin" || w === "recall") {
+      if (/：\d+番目$|^流れ「/.test(k.split("|")[2] || "")) t = "🪙 ぜんぶ1回で ならべると 1つにつき ";
+      var pt = ""; try { pt = ITEMS.payText(kind || "", w === "recall"); } catch (x) { }
+      t += pt ? '<b data-pay="' + (kind || "") + "|" + (w === "recall" ? 1 : 0) + '">' + pt + '</b>' : "コイン";
+    }
+    return '<span class="hk-earn ' + e[0] + '">' + t + '</span>';
+  }
   /* ステージやリストの横に出す小さい目印。keysList は問題ごとの key の配列の配列（1問が段階に分かれるときのため） */
   function earnCount(keysList) {
     var n = 0, rc = 0, rv = 0, all = 0;
@@ -385,7 +396,7 @@ window.HUBKIT = (function () {
 
   /* ---------- 📖 ボタンと辞書パネル ---------- */
   var css = ".hk-qline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px}.hk-qline .hk-qrate{margin:0}.hk-earn{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:800;border:1.5px solid}.hk-earn.on{background:#fff6d6;color:#6b4e00;border-color:#e2bf55}.hk-earn.rc{background:#fff0c2;border-color:#d9a521}.hk-earn.rv{background:#eef3fa;color:#35557f;border-color:#b9cbe3}.hk-earn.off{background:#f1efeb;color:#8a8175;border-color:#dcd6cc;font-weight:700}.hk-earn.sm{font-size:12px;padding:1px 8px;white-space:nowrap}.hk-qrate{display:inline-block;margin:6px 0 2px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#fdecea;color:#a23b2a;border:1.5px solid #f0b8ad}.hk-qrate b{font-size:15px;margin:0 2px}.hk-qrate span{font-weight:600;font-size:12px;opacity:.85}.hk-qrate.mini{margin:0 0 0 4px;padding:0 6px;font-size:11px;vertical-align:middle;white-space:nowrap}.hk-qrate.mid{background:#fff4dc;color:#8a5a00;border-color:#efd28f}.hk-qrate.hi{background:#e6f4ea;color:#2d6a3e;border-color:#aed8b9}.hk-qrate .hk-hist{font-style:normal;font-weight:700;margin-left:8px;white-space:nowrap}.hk-qrate .hk-qn{display:none}.hk-qrate.open .hk-qn{display:inline}.hk-qrate[role=button]{cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;-webkit-user-select:none;user-select:none}.hk-qrate[role=button].open{white-space:normal;overflow:visible}.hk-qrate.mini .hk-hist{font-size:10px;margin-left:3px;padding-left:3px;letter-spacing:0}" +
-    "ruby{display:inline-block;position:relative;padding-top:.5em;line-height:1;vertical-align:baseline;text-indent:0;white-space:nowrap}rt{position:absolute;top:0;left:50%;transform:translateX(-50%);display:block;font-size:.42em;line-height:1.2;font-weight:700;color:inherit;opacity:.8;letter-spacing:0;text-align:center;white-space:nowrap}.hk-bar{position:fixed;left:0;right:0;bottom:0;z-index:9100;display:flex;justify-content:space-around;background:#fffdf7;border-top:2px solid #e6d9bf;padding:6px 4px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.08)}" +
+    "ruby{display:inline-block;position:relative;padding-top:.5em;line-height:1;vertical-align:baseline;text-indent:0;white-space:nowrap}rt{position:absolute;top:0;left:50%;transform:translateX(-50%);display:block;font-size:.42em;line-height:1.2;font-weight:700;color:inherit;opacity:.8;letter-spacing:0;text-align:center;white-space:nowrap}.hk-bar,.hk-bar *{box-sizing:border-box}.hk-bar{position:fixed;left:0;right:0;bottom:0;z-index:9100;display:flex;justify-content:space-around;background:#fffdf7;border-top:2px solid #e6d9bf;padding:6px 4px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.08)}" +
     ".hk-bar button{flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;border-radius:12px;padding:4px 2px;font:800 12px/1.2 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;color:#6f6151;cursor:pointer}" +
     ".hk-bar button .i{position:relative;font-size:24px;line-height:28px;height:28px;display:block}" +
     ".hk-bar button .i.pet img{height:30px;width:auto;margin-top:-2px}" +
@@ -420,7 +431,7 @@ window.HUBKIT = (function () {
     ".hk-it .src{color:#8a7c69;font-size:12.5px;margin-top:4px}" +
     ".hk-go{display:inline-block;margin-top:6px;font-weight:800;font-size:13.5px;color:#1d3557;background:#e8eef5;border-radius:99px;padding:4px 12px;text-decoration:none}" +
     ".hk-empty{color:#6f6151;padding:10px 4px}" +
-    "@media (prefers-color-scheme:dark){.hk-bar{background:#1d2c3e;border-color:#2f425a}.hk-bar button{color:#b9ad9a}.hk-bar button.on{color:#9fc3ea;background:#14202e}.hk-pan{background:#1d2c3e;color:#f3ead9}.hk-it{background:#14202e;border-color:#2f425a}.hk-it .n{color:#d8ccb8}.hk-tabs button{background:#14202e;border-color:#2f425a}.hk-tabs button.on{background:#1d2c3e;color:#9fc3ea}.hk-body{border-color:#2f425a}.hk-body input{background:#14202e;color:#f3ead9;border-color:#2f425a}}";
+    "@media (prefers-color-scheme:dark){.hk-bar,.hk-bar *{box-sizing:border-box}.hk-bar{background:#1d2c3e;border-color:#2f425a}.hk-bar button{color:#b9ad9a}.hk-bar button.on{color:#9fc3ea;background:#14202e}.hk-pan{background:#1d2c3e;color:#f3ead9}.hk-it{background:#14202e;border-color:#2f425a}.hk-it .n{color:#d8ccb8}.hk-tabs button{background:#14202e;border-color:#2f425a}.hk-tabs button.on{background:#1d2c3e;color:#9fc3ea}.hk-body{border-color:#2f425a}.hk-body input{background:#14202e;color:#f3ead9;border-color:#2f425a}}";
   function addCss() { if (document.getElementById("hk-css")) return; var s = document.createElement("style"); s.id = "hk-css"; s.textContent = css; document.head.appendChild(s); }
   var bar, bmBtn;
   /* 復習ボタンの🪙：復習で解けばきょうコインがもらえる問題があるとき（2026-12-14 木野さん：まちがえた問題は復習で稼ぐ） */
@@ -596,6 +607,8 @@ window.HUBKIT = (function () {
     var last = null, at = 0, px = 0, py = 0;
     document.addEventListener("click", function (e) {
       if (!e.isTrusted) return;
+      /* 時代・分野・長さなど、えらぶとすぐ画面を書きかえるボタンは対象にしない（続けて押すと2回目が効かなかった。2026-12-22 Museの報告） */
+      if (e.target.closest && e.target.closest("[aria-pressed],.chip,.tile")) { last = null; return; }
       var now = Date.now();
       if (last && (!last.isConnected || (last === e.target && /^こたえる/.test((last.textContent || "").trim()))) && now - at < 350 && Math.abs(e.clientX - px) < 30 && Math.abs(e.clientY - py) < 30) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       last = e.target; at = now; px = e.clientX; py = e.clientY;
@@ -641,7 +654,8 @@ window.HUBKIT = (function () {
     sc.onload = setFuri; document.head.appendChild(sc);
   }
   function setFuri() {
-    FU = window.FURIGANA || {}; var ks = Object.keys(FU).sort(function (a, b) { return b.length - a.length; });
+    FU = window.FURIGANA || {}; if (/sim-mongol/.test(location.search)) FU["時宗"] = "ときむね";   /* 元寇の相談役の「時宗」は北条時宗のこと（宗派の時宗ではない） */
+    var ks = Object.keys(FU).sort(function (a, b) { return b.length - a.length; });
     if (!ks.length) return;
     FRE = new RegExp(ks.map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|"), "g");
     rubyAll();

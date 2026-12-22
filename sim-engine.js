@@ -151,7 +151,10 @@ function hintData(step){
   const h = step===1 ? s.hint1 : s.hint2;
   const showC = !(stepInput(s,step)&&!state.fb[step]) && !stepMap(s,step);
   const vis = step===1 ? plain(s.text)+plain(s.q)+(showC?s.choices.map(x=>x.t).join(""):"") : plain(s.why.q)+(showC?s.why.choices.map(x=>x.t).join(""):"");
-  const words = (s.words||[]).filter(w=>vis.indexOf(w[0])>=0);
+  /* 答えの言葉（名前を問う短い正解）の説明は出さない。問いの文にもう出ている言葉ならよい */
+  const ask = step===1 ? plain(s.text)+plain(s.q) : plain(s.why.q);
+  const oks = (step===1?s.choices:s.why.choices).filter(x=>x.ok).map(x=>plain(x.t)).filter(t=>t.length<=12);
+  const words = (s.words||[]).filter(w=>vis.indexOf(w[0])>=0 && (ask.indexOf(w[0])>=0 || !oks.some(t=>t.indexOf(w[0])>=0)));
   return (h||words.length) ? {h, words} : null;
 }
 function hintHTML(step){
@@ -190,6 +193,8 @@ function tally(ok, step, wrong, note){
   state.tallied[step]=true;
   const {ci,si} = cur();
   if(state.review){ if(ok) rScore++; return; }
+  /* 前の場面にもどって解き直しても、数えるのは最初の1回だけ */
+  const sk=ci+"-"+si+"-"+step; state.seen=state.seen||{}; if(state.seen[sk]) return; state.seen[sk]=1;
   state.total++;
   if(ok) state.score++;
   else state.missed.push({ci, si, step, wrong, note:note||""});
@@ -416,11 +421,13 @@ function chapterEnd(){
     ${hasNext
       ? `<button class="btn main" onclick="nextChapter()">次の章へ ▶</button><button class="btn sub" onclick="finalScreen()">ここまでの結果を見る</button>`
       : `<button class="btn main" onclick="finalScreen()">結果を見る 🏆</button>
-         ${state.plan.length===1 && nextIdx<CHAPTERS.length ? `<button class="btn sub" onclick="startGame([${nextIdx}])">続けて${CHAPTERS[nextIdx].no}「${CHAPTERS[nextIdx].title}」へ ▶</button>`:""}`}
+         ${nextIdx<CHAPTERS.length && !state.plan.includes(nextIdx) ? `<button class="btn sub" onclick="contChapter(${nextIdx})">続けて${CHAPTERS[nextIdx].no}「${CHAPTERS[nextIdx].title}」へ ▶</button>`:""}`}
   </div>`;
   toTop();
 }
 
+/* 1章ずつ続けて遊んだときも、最後の結果は遊んだ章ぜんぶの合計にする（2026-12-22 Museの報告：最終章だけの成績になっていた） */
+function contChapter(i){ state.plan.push(i); nextChapter(); }
 function nextChapter(){ state.pi++; state.ci = state.plan[state.pi]; chapterIntro(); }
 
 function summaryTable(){ return typeof SUMMARY==="function"?SUMMARY():""; }
@@ -437,6 +444,7 @@ function finalScreen(){
     <div class="small" style="font-weight:700">あなたの相談役ランク</div>
     <div class="rank">${r.name}</div>
     <div class="scorebig">${state.score}<span style="font-size:24px"> / ${state.total}</span></div>
+    <div class="small">1回目で正解した数／答えた問題の数${played.length&&played.length<CHAPTERS.length?`（遊んだ${played.length}つの章の合計。全部で${CHAPTERS.length}章）`:""}</div>
     <p style="font-weight:700">${r.msg}</p>
     <div class="chap-list" style="text-align:left">
       ${played.map(i=>{const c=CHAPTERS[i];const g=state.chapScore[i];return `<div><i style="background:${c.color}"></i>${c.title}<span style="margin-left:auto;font-weight:800">${Math.round(g/chapQ(c)*100)}%</span></div>`}).join("")}
@@ -447,7 +455,7 @@ function finalScreen(){
     <h2>🔁 復習リスト（${state.missed.length}問）</h2>
     ${state.missed.map(m=>{const c=CHAPTERS[m.ci], s=c.scenes[m.si]; const list = m.step===1?s.choices:s.why.choices; const ok=list.filter(x=>x.ok).map(x=>x.t).join("・"); const q = m.step===1 ? s.text.replace(/<br>/g," ")+"<br>→ "+s.q : s.why.q;
       return `<div class="miss"><div class="t">${c.no} ${c.title}・${s.year}・${m.step===1?"助言":"なぜ？"}</div><div style="font-weight:700">${q}</div><div class="small">あなたの答え：${m.wrong}</div><div class="ans">正解：${ok}</div>${m.note?`<div class="small" style="color:#5a3a33">${m.note}</div>`:""}</div>`}).join("")}
-  </div>`:`<div class="card center" style="margin-top:18px"><h2>🎉 パーフェクト！</h2><p>選択肢の順番は毎回変わるので、もう一度やっても力だめしになるよ。</p></div>`}
+  </div>`:state.total?`<div class="card center" style="margin-top:18px"><h2>🎉 パーフェクト！</h2><p>選択肢の順番は毎回変わるので、もう一度やっても力だめしになるよ。</p></div>`:""}
   ${summaryTable()}
   ${state.missed.length?`<button class="btn main" onclick="retryMissed()">まちがえた場面だけ挑戦する</button>`:""}
   <button class="btn ${state.missed.length?"sub":"main"}" onclick="titleScreen()">タイトルにもどる</button>`;

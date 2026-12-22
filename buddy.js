@@ -4,6 +4,9 @@
    - 経験値は「1回目で正解」で +1 だけ。同じ問題は1日1回まで（v2：前のしくみの10分の1にそろえた）
    - ペア合わせ（組み合わせ問題）は完答のときだけ。組の全部のペアを1回もまちがえずに合わせたら、
      ペアごとに +1（同じペアは1日1回まで）。ページの mR が組の終わりに BUDDY.pairDone(左の言葉の配列, ノーミスか) を呼ぶ（2026-12-14 木野さん）
+   - ゲーム画面の相棒は好きな場所に動かせる（2026-12-22 木野さん）。指は少し長おししてから、マウスはそのままつかむ。
+     相棒は pointer-events:none のままで、位置を見て window でつかむ。だから軽くタップすれば下の選択肢がおせる。
+     場所は端末ごとに hanbai-bdpos（クラウドには送らない）。ホームの相棒コーナーの「もとの場所にもどす」で消す
    - 出世の知らせは問題のとちゅうでは出さず、ステージや章が終わったとき・ホームを開いたときに出す */
 window.BUDDY = (function () {
   var ANIMALS = [["hamster", "ハムスター"], ["mouse", "ねずみ"], ["rabbit", "うさぎ"], ["cat", "ねこ"],
@@ -94,6 +97,10 @@ window.BUDDY = (function () {
     ".bd-r5 .bd-front{border-color:#e3b23c;background:#fff8e1}" +
     ".bd-flash{animation:bd-flash 1.4s ease}" +
     "@keyframes bd-flash{0%{filter:none;transform:scale(1)}40%{filter:brightness(3);transform:scale(1.15) rotate(360deg)}100%{filter:none;transform:scale(1) rotate(720deg)}}" +
+    ".bd-say.dn{bottom:auto;top:100%;margin:4px 0 0}.bd-say::after{margin-left:calc(-6px + var(--ax,0px))}.bd-say.dn::after{top:auto;bottom:100%;border-color:transparent transparent #e6d9bf}.bd-say.sad.dn::after{border-color:transparent transparent #b9c9dc}" +
+    ".bd-say.hint{animation-duration:4.5s}" +
+    ".bd-float.bd-held{filter:drop-shadow(0 10px 8px rgba(0,0,0,.3));scale:1.08}" +
+    "html.bd-hover,html.bd-hover body{cursor:grab}html.bd-drag,html.bd-drag *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}" +
     "@media(prefers-reduced-motion:reduce){.bd-float img,.bd-joy,.bd-sad,.bd-flash,.bd-card .in,.bd-box{animation:none!important;transition:none!important}}";
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
@@ -112,7 +119,7 @@ window.BUDDY = (function () {
       floatEl.querySelector(".bd-tag").textContent = p.name || aname(s.cur);
       floatEl.querySelector(".bd-mini i").style.width = pct + "%";
     } else floatEl.innerHTML = '<img src="' + anim(s.cur, lv, "base") + '" data-base="' + anim(s.cur, lv, "base") + '" alt=""><div><span class="bd-tag">' + esc(p.name || aname(s.cur)) + '</span></div><div class="bd-mini"><i style="width:' + pct + '%"></i></div>';
-    preload(s.cur, lv); place(); setTimeout(place, 400);
+    preload(s.cur, lv); place(); setTimeout(place, 400); setTimeout(hint, 900);
   }
   var JOY = ["やったー！", "さすが！", "その調子！", "かんぺき！", "やるね！"];
   var SAD = ["うう…", "おしい…", "つぎはいける！", "いっしょに覚えよ"];
@@ -130,7 +137,7 @@ window.BUDDY = (function () {
       var old = box.querySelector(".bd-say"); if (old) old.remove();
       var line = say || (cls === "bd-sad" ? pick(SAD) : pick(JOY));
       var b = document.createElement("div"); b.className = "bd-say" + (cls === "bd-sad" ? " sad" : ""); b.textContent = line;
-      box.appendChild(b); setTimeout(function () { b.remove(); }, 1800);
+      box.appendChild(b); if (box === floatEl) fitSay(b); setTimeout(function () { b.remove(); }, 1800);
       if (im.dataset.base) {
         var neg = cls === "bd-sad";
         var am = /\/([a-z]+)_\d_base\.webp$/.exec(im.dataset.base), an = am ? am[1] : "";
@@ -146,7 +153,8 @@ window.BUDDY = (function () {
   }
   /* 問題の横に置く。横にすきまがなければ右下の小さな相棒にする */
   function place() {
-    if (!floatEl) return;
+    if (!floatEl || (grab && grab.on)) return;
+    floatEl.classList.remove("bd-free");
     var W = window.innerWidth, w = 190, host = null;
     ["#app", "#game", ".wrap", "main"].some(function (sel) {
       var el = document.querySelector(sel); if (!el) return false;
@@ -160,7 +168,103 @@ window.BUDDY = (function () {
       floatEl.classList.add("bd-corner");
       floatEl.style.left = "auto"; floatEl.style.right = "8px"; floatEl.style.top = "auto"; floatEl.style.bottom = (document.querySelector(".hk-bar") ? 78 : 8) + "px";
     }
+    var q = getPos(); if (q) { var a = area(); moveTo(q.x * a.w, q.y * a.h); }
   }
+  /* ---------- 相棒を好きな場所に動かす ---------- */
+  var POSKEY = "hanbai-bdpos", HINTKEY = "hanbai-bdpos-hint", HOLD = 250, SLOP = 8;
+  var grab = null, eatClick = 0;
+  function getPos() {
+    try { var q = JSON.parse(localStorage.getItem(POSKEY) || "null"); return q && q.x >= 0 && q.x <= 1 && q.y >= 0 && q.y <= 1 ? q : null; } catch (e) { return null; }
+  }
+  /* 相棒の左上を置ける範囲（下のメニューには重ねない）。場所は 0〜1 の割合で覚え、画面の大きさや向きが変わっても外に出ないようにする */
+  function area() {
+    floatEl.classList.add("bd-free");
+    var bar = document.querySelector(".hk-bar");
+    return { w: Math.max(1, document.documentElement.clientWidth - floatEl.offsetWidth), h: Math.max(1, window.innerHeight - (bar ? bar.offsetHeight : 0) - floatEl.offsetHeight) };
+  }
+  function moveTo(x, y) {
+    var a = area(); x = Math.min(a.w, Math.max(0, x)); y = Math.min(a.h, Math.max(0, y));
+    floatEl.style.left = Math.round(x) + "px"; floatEl.style.top = Math.round(y) + "px";
+    floatEl.style.right = floatEl.style.bottom = "auto";
+    return { x: x / a.w, y: y / a.h };
+  }
+  /* ふきだしが画面の外に出ないように、横にずらす・上がせまければ下に出す */
+  function fitSay(b) {
+    var f = floatEl.getBoundingClientRect(), W = document.documentElement.clientWidth, half = b.offsetWidth / 2, c = f.left + floatEl.offsetWidth / 2;
+    var d = Math.max(half + 4, Math.min(W - half - 4, c)) - c;
+    b.style.left = "calc(50% + " + d + "px)"; b.style.setProperty("--ax", -d + "px");
+    if (f.top < b.offsetHeight + 10) b.classList.add("dn");
+  }
+  /* 動かせることを、この端末で1回だけ知らせる */
+  function hint() {
+    try { if (!floatEl || getPos() || localStorage.getItem(HINTKEY)) return; localStorage.setItem(HINTKEY, "1"); } catch (e) { return; }
+    var b = document.createElement("div"); b.className = "bd-say hint";
+    b.textContent = window.matchMedia && matchMedia("(pointer:coarse)").matches ? "長おしで動かせるよ" : "つかんで動かせるよ";
+    floatEl.appendChild(b); fitSay(b); setTimeout(function () { b.remove(); }, 4500);
+  }
+  /* その点が相棒の上か。下のメニューや開いているまど（相棒より手前のもの）の上ならつかまない */
+  function onPet(x, y, t) {
+    var im = floatEl && floatEl.querySelector("img"); if (!im) return false;
+    var r = im.getBoundingClientRect(), m = r.width * 0.08;
+    if (x < r.left + m || x > r.right - m || y < r.top + m || y > r.bottom) return false;
+    for (var e = t; e && e.nodeType === 1 && e !== document.body; e = e.parentElement) {
+      var c = getComputedStyle(e); if (c.position === "fixed" && +c.zIndex > 9000) return false;
+    }
+    return true;
+  }
+  function typing(t) { return !!(t && t.closest && t.closest("input,textarea,select,[contenteditable]")); }
+  function start(x, y, touch) {
+    var r = floatEl.getBoundingClientRect();
+    grab = { x: x, y: y, dx: x - r.left, dy: y - r.top, on: false, moved: false, touch: touch, t: null };
+    if (touch) grab.t = setTimeout(lift, HOLD);
+  }
+  function lift() {
+    if (!grab) return; grab.on = true;
+    document.documentElement.classList.add("bd-drag"); floatEl.classList.add("bd-held");
+  }
+  function drag(x, y) {
+    if (Math.abs(x - grab.x) + Math.abs(y - grab.y) > SLOP) grab.moved = true;
+    if (grab.moved) grab.pos = moveTo(x - grab.dx, y - grab.dy);
+  }
+  function drop() {
+    if (!grab) return; var g = grab; grab = null; clearTimeout(g.t);
+    document.documentElement.classList.remove("bd-drag"); if (floatEl) floatEl.classList.remove("bd-held");
+    if (!g.pos) return;
+    if (!g.touch) eatClick = Date.now() + 100;   /* 動かしたあとのクリックで、下の選択肢がおされないように */
+    try { localStorage.setItem(POSKEY, JSON.stringify(g.pos)); } catch (e) { }
+  }
+  var NP = { capture: true, passive: false };
+  window.addEventListener("touchstart", function (e) {
+    if (grab) { drop(); return; }
+    if (!floatEl || e.touches.length !== 1) return;
+    var t = e.touches[0]; if (onPet(t.clientX, t.clientY, e.target)) start(t.clientX, t.clientY, true);
+  }, { capture: true, passive: true });
+  window.addEventListener("touchmove", function (e) {
+    if (!grab) return; var t = e.touches[0];
+    if (grab.on) { if (e.cancelable) e.preventDefault(); drag(t.clientX, t.clientY); return; }
+    /* 長おしになる前に動いたら、ふつうのスクロール */
+    if (Math.abs(t.clientX - grab.x) + Math.abs(t.clientY - grab.y) > SLOP) drop();
+  }, NP);
+  window.addEventListener("touchend", function (e) { if (grab && grab.pos && e.cancelable) e.preventDefault(); drop(); }, NP);
+  window.addEventListener("touchcancel", drop, true);
+  window.addEventListener("contextmenu", function (e) { if (grab && grab.on) e.preventDefault(); }, true);
+  /* マウスは pointer〜 で見る（mouse〜 は、まちがえて おせなくなった選択肢の上では届かない） */
+  window.addEventListener("mousedown", function (e) { if (grab && !typing(e.target)) e.preventDefault(); }, true);   /* 下の文字がえらばれないように */
+  window.addEventListener("pointerdown", function (e) {
+    if (e.pointerType !== "mouse" || e.button !== 0 || !floatEl || grab || !onPet(e.clientX, e.clientY, e.target)) return;
+    start(e.clientX, e.clientY, false);
+  }, true);
+  window.addEventListener("pointermove", function (e) {
+    if (e.pointerType !== "mouse" || !floatEl) return;
+    if (!grab) { document.documentElement.classList.toggle("bd-hover", onPet(e.clientX, e.clientY, e.target)); return; }
+    if (!(e.buttons & 1)) { drop(); return; }
+    if (!grab.on && Math.abs(e.clientX - grab.x) + Math.abs(e.clientY - grab.y) > SLOP) lift();
+    if (grab.on) drag(e.clientX, e.clientY);
+  }, true);
+  window.addEventListener("pointerup", function (e) { if (e.pointerType === "mouse") drop(); }, true);
+  window.addEventListener("blur", drop);
+  window.addEventListener("dragstart", function (e) { if (grab) e.preventDefault(); }, true);
+  window.addEventListener("click", function (e) { if (Date.now() < eatClick) { eatClick = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   window.addEventListener("resize", place);
 
   /* ---------- 出世（進化）の演出 ---------- */
@@ -181,8 +285,9 @@ window.BUDDY = (function () {
   function hstrip(t) { var d = document.createElement("div"); d.innerHTML = String(t == null ? "" : t); return (d.textContent || "").replace(/\s+/g, " ").trim().slice(0, 400); }
   /* 経験値もコインと同じきまり（items.js の rule）：まちがえた問題はふつうではもらえず、復習でもらえる */
   function rule(keys, k, r, ok) {
+    if (ADM()) return ok;   /* 管理人は、経験値だけ制限なし（コインはふつうと同じ。2026-12-22） */
     if (window.ITEMS && ITEMS.rule) return ITEMS.rule(keys, k, r.mode === "復習" || r.mode === "苦手10問", !!r._pw, ok);
-    if (keys[k] && !ADM()) return false; keys[k] = ok ? 1 : "x"; return ok;
+    if (keys[k]) return false; keys[k] = ok ? 1 : "x"; return ok;
   }
   function onAnswer(r) {
     /* 答える前に「まちがえた問題」だったかを控えておく（このあと HUBKIT が復習の記録を書きかえるので） */
@@ -272,6 +377,7 @@ window.BUDDY = (function () {
       '<div class="bd-bar"><i style="width:' + pct + '%"></i></div><div class="bd-next">レベル ' + (lv + 1) + '／' + RANKS.length + '　' + next + '</div>' +
       '<p class="bd-note">1回目で正解すると経験値+1（同じ問題は1日1回まで）。経験値10・30・70・150で出世して、大老をめざそう。</p>' +
       '<button type="button" class="bd-btn bd-ghost" data-act="new">相棒をかえる</button>' +
+      (getPos() ? ' <button type="button" class="bd-btn bd-ghost" data-act="pos0">相棒をもとの場所にもどす</button>' : '') +
       '</div></div>' +
       '<div class="bd-shelfhead">相棒カード　' + nOwned + '／' + ANIMALS.length * RANKS.length + '</div><div class="bd-shelf">' + cards + '</div></div>';
   }
@@ -297,6 +403,7 @@ window.BUDDY = (function () {
     var b = e.target.closest("button"); if (!b || !hubEl.contains(b)) return;
     var s = load() || { pets: {} };
     if (b.dataset.act === "new") { s.choosing = true; save(s); renderHub(); return; }
+    if (b.dataset.act === "pos0") { try { localStorage.removeItem(POSKEY); } catch (x) { } renderHub(); react("bd-joy", null, "もとの場所にもどったよ"); return; }
     if (b.dataset.act === "cancel") { delete s.choosing; save(s); renderHub(); return; }
     if (b.dataset.a) {
       /* えらぶだけ。決定ボタンでセーブ */

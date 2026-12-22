@@ -3,8 +3,9 @@
 ゲーム館で直したら、これをもう一度実行する。販売版で変えるところ（2026-12-18 木野さん）：
 - 記録用スプレッドシートには何も送らない（ゲーム館の記録に、購入者のデータを混ぜない）
 - 保存のキーを「hanbai-」で始める（同じサイト上のゲーム館の記録とまざらないように）。遊ぶ人はログイン中のメール
-- その日はじめて答えてからのコイン2倍は「はじめの5分」（ゲーム館は15分）
-- 集中ボーナス（15分ごとの🪙+50）は入れない。集中ガチャ（10分つづけて答えると1日1回、宝箱を3つから1つ）は入れる（2026-12-20 木野さん）
+- ボーナスは集中ガチャ（10分つづけて答えると1日1回、宝箱を3つから1つ）だけ（2026-12-22 木野さん）。
+  朝のボーナスタイム（6:00〜7:30の2倍）、その日はじめて答えてからの2倍、集中ボーナス（15分で🪙+50）は、3つとも入れない。
+  打ち出の小づち（骨董屋で買う2倍）と正誤問題の2倍は、ゲーム館と同じ
 - 相棒もカード集め（図鑑・骨董屋・宝箱・出世の宝箱）も無料。全員に最初から解除（2026-12-20 木野さん。売るのは時代だけ）
 - 管理人モードはない"""
 import os, re, shutil, sys
@@ -25,19 +26,24 @@ s = s.replace('"hub-items-try:"', '"hanbai-items-try:"').replace('"hub-items:"',
 s = re.sub(r'var EXEC = "https://script\.google\.com[^"]*";', 'var EXEC = ""; /* 販売版：記録は送らない */', s)
 s = sub(s, "var batch = q8().slice(0, 50); if (!batch.length || !window.fetch) return;", "q8save([]); return; /* 販売版：記録は送らない */")
 s = sub(s, "function ADM() { return !!(window.ADMIN && ADMIN.on); }", "function ADM() { return false; }")
-# はじめの5分
-s = sub(s, "var BOOST_LEN = 15 * 60000;", "var BOOST_LEN = 5 * 60000;")
+# はじめの2倍はなし：始まらず、残り時間もいつも0
+s = sub(s, "  function boostStart() {", "  function boostStart() { boostBadge(); return null; /* 販売版：はじめの2倍はない */")
+s = sub(s, "  function boostLeft() {", "  function boostLeft() { return 0; /* 販売版：はじめの2倍はない */")
+# 問題の上に出す額（+10コイン）も、2倍になるのは小づちだけ
+s = sub(s, "if (kl ? !mo : boostLeft() || !s.boost || s.boost.date !== today()) x = 2;", "if (kl) x = 2; /* 販売版：2倍は小づちだけ */")
 s = sub(s, "/sougou\\.html/.test(location.pathname) && /mode=(review|nigate)/.test(location.search)", "/[?&]review=1/.test(location.search)")
 s = sub(s, "var RV_GAMES = /^(drill-[a-z0-9]+|", "var RV_GAMES = /^(hanbai-drill-[a-z0-9]+|drill-[a-z0-9]+|")
-s = s.replace("はじめの15分", "はじめの5分").replace("ここから15分間コイン", "ここから5分間コイン").replace("その日はじめて答えてから15分", "その日はじめて答えてから5分")
 # 集中ボーナス（15分ごとの+50）はなし。集中ガチャ（10分・1日1回）は残す
-s = sub(s, """    if (now - f.start >= FOCUS_LEN) {
-      f.start = now; s.focus = f; s.coins += FOCUS_COIN; save(s);""", """    if (0) {
-      f.start = now; s.focus = f; s.coins += FOCUS_COIN; save(s);""")
+s = sub(s, "    if (now - f.start >= FOCUS_LEN) {", "    if (0) { /* 販売版：15分の+50はない */")
 # ステージの終わりの「あと◯分で」は、きょうの集中ガチャがまだのときだけ
-s = sub(s, "    var f = load().focus; if (!f) return;\n    nudgeOff(); addCss();", "    var f = load().focus; if (!f || !gachaReady(load()) || f.g === today()) return;\n    nudgeOff(); addCss();")
-s = sub(s, "var min = Math.floor((now - f2.start) / 60000), gc = gachaReady(load()) && f2.g !== today();", "var min = Math.floor((now - f2.start) / 60000), gc = gachaReady(load()) && f2.g !== today(); if (!gc) { nudgeOff(); return; }")
+s = sub(s, "    var f = load().focus; if (!f) return;\n", "    var f = load().focus; if (!f || !gachaReady(load()) || f.g === today()) return;\n")
+s = sub(s, "gc = gachaReady(load()) && f2.g !== today();", "gc = gachaReady(load()) && f2.g !== today(); if (!gc) { nudgeOff(); return; }")
 s = sub(s, "。15分ごとに「集中ボーナス」🪙+50（ほかのタブに行くと0から）。", "（ほかのタブに行くと0から）。")
+# 朝のボーナスタイムはなし：いつでも「朝ではない」ことにする（2倍の計算・4倍の表示・小づちとの重なりは、みんな isMorning() を見ている）
+s = sub(s, "function isMorning() {", "function isMorning() { return false; /* 販売版：朝の2倍はない */")
+s, n = re.subn(r"<b>朝6:00〜7:30[^<]*</b>", "", s)
+assert n == 1, "コインの説明の「朝6:00〜7:30」が見つからない（ゲーム館の文が変わった？）"
+s = sub(s, "1日1回だけ。ほかのボーナスタイムとはいっしょに使えないよ。", "1日1回だけ。")
 # カード集めは全員に解除（2026-12-20 木野さん）
 s = sub(s, "  function onClear(sec) {\n    if (!player()) return;", """  function onClear(sec) {
     if (!player()) return;
@@ -52,6 +58,11 @@ open(os.path.join(root, "items.js"), "w", encoding="utf-8").write(s)
 b = open(os.path.join(src, "buddy.js"), encoding="utf-8").read()
 b = sub(b, 'function player() { try { return localStorage.getItem("hub-player") || ""; } catch (e) { return ""; } }', PLAYER)
 b = sub(b, 'function key() { return "hub-buddy:" + player(); }', 'function key() { return "hanbai-buddy:" + player(); }')
+# 相棒を動かす機能：場所はゲーム館と別に覚える（この端末だけ。クラウドには送らない）
+b = b.replace("hub-bdpos", "hanbai-bdpos")
+# 動かした相棒には bd-free をつけ、nav.js の「メニューの上に置く」きまりから外す
+b = sub(b, "  function area() {\n", '  function area() {\n    floatEl.classList.add("bd-free");\n')
+b = sub(b, "    var W = window.innerWidth, w = 190, host = null;\n", '    floatEl.classList.remove("bd-free");\n    var W = window.innerWidth, w = 190, host = null;\n')
 b = "/* tools/port_rewards.py が作る（もとはゲーム館の buddy.js）。直接直さない */\n" + b
 open(os.path.join(root, "buddy.js"), "w", encoding="utf-8").write(b)
 
@@ -74,6 +85,8 @@ h = re.sub(r"\(e\.s === \"kokugo\"( \|\| e\.o)? \? \"\" : '<a class=\"hk-go\" hr
 assert "sougou.html?mode=word" not in h, "ことばの問題リンクが消えていない"
 # 教科のえらび：販売版は社会・歴史だけ
 h = re.sub(r"var SUBJ = \[.*?\];", 'var SUBJ = [{ id: "shakai", n: "社会", u: [["rekishi", "歴史"]] }];', h, count=1, flags=re.S)
+# 元寇の相談役の「時宗」は「ときむね」：販売版ではファイル名でなく sim.html?id=sim-mongol
+h = sub(h, "/sim-mongol/.test(location.pathname)", "/sim-mongol/.test(location.search)")
 h = "/* tools/port_rewards.py が作る（もとはゲーム館の hubkit.js）。直接直さない */\n" + h
 open(os.path.join(root, "hubkit.js"), "w", encoding="utf-8").write(h)
 shutil.copy(os.path.join(src, "furigana.js"), os.path.join(root, "furigana.js"))
