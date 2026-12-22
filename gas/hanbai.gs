@@ -35,8 +35,8 @@ function doPost(e) {
     if (req.op === "cload") return out(cloudLoad(s, req));
     if (req.op === "csave") return out(cloudSave(s, req));
     if (req.op === "cwipe") return out(cloudWipe(s, req));
-    if (req.op === "report") return out(feedback(s, "報告", req));
-    if (req.op === "contact") return out(feedback(s, "問い合わせ", req));
+    if (req.op === "report") return out(feedback(s, "問題の報告", req));
+    if (req.op === "contact") return out(feedback(s, "お問い合わせ", req));
     return out({ ok: false, err: "op" });
   } catch (x) { return out({ ok: false, err: String(x) }); }
 }
@@ -309,14 +309,38 @@ function glossary(s) {
 }
 
 /* ---------- ミスの報告・お問い合わせ ----------
-   名簿と同じスプレッドシートのシート「報告」「問い合わせ」に1行ずつ足す（なければ作る）。
+   どちらも、名簿と同じスプレッドシートのシート「問い合わせ」に1行ずつ足す（なければ作る）。「区分」の列で見分ける。
    スクリプトのプロパティ NOTIFY にメールアドレスを入れると、届くたびにメールで知らせる（空なら知らせない）。
    いたずらで大量に来ないよう、1人1日 FEEDBACK_MAX 件まで */
 var FEEDBACK_MAX = 30;
-var FEEDBACK_COLS = {
-  "報告": ["日時", "メール", "ゲーム", "タイトル", "章・ステージ", "問題", "段階", "選んだ答え", "正解", "選択肢", "解説", "どこが", "内容", "ページ", "対応"],
-  "問い合わせ": ["日時", "メール", "種類", "内容", "ページ", "画像", "端末", "対応"]
-};
+var FEEDBACK_SHEET = "問い合わせ";
+var FEEDBACK_COLS = ["日時", "メール", "区分", "種類", "内容", "対応", "タイトル", "章・ステージ", "問題", "段階", "選んだ答え", "正解", "選択肢", "解説", "ゲーム", "ページ", "画像", "端末"];
+/* シート「問い合わせ」を返す。前の形（「報告」と「問い合わせ」の2枚）が残っていたら、名前に「（前の形）」を付けて残し、行を新しいシートに写す（消さない） */
+function feedbackSheet() {
+  var ss = book(), sh = ss.getSheetByName(FEEDBACK_SHEET);
+  function isNew(x) { return x && String(x.getRange(1, 3).getValue()).trim() === FEEDBACK_COLS[2]; }
+  if (isNew(sh) && !ss.getSheetByName("報告")) return sh;
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var moved = [], stamp = Utilities.formatDate(new Date(), "Asia/Tokyo", "MMdd-HHmmss");
+    ["報告", FEEDBACK_SHEET].forEach(function (name) {
+      var old = ss.getSheetByName(name); if (!old || isNew(old)) return;
+      var v = old.getDataRange().getValues(), head = v.shift().map(function (h) { return String(h).trim(); });
+      v.forEach(function (row) {
+        if (row.join("") === "") return;
+        var o = { "区分": name === "報告" ? "問題の報告" : "お問い合わせ" };
+        head.forEach(function (h, i) { o[h === "どこが" ? "種類" : h] = row[i]; });
+        moved.push(feedbackRow(o));
+      });
+      old.setName(name + "（前の形）" + stamp);
+    });
+    sh = sheetOf(FEEDBACK_SHEET, FEEDBACK_COLS);
+    moved.sort(function (a, b) { return new Date(a[0]) - new Date(b[0]); });
+    if (moved.length) sh.getRange(sh.getLastRow() + 1, 1, moved.length, FEEDBACK_COLS.length).setValues(moved);
+    return sh;
+  } finally { lock.releaseLock(); }
+}
+function feedbackRow(o) { return FEEDBACK_COLS.map(function (h) { return safe(o[h] == null ? "" : o[h]); }); }
 /* 問い合わせの画像（「この画面を添付する」・えらんだ画像）を、マイドライブのフォルダ「寺子屋クエスト 問い合わせ画像」に置く（共有はしない）。リンクを改行でつなげて返す */
 function saveImages(s, imgs) {
   if (!imgs || !imgs.length) return "";
@@ -338,17 +362,18 @@ function feedback(s, name, req) {
   if (n >= FEEDBACK_MAX) return { ok: false, err: "limit" };
   P().setProperty(k, day + "|" + (n + 1));
   function t(v, max) { return String(v == null ? "" : v).slice(0, max || 500); }
-  var row = name === "報告"
-    ? [new Date(), s.email, t(req.game, 80), t(req.title, 80), t(req.sec, 200), t(req.q, 600), t(req.step, 20), t(req.ans, 200), t(req.correct, 200), t(req.opts, 600), t(req.exp, 600), t(req.kind, 20), t(req.text, 1000), t(req.page, 200), ""]
-    : [new Date(), s.email, t(req.kind, 40), t(req.text, 2000), t(req.page, 200), saveImages(s, req.imgs), t(req.ua, 200), ""];
-  row = row.map(safe);
-  var ss = book(), sh = sheetOf(name, FEEDBACK_COLS[name]);
-  sh.appendRow(row);
+  var o = { "日時": new Date(), "メール": s.email, "区分": name, "ページ": t(req.page, 200) };
+  if (name === "問題の報告") {
+    o["種類"] = t(req.kind, 20); o["内容"] = t(req.text, 1000); o["ゲーム"] = t(req.game, 80); o["タイトル"] = t(req.title, 80); o["章・ステージ"] = t(req.sec, 200);
+    o["問題"] = t(req.q, 600); o["段階"] = t(req.step, 20); o["選んだ答え"] = t(req.ans, 200); o["正解"] = t(req.correct, 200); o["選択肢"] = t(req.opts, 600); o["解説"] = t(req.exp, 600);
+  } else { o["種類"] = t(req.kind, 40); o["内容"] = t(req.text, 2000); o["画像"] = saveImages(s, req.imgs); o["端末"] = t(req.ua, 200); }
+  var row = feedbackRow(o);
+  feedbackSheet().appendRow(row);
   var to = cfg("NOTIFY");
   if (to) try {
     MailApp.sendEmail(to, "【寺子屋クエスト】" + name + "が届きました",
-      FEEDBACK_COLS[name].map(function (h, i) { return h + "：" + (row[i] instanceof Date ? Utilities.formatDate(row[i], "Asia/Tokyo", "yyyy/MM/dd HH:mm") : row[i]); }).filter(function (x) { return !/：$/.test(x); }).join("\n") +
-      "\n\nシート：" + ss.getUrl());
+      FEEDBACK_COLS.map(function (h, i) { return h + "：" + (row[i] instanceof Date ? Utilities.formatDate(row[i], "Asia/Tokyo", "yyyy/MM/dd HH:mm") : row[i]); }).filter(function (x) { return !/：$/.test(x); }).join("\n") +
+      "\n\nシート：" + book().getUrl());
   } catch (e) { }
   return { ok: true };
 }
@@ -443,6 +468,7 @@ function setup() {
   if (!ss.getSheetByName("名簿")) throw new Error("スプレッドシートに「名簿」のシートがありません");
   UrlFetchApp.fetch("https://oauth2.googleapis.com/tokeninfo", { muteHttpExceptions: true });
   setupSheets(ss);
+  feedbackSheet();
   setupTrigger();
   clearCache();
   Logger.log("準備OK");
