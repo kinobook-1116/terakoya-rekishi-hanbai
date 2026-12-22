@@ -19,12 +19,15 @@
     ".sp-plan h3{margin:0;font-size:18px;font-weight:800;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp-tag{font-size:13px;font-weight:800;background:#b8862b;color:#fff;border-radius:99px;padding:2px 10px}.sp-tag.kinen{background:#c8463a}" +
     ".sp-price{font-weight:800;font-size:34px;line-height:1.3;margin:4px 0}.sp-price small{font-size:15px;font-weight:700;color:var(--sub)}.sp-plan.sub .sp-price{font-size:25px}" +
     ".sp-plan ul{margin:8px 0 0;padding-left:1.3em}.sp-plan li{margin:3px 0}" +
+    ".sp-ones summary{cursor:pointer;font-weight:800;padding:4px 0}.sp-one{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:8px 0;flex-wrap:wrap}.sp-one.on{background:#fff8e1}.sp-one b{flex:1;min-width:110px}.sp-one .sp-btn{margin:0;padding:8px 12px;font-size:15px;white-space:nowrap}" +
     ".sp-ok{display:flex;gap:10px;align-items:flex-start;margin-top:16px;padding:12px;border-radius:12px;background:#f3ead9;font-weight:700}.sp-ok input{width:22px;height:22px;flex:none;margin:2px 0 0}" +
     ".sp-law{margin:18px 0 0;font-size:15px}.sp-law div{border-top:1px solid var(--line);padding:10px 0}.sp-law dt{font-weight:800}.sp-law dd{margin:2px 0 0}";
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
   function plans() { return info && info.shop && info.shop.plans || {}; }
   function state() { return info && info.plan || { kind: "none" }; }
+  /* ばら売りで買える時代（もう持っている時代は出さない）。[[id, 名前, {price,count,url}]…] */
+  function ones() { var o = info && info.shop && info.shop.one || {}, mine = state().eras || []; return (typeof ERAS === "undefined" ? [] : ERAS).filter(function (e) { return o[e[0]] && mine.indexOf(e[0]) < 0; }).map(function (e) { return [e[0], e[1], o[e[0]]]; }); }
   function portal(label, cls) { var u = info && info.shop && info.shop.portal; return u ? '<a class="' + (cls || "") + '" href="' + esc(u) + '" target="_blank" rel="noopener">' + label + "</a>" : ""; }
 
   /* 相棒とカード（この端末の記録。クラウドから読みこんだあとに描き直す） */
@@ -61,6 +64,7 @@
       h = p.state === "failed" ? "<p><b>⚠️ 月額の引き落としができませんでした</b></p><p class=\"small\">" + day(p.until) + "までは、このまま使えます。おうちの人に、カードを確かめてもらってください。</p>" + portal("月額の解約・カードの変更", "sp-btn")
         : "<p><b>月額で利用中</b>（" + (p.state === "canceled" ? "解約ずみ。" + day(p.until) + "まで使えます" : "次の更新日 " + day(p.until)) + "）</p><p class=\"small\">" + portal("月額の解約・カードの変更") + (plans().life ? '　<a href="#plan">買い切りにかえる</a>' : "") + "</p>";
     } else if (p.kind === "pass" && p.until) h = "<p><b>" + fullDay(p.until) + "まで使えます</b></p><p class=\"small\"><a href=\"#plan\">そのあとも使うには（おうちの人へ）</a></p>";
+    else if (p.kind === "some") h = '<p class="small" style="margin:0">他の時代も遊ぶには　<a href="#plan">申し込みのご案内（おうちの人へ）</a></p>';
     else { el.hidden = true; return; } // 買い切り・期限なし
     el.hidden = false; el.innerHTML = '<div class="sp-bar' + (soon ? " soon" : "") + '">' + h + "</div>";
   }
@@ -72,7 +76,8 @@
     var ps = plans(), L = ps.life, M = ps.month, p = state(), login = HANBAI.loggedIn();
     var h = '<p style="margin:0 0 6px"><a href="#home" class="small">← ホーム</a></p><h2>おうちの人へ：申し込みのご案内</h2>';
     if (!info) { el.innerHTML = h + (asked ? '<p class="small">読みこめませんでした。時間をおいて、開き直してください。</p>' : '<p class="small">読みこんでいます…</p>'); return; }
-    if (!L && !M) { el.innerHTML = h + '<p class="small">ただいま準備中です。</p>'; return; }
+    var O = p.kind === "month" ? [] : ones(), pick = (location.hash.match(/^#plan-([a-z0-9]+)$/) || [])[1];
+    if (!L && !M && !O.length) { el.innerHTML = h + '<p class="small">ただいま準備中です。</p>'; return; }
     if (p.kind === "life" || (p.kind === "pass" && !p.until)) { el.innerHTML = h + "<p>全時代を使えるようになっています。申し込みはいりません。</p>"; return; }
     if (p.kind === "month") M = null; // 二重に申し込まない
     if (p.kind === "trial") h += '<p class="small">無料のお試しは' + fullDay(p.until) + "までです。申し込まなければ自動で止まり、料金はかかりません。いま申し込むと、お試しの残りを待たずに、有料の利用が始まります。</p>";
@@ -80,17 +85,22 @@
     else if (p.kind === "ended") h += '<p class="small">相棒・コイン・お宝カード・復習の記録は、そのまま残っています。申し込むと、続きから使えます。</p>';
     if (p.kind === "month") h += '<p class="small">いまは月額で利用中です。買い切りにすると、月額は自動で解約され、次の引き落としはありません（すでにお支払いずみの分は、返金がありません）。</p>';
     var kinen = L && L.next && L.next.price > L.price;
-    if (L) h += '<div class="sp-plan best"><h3>買い切り ' + (M ? '<span class="sp-tag">おすすめ</span>' : "") + (kinen ? '<span class="sp-tag kinen">公開記念</span>' : "") + '</h3><p class="sp-price">' + yen(L.price) + "<small>（税込・1回だけ）</small></p>" +
+    if (L) h += '<div class="sp-plan best"><h3>全時代の買い切り ' + (M ? '<span class="sp-tag">おすすめ</span>' : "") + (kinen ? '<span class="sp-tag kinen">公開記念</span>' : "") + '</h3><p class="sp-price">' + yen(L.price) + "<small>（税込・1回だけ）</small></p>" +
       (kinen ? '<p style="margin:0;font-weight:700">' + fullDay(L.until) + "まで。" + day(L.next.from) + "からは" + yen(L.next.price) + "になります。</p>" : "") +
       "<ul><li>" + (info.shop.eras >= 14 ? "原始から昭和まで、全14時代" : "いま公開中の時代と、これから増える時代の全部") + "を、期限なしで使えます</li><li>自動の引き落としはありません</li>" + (M ? "<li>月額を1年続けると" + yen(M.price * 12) + "。" + (Math.floor(L.price / M.price) + 1) + "か月以上使うなら、買い切りの方が安くなります</li>" : "") + "<li>育てた相棒と集めたカードも、そのまま続きから</li></ul>" + btn("life", L, "買い切り " + yen(L.price) + "の支払い画面へ") + "</div>";
-    if (M) h += '<div class="sp-plan sub"><h3>月額</h3><p class="sp-price">' + yen(M.price) + "<small>（税込・1か月ごと）</small></p><ul><li>入試やテストの前など、短い間だけ使いたい方に</li><li>解約するまで、1か月ごとに自動で更新されます</li><li>解約は、ホームの「月額の解約・カードの変更」から、いつでもできます</li></ul>" + btn("month", M, "月額 " + yen(M.price) + "の支払い画面へ") + "</div>";
+    if (M) h += '<div class="sp-plan sub"><h3>月額（全時代）</h3><p class="sp-price">' + yen(M.price) + "<small>（税込・1か月ごと）</small></p><ul><li>入試やテストの前など、短い間だけ使いたい方に</li><li>解約するまで、1か月ごとに自動で更新されます</li><li>解約は、ホームの「月額の解約・カードの変更」から、いつでもできます</li></ul>" + btn("month", M, "月額 " + yen(M.price) + "の支払い画面へ") + "</div>";
+    if (O.length) h += '<details class="sp-plan sub sp-ones"' + (pick ? " open" : "") + "><summary>1つの時代だけ買う（" + range(O) + "・買い切り）</summary><p class=\"small\" style=\"margin:4px 0 8px\">苦手な時代だけを、期限なしで使えます。値段は、ドリルの問題数でちがいます。" +
+      (L ? many(L.price) + "あとから全時代を申し込んでも、ばら売りで払った分は引かれません。" : "") + "</p>" + O.map(function (x) {
+        return '<div class="sp-one' + (x[0] === pick ? " on" : "") + '" id="one-' + x[0] + '"><b>' + esc(x[1]) + (x[2].count ? '<br><span class="small" style="font-weight:500">ドリル約' + Math.floor(x[2].count / 10) * 10 + "問</span>" : "") + "</b>" +
+          (login ? x[2].url ? '<a class="sp-btn sub" data-pay="' + x[0] + '" href="' + esc(x[2].url) + '">' + yen(x[2].price) + "で買う</a>" : '<span class="small">' + yen(x[2].price) + "（準備中）</span>" : "<span>" + yen(x[2].price) + "</span>") + "</div>";
+      }).join("") + "</details>";
     if (login) h += '<label class="sp-ok"><input type="checkbox" id="spok"><span>保護者（または18歳以上）です。下の「お申し込みの前に」を読みました</span></label><p class="small" id="spmsg" aria-live="polite" style="margin:6px 0 0;color:#c8463a;font-weight:700"></p>';
     h += '<h2 style="margin-top:22px">お申し込みの前に</h2><dl class="sp-law">' +
-      row("使えるもの", "公開中の全時代のドリル・相談役・ゲームと、単語帳。1つのGoogleアカウントで、同時に2台の端末まで。") +
+      row("使えるもの", "公開中の全時代のドリル・相談役・ゲームと、単語帳。" + (O.length ? "1つの時代だけ買う場合は、その時代の分。" : "") + "1つのGoogleアカウントで、同時に2台の端末まで。") +
       row("使えるようになる時期", "お支払いの確認後すぐ（長くて10分ほど）。" + (login ? "いまログインしている " + esc((HANBAI.user() || {}).email || "") + " で使えるようになります。" : "")) +
-      row("お支払いの時期", [L ? "買い切り：お申し込みのとき1回だけ。" : "", M ? "月額：1回目はお申し込みのとき、2回目からは1か月ごとの更新日に自動で。" : ""].filter(String).join("<br>")) +
+      row("お支払いの時期", [L || O.length ? "買い切り：お申し込みのとき1回だけ。" : "", M ? "月額：1回目はお申し込みのとき、2回目からは1か月ごとの更新日に自動で。" : ""].filter(String).join("<br>")) +
       (M ? row("月額の期間と解約", "解約するまで続きます（12か月続けた場合の目安は" + yen(M.price * 12) + "）。次の更新日の前に解約すれば、次のお支払いはありません。解約のあとも、お支払いずみの期間の終わりまで使えます。日割りの返金はありません。") : "") +
-      (L ? row("買い切りの期限", "サービスを提供しているあいだは、ずっと使えます。") : "") +
+      (L || O.length ? row("買い切りの期限", "サービスを提供しているあいだは、ずっと使えます。") : "") +
       row("返金", (login && p.kind !== "trial" && p.kind !== "ended" ? "" : weeks() + "の無料期間で十分にお試しの上、お申し込みください。") + "お客様のご都合による返金はお受けしておりません。サービスに不具合があり、ご利用いただけない場合は、個別に対応いたします。") +
       row("未成年の方", "保護者の方がお申し込みください。") + "</dl>" + law();
     el.innerHTML = h;
@@ -98,7 +108,15 @@
       if (a.getAttribute("aria-disabled") !== "true" && $("spok") && $("spok").checked) return;
       e.preventDefault(); if ($("spmsg")) { $("spmsg").textContent = "読んだら、上の□にチェックを入れてください。"; $("spok").focus(); $("spok").scrollIntoView({ block: "center" }); }
     }; });
+    if (pick && $("one-" + pick)) setTimeout(function () { var x = $("one-" + pick); if (x) x.scrollIntoView({ block: "center" }); }, 50);
     if ($("spok")) $("spok").onchange = function () { if ($("spmsg")) $("spmsg").textContent = ""; };
+  }
+  function range(O) { var a = O.map(function (x) { return x[2].price; }), lo = Math.min.apply(null, a), hi = Math.max.apply(null, a); return lo === hi ? yen(lo) : yen(lo) + "〜" + yen(hi); }
+  /* 何時代から、どの組み合わせでも全時代の方が安くなるか */
+  function many(life) {
+    var sum = 0, a = ones().map(function (x) { return x[2].price; }).sort(function (x, y) { return x - y; });
+    for (var i = 0; i < a.length; i++) { sum += a[i]; if (sum > life) return (i + 1) + "時代以上なら、全時代の買い切り（" + yen(life) + "）の方が安くなります。"; }
+    return "";
   }
   function btn(k, x, label) {
     if (!HANBAI.loggedIn()) return '<a class="sp-btn sub" href="#home">ログインして' + weeks() + "ためす</a>";
@@ -113,21 +131,22 @@
     var el = $("planview"); if (!el || waiting) return;
     function show(t, d) { el.innerHTML = "<h2>" + t + "</h2><p>" + d + '</p><a class="sp-btn" href="#home">ホームへ</a>'; }
     if (!HANBAI.loggedIn()) return show("お申し込みありがとうございます", "ホームで、お申し込みのときのGoogleアカウントでログインすると使えます。");
+    var one = (location.hash.match(/^#thanks-([a-z0-9]+)$/) || [])[1], here = location.hash;
     waiting = true; show("お申し込みありがとうございます", "お支払いを確かめています。少しだけお待ちください…");
     var gaps = [0, 5, 10, 16, 20, 30, 40], n = 0;
     (function ask() {
       setTimeout(function () {
         HANBAI.call("paid").catch(function () { return null; }).then(function (j) {
-          var p = j && j.ok && j.plan, ok = p && info && (p.kind === "life" || p.kind === "month" && !(info && info.plan && info.plan.kind === "month"));
-          if (ok) { waiting = false; if (window.refresh) window.refresh(); if (location.hash === "#thanks") show("🎉 使えるようになりました", p.kind === "life" ? "全時代を、期限なしで使えます。相棒とカードも、そのまま続きからです。" : "全時代を使えます。次の更新日は" + day(p.until) + "です。解約は、ホームの「月額の解約・カードの変更」から、いつでもできます。"); return; }
+          var p = j && j.ok && j.plan, ok = p && info && (one ? p.kind === "life" || (p.eras || []).indexOf(one) >= 0 : p.kind === "life" || p.kind === "month" && !(info && info.plan && info.plan.kind === "month"));
+          if (ok) { waiting = false; if (window.refresh) window.refresh(); if (location.hash === here) show("🎉 使えるようになりました", one ? "「" + esc((ERAS.filter(function (e) { return e[0] === one; })[0] || ["", ""])[1]) + "」を、期限なしで使えます。相棒とカードも、そのまま続きからです。" : p.kind === "life" ? "全時代を、期限なしで使えます。相棒とカードも、そのまま続きからです。" : "全時代を使えます。次の更新日は" + day(p.until) + "です。解約は、ホームの「月額の解約・カードの変更」から、いつでもできます。"); return; }
           if (++n < gaps.length) return ask();
-          waiting = false; if (location.hash === "#thanks") show("お申し込みありがとうございます", "お支払いの確認ができると、自動で使えるようになります（長くて10分ほど）。コンビニ払いなどは、お支払いがすんでからになります。ホームを開き直してみてください。");
+          waiting = false; if (location.hash === here) show("お申し込みありがとうございます", "お支払いの確認ができると、自動で使えるようになります（長くて10分ほど）。コンビニ払いなどは、お支払いがすんでからになります。ホームを開き直してみてください。");
         });
       }, gaps[n] * 1000);
     })();
   }
 
-  function render() { bar(); if (location.hash === "#plan") page(); var f = $("lawlink"); if (f) f.innerHTML = law(); }
+  function render() { bar(); if (/^#plan/.test(location.hash)) page(); var f = $("lawlink"); if (f) f.innerHTML = law(); }
   window.SHOP = {
     /* me の返事（ログイン前は null）。ログイン前の値段は、だれでも読める GET で受け取る */
     set: function (j) {
@@ -139,6 +158,6 @@
         asked = true; if (g && g.ok) info = { shop: g.shop || null }; render();
       });
     },
-    render: render, page: page, thanks: thanks, open: function () { return !!(info && info.shop); }
+    render: render, page: page, thanks: thanks, one: function (e) { return ones().filter(function (x) { return x[0] === e; })[0]; }, open: function () { return !!(info && info.shop); }
   };
 })();

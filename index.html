@@ -151,7 +151,7 @@ function drawEra(){
     :`<div class="era ${state==="soon"?"soon":"lock"}" style="margin-bottom:8px"><span class="ic">${state==="soon"?"⏳":"🔒"}</span><span>${esc(t)}<br><span class="small" style="font-weight:500">${esc(d)}</span></span><span class="tag">${state==="soon"?"準備中":"🔒"}</span></div>`;
   let h=`<p style="margin:0 0 6px"><a href="#home" class="small">← 時代をえらぶ</a></p><h2>📜 ${esc(name)}</h2>`;
   if(!INFO) h+=`<p class="small">ログインすると遊べます。<a href="#home">ホーム</a>からGoogleでログインしてください。</p>`;
-  else if(!mine&&pub.includes(id)&&SHOP.open()) h+=`<a class="set" href="#plan">🔓 続きを遊ぶには<br><span class="small">おうちの人へ：申し込みのご案内。全時代のドリル・相談役・ゲームが使えます</span></a>`;
+  else if(!mine&&pub.includes(id)&&SHOP.open()) h+=`<a class="set" href="#plan${SHOP.one(id)?"-"+id:""}">🔓 続きを遊ぶには<br><span class="small">おうちの人へ：申し込みのご案内。${SHOP.one(id)?esc(name)+"だけなら"+SHOP.one(id)[2].price+"円。全時代のセットもあります":"全時代のドリル・相談役・ゲームが使えます"}</span></a>`;
   h+=row("📝",name+" 分野別ドリル","言葉を、政治・社会と経済・文化・外交に分けて練習",!pub.includes(id)?"soon":mine?"open":"lock","play.html?era="+id);
   (window.SIMS||[]).filter(x=>x.era.includes(id)).forEach(x=>{
     const st=!sims.includes(x.id)?"soon":(free.includes(x.id)||x.era.some(e=>owned.includes(e)))?"open":"lock";
@@ -221,7 +221,7 @@ document.getElementById("csend").onclick=async()=>{
   }).catch(()=>{ b.disabled=false; m.textContent="通信できませんでした。"; });
 };
 /* 下のメニューで切りかえる画面 */
-function route(){ const v=(location.hash||"#home").slice(1); const ok=/^era-[a-z0-9]+$/.test(v)?"era":v==="thanks"?"plan":["home","buddy","item","plan"].includes(v)?v:"home"; if(ok==="era") drawEra(); if(v==="plan") SHOP.page(); if(v==="thanks") SHOP.thanks();
+function route(){ const v=(location.hash||"#home").slice(1); const ok=/^era-[a-z0-9]+$/.test(v)?"era":/^(plan|thanks)(-|$)/.test(v)?"plan":["home","buddy","item"].includes(v)?v:"home"; if(ok==="era") drawEra(); if(/^plan/.test(v)) SHOP.page(); if(/^thanks/.test(v)) SHOP.thanks();
   document.querySelectorAll("[data-view]").forEach(el=>el.hidden=el.dataset.view!==ok); document.getElementById("hero").hidden=ok!=="home"; if(window.NAV) NAV.active(ok==="era"||ok==="plan"?"home":ok); window.scrollTo(0,0); }
 window.addEventListener("hashchange",route); route();
 refresh();

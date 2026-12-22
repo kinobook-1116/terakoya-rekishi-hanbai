@@ -131,7 +131,7 @@ function owned(s) {
 }
 
 /* ---------- 値段と売り出し ----------
-   シート「商品」：A 種類（買い切り／月額） / B 値段（税込・円） / C この日から / D この日まで / E 支払いリンクのID / F 支払いリンクのURL（E・F は makeStripe が書く）
+   シート「商品」：A 種類（買い切り／月額／1時代） / B 値段（税込・円） / C この日から / D この日まで / E 支払いリンクのID / F 支払いリンクのURL / G 時代（1時代のときだけ） / H ドリルの問題数（E・F・H は makeStripe が書く）
    シート「設定」：A 項目 / B 値 / C 説明 */
 var SETTINGS = [
   ["売り出す日", "", "この日から、2週間無料と申し込みの画面が始まる。空のあいだは何も売らず、お試しの日数もへらない"],
@@ -139,9 +139,13 @@ var SETTINGS = [
   ["支払い失敗の猶予", 7, "月額の引き落としに失敗したあと、何日は使えるままにするか（そのあいだに Stripe が引き落としをやり直す）"],
   ["解約ページのURL", "", "makeStripe が書く"]
 ];
-var PRODUCT_COLS = ["種類", "値段（税込・円）", "この日から", "この日まで", "支払いリンクのID", "支払いリンクのURL"];
-var PRODUCTS = [["買い切り", 2000, "", "2027/03/31", "", ""], ["買い切り", 3000, "2027/04/01", "", "", ""], ["月額", 500, "", "", "", ""]];
-var KIND = { "買い切り": "life", "月額": "month" };
+var PRODUCT_COLS = ["種類", "値段（税込・円）", "この日から", "この日まで", "支払いリンクのID", "支払いリンクのURL", "時代", "ドリルの問題数"];
+/* 1時代のばら売りは、ドリルの問題数で3段階（2026-12-22 木野さん）：100問より少ない 280円／130問より少ない 380円／それより多い 480円 */
+var ERA_PRICE = { asuka: 280, showa1: 280, taisho: 280, nara: 380, azuchi: 380, kamakura: 380, showa2: 380, genshi: 380, edo2: 380, heian: 380, muromachi: 380, bakumatsu: 480, edo1: 480, meiji: 480 };
+var ERA_NAME = { genshi: "原始・古墳", asuka: "飛鳥", nara: "奈良", heian: "平安", kamakura: "鎌倉", muromachi: "室町", azuchi: "安土・桃山", edo1: "江戸前期", edo2: "江戸中期", bakumatsu: "江戸後期（幕末）", meiji: "明治", taisho: "大正", showa1: "昭和（戦前・戦中）", showa2: "昭和（戦後）" };
+var PRODUCTS = [["買い切り", 2000, "", "2027/03/31", "", "", "", ""], ["買い切り", 3000, "2027/04/01", "", "", "", "", ""], ["月額", 500, "", "", "", "", "", ""]]
+  .concat(Object.keys(ERA_NAME).map(function (e) { return ["1時代", ERA_PRICE[e], "", "", "", "", e, ""]; }));
+var KIND = { "買い切り": "life", "月額": "month", "1時代": "one" };
 
 function shop() {
   var c = CacheService.getScriptCache(), v = c.get("shop");
@@ -152,8 +156,8 @@ function shop() {
   var o = {
     from: cellDay(m["売り出す日"], st.tz) || "", trialDays: num("無料の日数", 14), grace: num("支払い失敗の猶予", 7), portal: String(m["解約ページのURL"] || "").trim(),
     items: pr.rows.map(function (r, i) {
-      return { row: i + 2, kind: KIND[String(r[0]).trim()] || "", price: Number(r[1]) || 0, from: cellDay(r[2], pr.tz), to: cellDay(r[3], pr.tz), link: String(r[4] || "").trim(), url: String(r[5] || "").trim() };
-    }).filter(function (p) { return p.kind && p.price > 0 && p.from !== null && p.to !== null; }) // 日付が読めない行は売らない
+      return { row: i + 2, kind: KIND[String(r[0]).trim()] || "", price: Number(r[1]) || 0, from: cellDay(r[2], pr.tz), to: cellDay(r[3], pr.tz), link: String(r[4] || "").trim(), url: String(r[5] || "").trim(), era: String(r[6] || "").trim().toLowerCase(), count: Number(r[7]) || 0 };
+    }).filter(function (p) { return p.kind && (p.kind !== "one" || ERA_NAME[p.era]) && p.price > 0 && p.from !== null && p.to !== null; }) // 日付が読めない行は売らない
   };
   c.put("shop", JSON.stringify(o), 300);
   return o;
@@ -163,14 +167,15 @@ function selling() { var f = shop().from; return !!f && f <= today() && publishe
 /* 画面に出す値段。日付で自動で切りかわる。next は、期間が終わったあとの値段 */
 function shopInfo(s) {
   if (!selling()) return null;
-  var sh = shop(), d = today(), plans = {};
-  ["life", "month"].forEach(function (k) {
-    var ps = sh.items.filter(function (p) { return p.kind === k; });
+  var sh = shop(), d = today(), plans = {}, eras = {};
+  [["life"], ["month"]].concat(published().map(function (e) { return ["one", e]; })).forEach(function (x) {
+    var ps = sh.items.filter(function (p) { return p.kind === x[0] && (!x[1] || p.era === x[1]); });
     var now = ps.filter(function (p) { return (!p.from || p.from <= d) && (!p.to || p.to >= d); })[0]; if (!now) return;
     var nx = now.to ? ps.filter(function (p) { return p.from && p.from > now.to; }).sort(function (a, b) { return a.from < b.from ? -1 : 1; })[0] : null;
-    plans[k] = { price: now.price, until: now.to, next: nx ? { price: nx.price, from: nx.from } : null, url: s.email && /^https:\/\//.test(now.url) ? payUrl(now.url, s.email) : "" };
+    var o = { price: now.price, until: now.to, next: nx ? { price: nx.price, from: nx.from } : null, url: s.email && /^https:\/\//.test(now.url) ? payUrl(now.url, s.email) : "" };
+    if (x[1]) { o.count = now.count; eras[x[1]] = o; } else plans[x[0]] = o;
   });
-  return { plans: plans, trialDays: sh.trialDays, portal: /^https:\/\//.test(sh.portal) ? sh.portal : "", eras: published().length };
+  return { plans: plans, one: eras, trialDays: sh.trialDays, portal: /^https:\/\//.test(sh.portal) ? sh.portal : "", eras: published().length };
 }
 /* 支払いページに、だれの支払いかの印（client_reference_id。英数字と - _ だけ使える）を付ける。
    支払いページのメールは保護者のアドレスに変えてもよく、変えてもログイン中のアカウントに付く */
@@ -224,8 +229,13 @@ function sheetOf(name, cols) {
 function safe(v) { return typeof v === "string" && /^[=+\-@]/.test(v) ? "'" + v : v; }
 
 /* いまの使い方（画面の「あと◯日」「解約ずみ」などに使う）
+   どれにも eras（ばら売りで買った時代）を付ける。some は、ばら売りの時代だけ持っている人
    life 買い切り / month 月額 / pass 名簿で配った期限つき・期限なし / trial 無料お試し中 / ended 終わった / none 何もない（売り出す前） */
 function plan(s) {
+  var eras = {}; rowsFor(s.email).filter(alive).forEach(function (r) { if (!isAll(r)) r.eras.forEach(function (e) { eras[e] = 1; }); });
+  return Object.assign(planAll(s, Object.keys(eras).length > 0), { eras: Object.keys(eras) });
+}
+function planAll(s, some) {
   var rs = rowsFor(s.email).filter(isAll), live = rs.filter(alive), sub = rs.filter(function (r) { return r.sub; });
   function last(a) { return a.sort(function (x, y) { return x.until < y.until ? 1 : -1; })[0]; }
   if (live.some(function (r) { return !r.until && r.paid; })) return { kind: "life" };
@@ -235,6 +245,7 @@ function plan(s) {
   var p = last(live); if (p) return { kind: "pass", until: p.until };
   var t = trialOf(s);
   if (t && t.until >= today()) return { kind: "trial", until: t.until, left: Math.round((Date.parse(t.until) - Date.parse(today())) / 864e5) };
+  if (some) return { kind: "some" };
   if (sub.length) { var e = last(sub); return { kind: "ended", was: "month", until: e.until, state: e.state === "支払い失敗" || e.state === "止まっている" ? "failed" : "" }; }
   if (t) return { kind: "ended", was: "trial", until: t.until };
   return { kind: "none" };
@@ -489,6 +500,9 @@ function jday(d) { var a = d.split("-"); return +a[0] + "年" + +a[1] + "月" + 
 
 /* 支払いページ（最終確認画面）に出す文。特定商取引法で要る、期間・値段・支払いの時期・提供の時期・申込みの期限・解約のことを書く */
 function payText(p) {
+  if (p.kind === "one") return "【1時代の買い切り】「" + ERA_NAME[p.era] + "」のドリル・相談役・ゲームを、" + yen(p.price) + "（税込）の1回払いで使えます。他の時代は含みません。自動の引き落としはありません。" +
+    (p.to ? "この値段でのお申し込みは" + jday(p.to) + "までです。" : "") +
+    "お支払いの確認後すぐ（長くて10分ほど）に使え、サービスを提供しているあいだは期限がありません。あとから全時代を申し込む場合も、このお支払い分は差し引かれません。" + RETURN_TEXT;
   if (p.kind === "life") return "【買い切り】全時代を、" + yen(p.price) + "（税込）の1回払いで使えます。自動の引き落としはありません。" +
     (p.to ? "この値段でのお申し込みは" + jday(p.to) + "までです。" : "") +
     "お支払いの確認後すぐ（長くて10分ほど）に使え、サービスを提供しているあいだは期限がありません。" + RETURN_TEXT;
@@ -502,6 +516,10 @@ function makeStripe() {
   setupSheets(book()); clearCache();
   var live = /_live_/.test(cfg("STRIPE_KEY")), sh = book().getSheetByName("商品"), sp = shop();
   sp.items.forEach(function (p) {
+    if (p.kind === "one" && files()[p.era]) { // 画面に「約◯問」と出す
+      var n = 0; JSON.parse(DriveApp.getFileById(files()[p.era]).getBlob().getDataAsString("UTF-8")).stages.forEach(function (st) { n += (st.qs || []).length; });
+      if (n !== p.count) sh.getRange(p.row, 8).setValue(n);
+    }
     if (p.to && p.to < today()) return;
     var old = null;
     if (p.link) try {
@@ -509,12 +527,12 @@ function makeStripe() {
       var pr = old.line_items.data[0].price;
       if (old.active && old.livemode === live && pr.currency === "jpy" && pr.unit_amount === p.price && !!pr.recurring === (p.kind === "month") && old.custom_text.submit && old.custom_text.submit.message === payText(p)) return;
     } catch (x) { if (x.code !== 404) throw x; } // 404：テスト用と本番用のキーを替えたとき
-    var name = p.kind === "life" ? "寺子屋クエスト 全時代（買い切り）" : "寺子屋クエスト 全時代（月額）", meta = { terakoya: p.kind };
+    var name = p.kind === "life" ? "寺子屋クエスト 全時代（買い切り）" : p.kind === "one" ? "寺子屋クエスト " + ERA_NAME[p.era] + "（1時代の買い切り）" : "寺子屋クエスト 全時代（月額）", meta = p.kind === "one" ? { terakoya: "one", era: p.era } : { terakoya: p.kind };
     var prod = stripe("products", { name: name, metadata: meta });
     var price = stripe("prices", Object.assign({ product: prod.id, currency: "jpy", unit_amount: p.price, tax_behavior: "inclusive" }, p.kind === "month" ? { recurring: { interval: "month" } } : {}));
     var link = stripe("payment_links", Object.assign({
       line_items: { 0: { price: price.id, quantity: 1 } }, metadata: meta, custom_text: { submit: { message: payText(p) } },
-      after_completion: { type: "redirect", redirect: { url: SITE + "index.html#thanks" } },
+      after_completion: { type: "redirect", redirect: { url: SITE + "index.html#thanks" + (p.kind === "one" ? "-" + p.era : "") } },
       inactive_message: "この値段でのお申し込みは終わりました。アプリのホームから、いまの値段をごらんください。"
     }, p.kind === "month" ? { subscription_data: { metadata: meta } } : {}));
     sh.getRange(p.row, 5, 1, 2).setValues([[link.id, link.url]]);
@@ -559,7 +577,7 @@ function syncStripe() {
   try { syncRoster(); closeOldLinks(); } finally { if (c.get("syncing") === me) c.remove("syncing"); }
 }
 function syncRoster() {
-  var links = {}; shop().items.forEach(function (p) { if (p.link) links[p.link] = p.kind; });
+  var links = {}; shop().items.forEach(function (p) { if (p.link) links[p.link] = p; });
   /* コンビニ払いなどは、申し込みから支払いまで何日もかかるので、15日前までさかのぼって見る */
   var since = +(P().getProperty("stripe_since") || 0), newest = since;
   var css = stripeAll("checkout/sessions?limit=100&status=complete" + (since ? "&created[gt]=" + (since - 15 * 86400) : ""));
@@ -574,10 +592,10 @@ function syncRoster() {
   var found = [];
   css.forEach(function (cs) {
     newest = Math.max(newest, cs.created);
-    var kind = (cs.metadata && cs.metadata.terakoya) || links[cs.payment_link]; if (!kind || known[cs.id] || cs.payment_status !== "paid") return;
+    var md = cs.metadata || {}, l = links[cs.payment_link] || {}, kind = md.terakoya || l.kind, era = kind === "one" ? md.era || l.era : "all"; if (!kind || known[cs.id] || cs.payment_status !== "paid") return;
     var pay = String((cs.customer_details && cs.customer_details.email) || "").trim().toLowerCase(), email = refEmail(cs.client_reference_id) || pay; if (!email) return;
     var sid = cs.subscription ? (cs.subscription.id || cs.subscription) : ""; if (kind === "month" && !(sid && subOf(sid))) return;
-    found.push({ id: cs.id, sid: sid, row: [safe(email), "all", "", "Stripe " + cs.id + (sid ? " " + sid : "") + " " + Utilities.formatDate(new Date(cs.created * 1000), "Asia/Tokyo", "yyyy-MM-dd HH:mm") + (pay && pay !== email ? " 支払った人 " + pay : ""), ""], b: sid ? subOf(sid) : null });
+    found.push({ id: cs.id, sid: sid, row: [safe(email), era, "", "Stripe " + cs.id + (sid ? " " + sid : "") + " " + Utilities.formatDate(new Date(cs.created * 1000), "Asia/Tokyo", "yyyy-MM-dd HH:mm") + (pay && pay !== email ? " 支払った人 " + pay : ""), ""], b: sid ? subOf(sid) : null });
   });
   var lock = LockService.getScriptLock(), stop = []; lock.waitLock(30000);
   try {
