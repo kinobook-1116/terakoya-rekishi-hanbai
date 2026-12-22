@@ -470,7 +470,7 @@ function setupSheets(ss) {
    - 買い切りにした人の月額を、期間の終わりで自動で解約する
    - 期間が過ぎた値段の支払いリンクを止める
    Stripe からの知らせ（webhook）は使わない：Apps Script では、本物の Stripe からかを確かめる印（ヘッダー）が読めないため */
-var SITE = "https://kinobook-1116.github.io/terakoya-rekishi-hanbai/";
+var SITE = "https://terakoya-quest.com/";
 var RETURN_TEXT = "お客様のご都合による返金はお受けしておりません。サービスに不具合があり、ご利用いただけない場合は、個別に対応いたします。未成年の方は、保護者の方がお申し込みください。";
 
 function form(o, pre) { // {a:{b:1}} → a[b]=1
