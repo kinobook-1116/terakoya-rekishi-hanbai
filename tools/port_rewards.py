@@ -52,6 +52,11 @@ open(os.path.join(root, "items.js"), "w", encoding="utf-8").write(s)
 b = open(os.path.join(src, "buddy.js"), encoding="utf-8").read()
 b = sub(b, 'function player() { try { return localStorage.getItem("hub-player") || ""; } catch (e) { return ""; } }', PLAYER)
 b = sub(b, 'function key() { return "hub-buddy:" + player(); }', 'function key() { return "hanbai-buddy:" + player(); }')
+# 相棒を動かす機能：場所はゲーム館と別に覚える（この端末だけ。クラウドには送らない）
+b = b.replace("hub-bdpos", "hanbai-bdpos")
+# 動かした相棒には bd-free をつけ、nav.js の「メニューの上に置く」きまりから外す
+b = sub(b, "  function area() {\n", '  function area() {\n    floatEl.classList.add("bd-free");\n')
+b = sub(b, "    var W = window.innerWidth, w = 190, host = null;\n", '    floatEl.classList.remove("bd-free");\n    var W = window.innerWidth, w = 190, host = null;\n')
 b = "/* tools/port_rewards.py が作る（もとはゲーム館の buddy.js）。直接直さない */\n" + b
 open(os.path.join(root, "buddy.js"), "w", encoding="utf-8").write(b)
 
@@ -74,6 +79,8 @@ h = re.sub(r"\(e\.s === \"kokugo\"( \|\| e\.o)? \? \"\" : '<a class=\"hk-go\" hr
 assert "sougou.html?mode=word" not in h, "ことばの問題リンクが消えていない"
 # 教科のえらび：販売版は社会・歴史だけ
 h = re.sub(r"var SUBJ = \[.*?\];", 'var SUBJ = [{ id: "shakai", n: "社会", u: [["rekishi", "歴史"]] }];', h, count=1, flags=re.S)
+# 元寇の相談役の「時宗」は「ときむね」：販売版ではファイル名でなく sim.html?id=sim-mongol
+h = sub(h, "/sim-mongol/.test(location.pathname)", "/sim-mongol/.test(location.search)")
 h = "/* tools/port_rewards.py が作る（もとはゲーム館の hubkit.js）。直接直さない */\n" + h
 open(os.path.join(root, "hubkit.js"), "w", encoding="utf-8").write(h)
 shutil.copy(os.path.join(src, "furigana.js"), os.path.join(root, "furigana.js"))

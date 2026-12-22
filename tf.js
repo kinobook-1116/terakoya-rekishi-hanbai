@@ -15,7 +15,10 @@
   function cur(){ var st=APP.stages[S.si]; return {st:st,q:st.qs[S.qs[S.qk]]}; }
   /* つながりリレー（st.relay）：ドリルでは順番どおりに出し、解説の下に次の問題をチラ見せする。総合テストなどではふつうの正誤問題 */
   function relay(st){ return !!(st.relay&&APP.id&&/^(hanbai-)?drill-/.test(APP.id)); }
-  window.playTf=function(st){ S.qs=relay(st)?st.qs.map(function(x,i){return i;}):shuffle(st.qs.map(function(x,i){return i;})); S.qk=0; drawTf(st); };
+  window.playTf=function(st){ S.qs=relay(st)?st.qs.map(function(x,i){return i;}):shuffle(st.qs.map(function(x,i){return i;})); S.qk=0;
+    /* グラフのステージ：図のある問題を先に出す（図のない問題から始まると、グラフが出ないように見える） */
+    if(!relay(st)&&st.qs.some(function(q){return q.fig;})) S.qs=S.qs.filter(function(i){return st.qs[i].fig;}).concat(S.qs.filter(function(i){return !st.qs[i].fig;}));
+    drawTf(st); };
   window.drawTf=function(st){
     var q=st.qs[S.qs[S.qk]]; S.po=shuffle(q.opts.map(function(x,i){return i;})); S.sel=[]; S.tfDone=false; S.tfMiss=false;
     var qr=typeof QR==="function"?QR(st,tfKey(q)):"";

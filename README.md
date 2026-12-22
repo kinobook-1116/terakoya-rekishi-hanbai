@@ -53,7 +53,7 @@ python3 tools/refresh.py ../rekishi-game <出す先のフォルダ>
 - 画面（ドリル・相談役・ゲーム・相棒・カード・写真・地図）を作り直し、問題を全部書き出して、ゲーム館と同じ中身か・文法エラーがないかを確かめる。下の build_○○.py・export_○○.py を1つずつ動かす必要はない
 - 出す先は project files の hanbai-drive/。そこから Drive の問題フォルダに置くのは木野さん（置くと公開）
 - 画面が変わったときは、このリポジトリを push する。問題だけの直しなら、ファイルを置きかえるだけでよい
-- 確かめ方：project files の hanbai-tools/ の hbot.js（全部の問題を自動で最後まで解く）と ugoki.js（続きから・連打・ガチャ・判定など）
+- 確かめ方：project files の hanbai-tools/ の hbot.js（全部の問題を自動で最後まで解く）、ugoki.js（続きから・連打・ガチャ・判定など）、aibou.js（相棒を動かす）
 
 ## 問題に出す写真
 
