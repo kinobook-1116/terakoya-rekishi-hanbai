@@ -3,6 +3,7 @@
   python3 tools/build_play.py ../rekishi-game
 ゲーム館の drills/template.html を直したら、これをもう一度実行する。"""
 import os, re, shutil, sys
+from common import IMG_JS, late
 src = sys.argv[1] if len(sys.argv) > 1 else "../rekishi-game"
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 tpl = open(os.path.join(src, "drills", "template.html"), encoding="utf-8").read()
@@ -25,6 +26,7 @@ eng = eng.replace('decodeURIComponent(location.pathname.split("/").pop()||"")', 
 eng = eng.replace('href="?cat=${c}"', 'href="?era=${ERA}&cat=${c}"')
 eng = eng.replace("__ID__", "")
 eng = eng.replace('const GAME_ID="";', 'const GAME_ID=APP.id;')
+eng = late(eng)
 open(os.path.join(root, "engine.js"), "w", encoding="utf-8").write(eng)
 
 page = head + """<script src="config.js"></script><script src="auth.js"></script>
@@ -48,9 +50,9 @@ window.HUB=(function(){
   function mark(){}
   return {log:log,mark:mark,flush:function(){}};
 })();
-window.IMGS={};window.IMG=function(n){return n||"";};
+""" + IMG_JS + """
 </script>
-<script src="buddy.js"></script><script src="hubkit.js"></script><script src="items.js"></script><script src="maps.js"></script><script src="cats.js"></script>
+<script src="buddy.js"></script><script src="hubkit.js"></script><script src="imgsrc.js"></script><script src="photos.js"></script><script src="items.js"></script><script src="maps.js"></script><script src="cats.js"></script>
 """ + wrap + """<script src="nav.js"></script><script src="report.js"></script><script src="play-loader.js"></script>
 </body>
 </html>
@@ -59,4 +61,9 @@ open(os.path.join(root, "play.html"), "w", encoding="utf-8").write(page)
 # 問題の入っていない部品をコピー（地図の形・分野の表・正誤問題の動き）
 for f in ("maps.js", "cats.js", "tf.js", "favicon.svg"):
     shutil.copy(os.path.join(src, f), os.path.join(root, f))
+# つながりリレー（順番どおりに出す）は id が drill- で始まるときだけ動く。販売版の id は hanbai-drill-…
+tf = open(os.path.join(root, "tf.js"), encoding="utf-8").read()
+old = 'String(APP.id).indexOf("drill-")===0'
+assert tf.count(old) == 1, "tf.js の作りが変わった？"
+open(os.path.join(root, "tf.js"), "w", encoding="utf-8").write(tf.replace(old, "/^(hanbai-)?drill-/.test(APP.id)"))
 print("play.html / engine.js を作りました")

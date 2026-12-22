@@ -269,8 +269,9 @@ window.ITEMS = (function () {
     ".it-kzcard img{display:block;width:100%;border-radius:7px}.it-kzcard span{display:block;margin-top:4px}.it-kzcard b{color:#c0392b;font-size:15px}" +
     ".it-boost{position:fixed;right:10px;top:10px;z-index:9500;background:#fff6d8;border:2px solid #e9c95c;color:#6b4c00;font:800 14px/1 'Zen Maru Gothic',sans-serif;padding:7px 12px;border-radius:99px;box-shadow:0 3px 10px rgba(0,0,0,.15);pointer-events:none}.it-boost b{color:#c0392b;font-size:16px}" +
     ".it-nudge b{color:#f5d77a;font-size:20px}.it-nudge span{font-size:15px;font-weight:700}" +
-    ".it-toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9600;background:#fff6d8;border:2px solid #e9c95c;color:#6b4c00;font:900 17px/1.4 'Zen Maru Gothic',sans-serif;padding:8px 16px;border-radius:20px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.12);animation:it-up 1.3s ease-out forwards;pointer-events:none}" +
-    "@keyframes it-up{0%{opacity:0;transform:translate(-50%,8px)}15%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px)}}" +
+    /* コインのお知らせは右上のすみに小さく（問題文に重ならないように。2026-12-21 Museの報告） */
+    ".it-toast{position:fixed;right:8px;top:4px;z-index:9600;background:#fff6d8;border:2px solid #e9c95c;color:#6b4c00;font:900 14px/1.3 'Zen Maru Gothic',sans-serif;padding:4px 12px;border-radius:16px;width:max-content;max-width:min(260px,calc(100vw - 16px));box-sizing:border-box;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.12);animation:it-up 1.3s ease-out forwards;pointer-events:none}" +
+    "@keyframes it-up{0%{opacity:0;transform:translateY(-6px)}15%{opacity:1;transform:translateY(0)}75%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}" +
     ".it-f .lb{align-self:center;font-weight:800;font-size:14px;color:var(--sub,#6f6151);margin-right:2px}" +
     ".it-flip{position:relative;width:min(360px,88vw)}" +
     ".it-grid.wide{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}" +
@@ -632,7 +633,8 @@ window.ITEMS = (function () {
     tick(); if (kozuchiLeft() || boostLeft()) badgeT = setInterval(tick, 1000);
   }
   /* ページを開いたとき・ほかのタブでコインが変わったときにも帯をかきなおす（下のメニューは hubkit.js が DOMContentLoaded で作る） */
-  function statInit() { setTimeout(boostBadge, 0); }
+  function statInit() { setTimeout(boostBadge, 0);
+    if (/(^|\/)(index\.html)?$/.test(location.pathname)) setTimeout(openWaiting, 1200); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", statInit); else statInit();
   window.addEventListener("storage", function (e) { if (e.key === key()) statCoins(); });
   function dayStart() { var d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
@@ -651,7 +653,10 @@ window.ITEMS = (function () {
     f.last = now;
     if (now - f.start >= FOCUS_GACHA_LEN && gachaReady(s) && !(f.g === today())) {
       f.g = today(); s.focusGacha = today(); s.focus = f; save(s);
-      setTimeout(focusGacha, 1400);
+      /* 問題のとちゅうでは開かない：印だけつけて、ステージ・章が終わったとき（またはホームにもどったとき）に開く。
+         とちゅうで開くと選択肢や「次へ」が押せなくなる（2026-12-22 Museの報告） */
+      s = load(); s.gachaWait = 1; save(s);
+      setTimeout(function () { toast("⏱ " + FOCUS_GACHA_MIN + "分集中できた！ このステージが終わったら宝箱が開くよ", 3000); }, 1400);
       return;
     }
     if (0) {
@@ -784,7 +789,8 @@ window.ITEMS = (function () {
     }
     if (r.ok !== "○") return;
     /* ペア合わせは完答のときだけ（組が終わったら buddy.js の pairDone → pairSet でまとめてわたす） */
-    if (r.kind === "ペア" && !r.setDone) return;
+    /* ならべかえ・流れも、組を1回もまちがえずに並べたときだけ（2026-12-20 木野さん「1回目で正解したときだけ満額」） */
+    if ((r.kind === "ペア" || r.kind === "ならべかえ" || r.kind === "流れ") && !r.setDone) return;
     /* 正誤問題（説明文を読んでえらぶ）はコイン2倍 */
     var mul = r.kind === "正誤" ? 2 : 1;
     var got = 0, msg = "";
@@ -818,9 +824,9 @@ window.ITEMS = (function () {
   }
   /* ペア合わせの組が終わったとき（buddy.js の pairDone から）。完答なら、組のペアごとのコインをまとめて1回だけ知らせる。
      まちがえがあった組はコインなし（2026-12-14 木野さん：組み合わせ問題は完答で正解） */
-  function pairSet(rows, perfect) {
+  function pairSet(rows, perfect, label) {
     if (!player()) return;
-    if (!perfect) { toast("🔗 ペアは全部1回で合わせると（完答）コインがもらえるよ", 2600); return; }
+    if (!perfect) { toast(label === "ならべかえ" || label === "流れ" ? "🔢 ならべかえは、1回もまちがえずに並べると（完答）コインがもらえるよ" : "🔗 ペアは全部1回で合わせると（完答）コインがもらえるよ", 2600); return; }
     var sum = 0, recall = 0, bonus = "";
     (rows || []).forEach(function (r) {
       var o = onAnswer(Object.assign({}, r, { setDone: 1 }), true); if (!o) return;
@@ -911,6 +917,12 @@ window.ITEMS = (function () {
       chooseChest(box, { t1: "🎁 ふしぎな宝箱", t2: "★1〜★4、なにが出るかな？", how: "ふしぎな宝箱", memo: "🪙" + BOX_PRICE + " つかった", title: "ふしぎな宝箱から出た！" });
     });
   }
+  /* 待っている集中ガチャがあれば開く（ステージ・章の終わり、ホームを開いたとき） */
+  function openWaiting() {
+    if (opts.preview || !player() || document.querySelector(".it-over")) return;
+    var s = load(); if (!s.gachaWait) return;
+    delete s.gachaWait; save(s); focusGacha();
+  }
   /* 集中ガチャ：開いているたながまだないときは 🪙+50 */
   function focusGacha() {
     loadData(function () {
@@ -958,6 +970,7 @@ window.ITEMS = (function () {
       var res = m.apply(this, arguments);
       try { if (/クリア/.test(ev)) setTimeout(function () { onClear(o && o.sec); }, 900); } catch (e) { }
       try { if (/クリア|終了|結果/.test(ev)) setTimeout(focusNudge, 1200); } catch (e) { }
+      try { if (/クリア|終了|結果|エンディング/.test(ev)) setTimeout(openWaiting, 2400); } catch (e) { }
       return res;
     };
     HUB.__it = 1;

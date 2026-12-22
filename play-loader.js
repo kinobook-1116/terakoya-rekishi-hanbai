@@ -51,10 +51,10 @@
     }
     if (j.empty) return msg(j.empty);
     if (REVIEW) { try { delete window.CATS; } catch (e) { window.CATS = undefined; } }
-    window.APP_DATA = j.app;
+    window.APP_DATA = dropPhotos(j.app);
     document.title = j.app.title;
     var s = document.createElement("script"); s.src = "engine.js"; s.onload = function () {
-      var t = document.createElement("script"); t.src = "tf.js"; document.body.appendChild(t);
+      var t = document.createElement("script"); t.src = "tf.js"; t.onload = function () { window.ENGINE_OK = true; document.dispatchEvent(new Event("engine-ready")); }; document.body.appendChild(t);
     }; document.body.appendChild(s);
   }).catch(function () { msg("通信できませんでした。インターネットにつながっているか確かめてください。"); });
 })();

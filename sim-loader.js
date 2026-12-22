@@ -21,7 +21,15 @@
     try { var hb = document.getElementById("hub-back"), e0 = (j.sim.era || [])[0]; if (e0) { hb.href = "index.html#era-" + e0; hb.textContent = "← 時代のページにもどる"; } } catch (e) {}
     window.SIM_GAME = j.sim.id; window.SIM_TITLE = j.sim.title; document.title = j.sim.title;
     var d = document.createElement("script"); d.textContent = j.sim.js; document.body.appendChild(d);
+    if (window.dropPhotos) dropPhotos(APP);
     if (j.sim.main) document.documentElement.style.setProperty("--main", j.sim.main);
-    var s = document.createElement("script"); s.src = window.GAME_ENGINE || "sim-engine.js"; document.body.appendChild(s);
+    function engine() {
+      var s = document.createElement("script"); s.src = window.GAME_ENGINE || "sim-engine.js";
+      s.onload = function () { window.ENGINE_OK = true; document.dispatchEvent(new Event("engine-ready")); };
+      document.body.appendChild(s);
+    }
+    if (window.GAME_ENGINE) return engine();
+    /* 相談役の地図（地図で答える場面がない相談役にはファイルがない） */
+    var m = document.createElement("script"); m.src = "simmaps/" + ID + ".js"; m.onload = m.onerror = engine; document.body.appendChild(m);
   }).catch(function () { msg("通信できませんでした。インターネットにつながっているか確かめてください。"); });
 })();

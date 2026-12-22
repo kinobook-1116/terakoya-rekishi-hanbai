@@ -190,7 +190,7 @@ window.BUDDY = (function () {
     try { if (window.ITEMS) ITEMS.onAnswer(r); } catch (e) {}
     try { if (window.HUBKIT) HUBKIT.onAnswer(r); } catch (e) {}
     /* ペア合わせの正解は、組が完答になるまでためておく（ごほうびは pairDone で） */
-    if (r && r.ev === "回答" && r.kind === "ペア" && r.ok === "○") {
+    if (r && r.ev === "回答" && (r.kind === "ペア" || r.kind === "ならべかえ" || r.kind === "流れ") && r.ok === "○") {
       if (r.tryNo === 1 || ADM()) pairBuf.push(r);
       if (pet(load())) react("bd-joy");
       return;
@@ -214,11 +214,11 @@ window.BUDDY = (function () {
     mountFloat(); if (hubEl) renderHub();
   }
   /* ペア合わせの組が終わったとき。perfect（1回もまちがえなかった）ときだけ、ためておいたペアの経験値とコインをわたす */
-  function pairDone(lefts, perfect) {
+  function pairDone(lefts, perfect, label) {
     var want = {}; (lefts || []).forEach(function (q) { want[hstrip(q)] = 1; });
     var rows = pairBuf.filter(function (r) { return want[r.q]; });
     pairBuf = pairBuf.filter(function (r) { return !want[r.q]; });
-    try { if (window.ITEMS && ITEMS.pairSet) ITEMS.pairSet(perfect ? rows : [], perfect); } catch (e) {}
+    try { if (window.ITEMS && ITEMS.pairSet) ITEMS.pairSet(perfect ? rows : [], perfect, label); } catch (e) {}
     if (!perfect || !rows.length) return;
     var s = load(), p = pet(s); if (!p) return;
     var d = today();

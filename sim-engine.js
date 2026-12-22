@@ -84,8 +84,11 @@ function mapBase(b){ return (window.SIMMAPS||{})[b] || (window.MAPS||{})[b]; }
 function mapXY(b,lon,lat){ const bb=(mapBase(b)&&mapBase(b).bb)||MAPBB[b], W=900, sx=W/(bb[2]-bb[0]), sy=sx/Math.cos((bb[1]+bb[3])/2*Math.PI/180); return [(lon-bb[0])*sx,(bb[3]-lat)*sy]; }
 function mapHTML(list, mp, tried, handler){
   const B=mapBase(mp.b); if(!B) return "";
-  const dots=list.map((x,i)=>{ const p=mp.p[x.t]; if(!p) return ""; const [X,Y]=mapXY(mp.b,p[0],p[1]); const t=tried.includes(i);
-    return `<g class="mdot${t?" ng":""}" data-idx="${i}" onclick="${handler}(${i})"><circle cx="${X}" cy="${Y}" r="36" class="hit"/><circle cx="${X}" cy="${Y}" r="16" class="dot"/><text class="mlab" x="${X+(X>620?-24:24)}" y="${Y+9}" text-anchor="${X>620?"end":"start"}">${x.t}</text></g>`; }).join("");
+  /* タップの範囲は、となりの●との中間まで（近い●どうしで、となりの●がえらばれないように。2026-12-20） */
+  const XY=list.map(x=>{ const p=mp.p[x.t]; return p?mapXY(mp.b,p[0],p[1]):null; });
+  const hitR=i=>XY.reduce((r,q,j)=>(j===i||!q)?r:Math.min(r,Math.hypot(q[0]-XY[i][0],q[1]-XY[i][1])/2),36);
+  const dots=list.map((x,i)=>{ const p=mp.p[x.t]; if(!p) return ""; const [X,Y]=XY[i]; const t=tried.includes(i);
+    return `<g class="mdot${t?" ng":""}" data-idx="${i}" onclick="${handler}(${i})"><circle cx="${X}" cy="${Y}" r="${Math.max(16,hitR(i))}" class="hit"/><circle cx="${X}" cy="${Y}" r="16" class="dot"/><text class="mlab" x="${X+(X>620?-24:24)}" y="${Y+9}" text-anchor="${X>620?"end":"start"}">${x.t}</text></g>`; }).join("");
   return `<div class="mapbox"><svg viewBox="0 0 ${B.w} ${B.h}" xmlns="http://www.w3.org/2000/svg">${B.svg}${dots}</svg></div><div class="small" style="text-align:center">●をタップしてこたえよう</div>`;
 }
 function stepList(s, step){ return step===1 ? s.choices : s.why.choices; }
@@ -193,8 +196,42 @@ function tally(ok, step, wrong, note){
 }
 
 /* 書いてこたえる */
-function norm(t){
-  return (t||"").normalize("NFKC").replace(/[\s　「」『』()（）・、。,.!！?？]/g,"").replace(/[ァ-ヶ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0x60)).replace(/[龍澤邊邉齋鷗濱廣澁德髙﨑廐廏]/g,c=>"竜沢辺辺斎鴎浜広渋徳高崎厩厩"["龍澤邊邉齋鷗濱廣澁德髙﨑廐廏".indexOf(c)]).replace(/尊皇/g,"尊王").replace(/らいちょう/g,"らいてう").replace(/雷鳥/g,"らいてう").replace(/(\p{sc=Han})[がゖけ](?=\p{sc=Han})/gu,"$1が");
+/* 表記ゆれをそろえる（別の漢字・旧字・送りがな・「式」「の」・数字。2026-12-18 木野さん） */
+function yure(s){
+  const M="庖壕臺嶋嶌國學會檜鐵條寶經禮藏傳實稻號靑圓舊黨來對戰爭區縣廢鹽聯舘埜冨晝豐惠榮參將莊壽齊斉繩峯樓櫻澤濱毀廬廻撰嶽崋嚴耀洲", T="包濠台島島国学会桧鉄条宝経礼蔵伝実稲号青円旧党来対戦争区県廃塩連館野富昼豊恵栄参将荘寿斎斎縄峰楼桜沢浜壊盧回選岳華厳曜州";
+  s=s.replace(/[庖壕臺嶋嶌國學會檜鐵條寶經禮藏傳實稻號靑圓舊黨來對戰爭區縣廢鹽聯舘埜冨晝豐惠榮參將莊壽齊斉繩峯樓櫻澤濱毀廬廻撰嶽崋嚴耀洲]/g,c=>T[M.indexOf(c)]);
+  s=s.replace(/\d+/g,n=>{const D="〇一二三四五六七八九";n=+n;if(n>=10000)return String(n);let r="",u=[[1000,"千"],[100,"百"],[10,"十"]];for(const [v,k] of u){const q=Math.floor(n/v);if(q){r+=(q>1?D[q]:"")+k;n%=v;}}return r+(n?D[n]:"");});
+  s=s.replace(/大坂/g,"大阪").replace(/羽柴秀吉/g,"豊臣秀吉").replace(/厩戸(王|皇子)/g,"聖徳太子").replace(/焼き?[討打]ち/g,"焼打");
+  s=s.replace(/ご誓文/g,"御誓文").replace(/お伽草子/g,"御伽草子").replace(/十七条の?憲法/g,"憲法十七条").replace(/じゅう(しち|なな)じょうの?けんぽう/g,"けんぽうじゅうしちじょう").replace(/けんぽうじゅうななじょう/g,"けんぽうじゅうしちじょう").replace(/禁中並びに/g,"禁中並").replace(/日米安保条約/g,"日米安全保障条約").replace(/冷戦/g,"冷たい戦争").replace(/れいせん/g,"つめたいせんそう").replace(/薩長連合/g,"薩長同盟").replace(/[=゠]/g,"").toLowerCase();
+  s=s.replace(/([一二三四五六七八九十百])[箇個かヵケヶけがゖ](?=条)/g,"$1が");
+  s=s.replace(/(穴|床|あな|ゆか)(式|しき)/g,"$1");
+  s=s.replace(/(\p{sc=Han})[のりちきしえげみれいつぎびめ]{1,3}(?=\p{sc=Han})/gu,"$1");
+  s=s.replace(/(\p{sc=Han})[りしきちえげ]$/u,"$1");
+  s=s.replace(/(.)ゝ/g,"$1$1");
+  [[/大山古墳|仁徳天皇陵|仁徳陵古墳|仁徳陵/g,"大仙古墳"],[/蒙古襲来/g,"元寇"],[/下克上/g,"下剋上"],[/上地令/g,"上知令"],[/太安麻呂/g,"太安万侶"],[/太宰府/g,"大宰府"],[/千歯扱/g,"千歯こき"],[/備中(鍬|くわ)/g,"備中ぐわ"],[/唐箕/g,"唐み"],[/仮名|がな/g,"かな"],[/島原天草乱|島原乱/g,"島原天草一揆"],[/打ちこわし|打こわし/g,"打壊"],[/広開土王碑/g,"好太王碑"],[/応仁文明乱/g,"応仁乱"],[/国姓爺/g,"国性爺"]].forEach(([r,v])=>{s=s.replace(r,v);});
+  s=s.replace(/ぢ/g,"じ").replace(/づ/g,"ず");
+  return s;
+}
+function norm(t){return yure(norm0(t));}
+function norm0(t){
+  return (t||"").normalize("NFKC").replace(/[\s　「」『』()（）・、。,.!！?？]/g,"").replace(/[ァ-ヶ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0x60)).replace(/[龍澤邊邉齋鷗濱廣澁德髙﨑廐廏]/g,c=>"竜沢辺辺斎鴎浜広渋徳高崎厩厩"["龍澤邊邉齋鷗濱廣澁德髙﨑廐廏".indexOf(c)]).replace(/尊皇/g,"尊王").replace(/らいちょう/g,"らいてう").replace(/雷鳥/g,"らいてう").replace(/(\p{sc=Han})[がゖけ](?=\p{sc=Han})/gu,"$1が").replace(/たて穴/g,"竪穴").replace(/(式|しき)(?=住居|倉庫|じゅうきょ|そうこ)/g,"");
+}
+/* 漢字とひらがなのまぜ書き（土ぐう など）で読みが合っているか（2026-12-18 木野さん） */
+function mixOK(ans,kana,nv){
+  const V=[...nv]; if(!V.some(c=>/\p{sc=Han}/u.test(c))||!V.some(c=>/[ぁ-ゖー]/.test(c))) return false;
+  const H=c=>/\p{sc=Han}/u.test(c);
+  return (ans||[]).some(a0=>(kana||[]).some(k0=>{
+    const A=[...norm(a0)], K=[...norm(k0)], memo=new Map();
+    const go=(i,j,p)=>{ const key=i+","+j+","+p; if(memo.has(key)) return memo.get(key); let r=false;
+      if(i===A.length) r=(j===V.length&&p===K.length);
+      else if(!H(A[i])) r=(V[j]===A[i]&&K[p]===A[i]&&go(i+1,j+1,p+1));
+      else{
+        if(V[j]===A[i]) for(let q=p+1;q<=K.length&&!r;q++) r=go(i+1,j+1,q);
+        for(let n=1;!r&&j+n<=V.length&&p+n<=K.length;n++){ if(H(V[j+n-1])||V[j+n-1]!==K[p+n-1]) break; r=go(i+1,j+n,p+n); }
+      }
+      memo.set(key,r); return r; };
+    return go(0,0,0);
+  }));
 }
 function submitInput(){
   if(state.answered) return;
@@ -202,18 +239,22 @@ function submitInput(){
   const v = el.value; const nv = norm(v);
   if(!nv){ document.getElementById("hint").innerHTML='<div class="hintbox">答えを入力してね</div>'; return; }
   const {s} = cur(); const step=state.step; const inp = stepInput(s, step);
-  HUB.log({sec:cur().c.no+" "+cur().c.title, q:SCQ(step), step:step===1?"判断":"理由", ans:v, ok:inp.ans.some(a=>norm(a)===nv), correct:inp.ans[0], kind:"記述", mode:state.review?"復習":"本番", note:[(!inp.ans.some(a=>norm(a)===nv)&&inp.kana.some(k=>norm(k)===nv))?"読みは合っている（漢字で書けず）":"", hintNote(step)].filter(Boolean).join("・")});
+  if(!inp.ans.concat(inp.kana).some(a=>norm(a)===nv)&&window.HUBNEAR&&HUBNEAR(inp.ans,nv,norm)){ document.getElementById("hint").innerHTML=`<div class="hintbox">${HUBNEARMSG}</div>`; return; }
+  HUB.log({sec:cur().c.no+" "+cur().c.title, q:SCQ(step), step:step===1?"判断":"理由", ans:v, ok:inp.ans.some(a=>norm(a)===nv), correct:inp.ans[0], kind:"記述", mode:state.review?"復習":"本番", note:[(!inp.ans.some(a=>norm(a)===nv)&&(inp.kana.some(k=>norm(k)===nv)||mixOK(inp.ans,inp.kana,nv)))?"読みは合っている（漢字で書けず）":"", hintNote(step)].filter(Boolean).join("・")});
+  document.getElementById("hint").innerHTML=""; document.getElementById("res").innerHTML="";
   if(inp.ans.some(a=>norm(a)===nv)){
     state.answered=true; el.disabled=true;
+    const again = state.tallied[step];
     tally(true, step, v);
-    if(step===1){
-      showRes(`<div class="result good"><div class="head">⭐ 正解！「${inp.ans[0]}」</div><div>…でも、まだ終わりじゃない。つぎの質問が来るぞ！</div></div>
+    const head = again ? `✅ こんどは正解！「${inp.ans[0]}」<span class='small'>（正答率に数えるのは1回目で当てたときだけ）</span>` : `⭐ 正解！「${inp.ans[0]}」`;
+    if(step===1 && s.why){
+      showRes(`<div class="result good"><div class="head">${head}</div><div>…でも、まだ終わりじゃない。つぎの質問が来るぞ！</div></div>
         <button class="btn main" onclick="toWhy()">つぎへ ▶</button>`);
-    } else finishScene(true, `⭐ 正解！「${inp.ans[0]}」`);
+    } else finishScene(!again, head);
     renderTop();
     return;
   }
-  if(inp.kana.some(k=>norm(k)===nv)){
+  if((inp.kana.some(k=>norm(k)===nv)||mixOK(inp.ans,inp.kana,nv))){
     document.getElementById("hint").innerHTML='<div class="hintbox">👀 読みはOK！こんどは<b>漢字</b>で書いてみよう</div>';
     return;
   }
@@ -221,15 +262,17 @@ function submitInput(){
 }
 function giveUp(){ if(state.answered) return; const {c,s}=cur(); HUB.log({sec:c.no+" "+c.title, q:SCQ(state.step), step:state.step===1?"判断":"理由", ans:"（わからない）", ok:false, correct:(stepInput(s,state.step)||{ans:[""]}).ans[0], kind:"記述", mode:state.review?"復習":"本番", note:hintNote(state.step)}); wrongInput(""); }
 function wrongInput(v){
-  state.answered=true;
   const {s}=cur(); const step=state.step;
   tally(false, step, v?v:"（わからない）", "");
   state.fb[step]=true;
   renderTop();
   if(!v){ state.answered=false; render(); return; }  /* わからない：すぐ選択肢を出す（2026-12-18 木野さん） */
-  showRes(`<div class="result bad"><div class="head">${v?`💦 「${v}」はちがうみたい…`:"🤔 だいじょうぶ、ここから思い出そう"}</div><div>選択肢から選んで、再チャレンジ！</div></div>
+  /* まちがえても、入力欄はそのまま使える（書き直して「こたえる」を押せば判定する。2026-12-20 Museの報告） */
+  const el=document.getElementById("ansIn"); if(el){ el.select(); }
+  showRes(`<div class="result bad"><div class="head">💦 「${esc(v)}」はちがうみたい…</div><div>上の欄に書き直してもう一度こたえるか、選択肢から選んで再チャレンジ！</div></div>
     <button class="btn main" onclick="rewind()">🔁 選択肢から再チャレンジ</button>`);
 }
+function esc(t){ return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
 /* 1段目：選ぶ */
 function pick(idx){
@@ -326,12 +369,27 @@ function pickWhy(idx){
       <button class="btn main" onclick="rewind()">⏪ こたえなおす</button>`);
   }
 }
+/* 正解のあと、ほかの答えをえらんでいたら出た説明をタップで見られる（2026-12-18 木野さん） */
+function peekOne(ch){
+  let h="";
+  if(ch.then){ const end=String(ch.end||"").split("｜"); h+=`<div>📜 採用されていたら… ${ch.then}</div><div style="margin-top:6px"><b>💥 失敗！${ch.end?"「"+end[0]+"」":""}</b> ${end[1]||""}</div>`; }
+  else if(ch.back) h+=`<div>🤔 ${ch.back}</div>`;
+  if(ch.later) h+=`<div class="later">📜 のちの話：${ch.later}</div>`;
+  if(ch.note) h+=`<div class="small" style="margin-top:6px">📝 ${ch.note}</div>`;
+  return h;
+}
+function peekHTML(){
+  const {s}=cur(); const parts=[[s.choices,s.q]]; if(s.why) parts.push([s.why.choices,s.why.q]);
+  const blocks=parts.map(([list,q])=>[list.filter(x=>!x.ok&&peekOne(x)),q]).filter(([l])=>l.length);
+  if(!blocks.length) return "";
+  return `<details class="peek"><summary>🔎 ほかの答えをえらんでいたら？（タップで説明）</summary>${blocks.map(([l,q])=>(blocks.length>1?`<div class="pkh">${plain(stripName(q||""))}</div>`:"")+l.map(x=>`<details class="pk"><summary>「${x.t}」</summary><div>${peekOne(x)}</div></details>`).join("")).join("")}</details>`;
+}
 function finishScene(first, head){
   const {c,s} = cur();
   const isLast = state.review ? ri===retryList.length-1 : state.si===c.scenes.length-1;
   const next = state.review ? (isLast?"retryEnd()":"ri++;scene()") : (isLast?"chapterEnd()":"nextScene()");
   const label = state.review ? (isLast?"復習の結果へ":"次へ ▶") : (isLast?"この章のまとめへ":"次の場面へ ▶");
-  showRes(`<div class="result good"><div class="head">${head}</div><div class="exp">${s.exp}</div><span class="key">🔑 ${s.key}</span></div>
+  showRes(`<div class="result good"><div class="head">${head}</div><div class="exp">${s.exp}</div><span class="key">🔑 ${s.key}</span></div>${peekHTML()}
     <button class="btn main" onclick="${next}">${label}</button>`);
 }
 
@@ -356,7 +414,7 @@ function chapterEnd(){
     <h3>🔑 この章のキーワード</h3>
     <div class="kw">${c.keywords.map(k=>`<span>${k}</span>`).join("")}</div>
     ${hasNext
-      ? `<button class="btn main" onclick="nextChapter()">次の時代へ ▶</button><button class="btn sub" onclick="finalScreen()">ここまでの結果を見る</button>`
+      ? `<button class="btn main" onclick="nextChapter()">次の章へ ▶</button><button class="btn sub" onclick="finalScreen()">ここまでの結果を見る</button>`
       : `<button class="btn main" onclick="finalScreen()">結果を見る 🏆</button>
          ${state.plan.length===1 && nextIdx<CHAPTERS.length ? `<button class="btn sub" onclick="startGame([${nextIdx}])">続けて${CHAPTERS[nextIdx].no}「${CHAPTERS[nextIdx].title}」へ ▶</button>`:""}`}
   </div>`;
@@ -387,8 +445,8 @@ function finalScreen(){
   ${state.missed.length?`
   <div class="card" style="margin-top:18px">
     <h2>🔁 復習リスト（${state.missed.length}問）</h2>
-    ${state.missed.map(m=>{const c=CHAPTERS[m.ci], s=c.scenes[m.si]; const list = m.step===1?s.choices:s.why.choices; const ok=list.find(x=>x.ok); const q = m.step===1 ? s.text.replace(/<br>/g," ")+"<br>→ "+s.q : s.why.q;
-      return `<div class="miss"><div class="t">${c.no} ${c.title}・${s.year}・${m.step===1?"助言":"なぜ？"}</div><div style="font-weight:700">${q}</div><div class="small">あなたの答え：${m.wrong}</div><div class="ans">正解：${ok.t}</div>${m.note?`<div class="small" style="color:#5a3a33">${m.note}</div>`:""}</div>`}).join("")}
+    ${state.missed.map(m=>{const c=CHAPTERS[m.ci], s=c.scenes[m.si]; const list = m.step===1?s.choices:s.why.choices; const ok=list.filter(x=>x.ok).map(x=>x.t).join("・"); const q = m.step===1 ? s.text.replace(/<br>/g," ")+"<br>→ "+s.q : s.why.q;
+      return `<div class="miss"><div class="t">${c.no} ${c.title}・${s.year}・${m.step===1?"助言":"なぜ？"}</div><div style="font-weight:700">${q}</div><div class="small">あなたの答え：${m.wrong}</div><div class="ans">正解：${ok}</div>${m.note?`<div class="small" style="color:#5a3a33">${m.note}</div>`:""}</div>`}).join("")}
   </div>`:`<div class="card center" style="margin-top:18px"><h2>🎉 パーフェクト！</h2><p>選択肢の順番は毎回変わるので、もう一度やっても力だめしになるよ。</p></div>`}
   ${summaryTable()}
   ${state.missed.length?`<button class="btn main" onclick="retryMissed()">まちがえた場面だけ挑戦する</button>`:""}
@@ -415,4 +473,22 @@ function retryEnd(){
 }
 
 titleScreen();
-if(window.CATS) CATS.auto(CHAPTERS.map(c=>c.title), startGame);
+/* 再読み込みしても、とちゅうの場面からつづける（2026-12-20 Museの報告）。場面を出すたびにこのタブの sessionStorage へ。タイトル・章のまとめで消す */
+const SNAPK="hub-snap:"+(location.pathname.split("/").pop()||"")+location.search.replace(/[?&]v=[^&]*/,"");
+function snapClear(){ try{ sessionStorage.removeItem(SNAPK); }catch(e){} }
+/* 場面の中身が変わったあとに古い続きは開かない（番号がずれて進めなくなるため。2026-12-21） */
+function snapSig(ci){ const t=JSON.stringify(CHAPTERS[ci]||null); let h=0; for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))|0; return h+":"+t.length; }
+(function(){
+  const f0=scene; scene=function(){ const r=f0.apply(this,arguments); try{ sessionStorage.setItem(SNAPK, JSON.stringify({t:Date.now(),state,rl:retryList,ri,rs:rScore,sig:snapSig(state.ci)})); }catch(e){} return r; };
+  ["titleScreen","chapterEnd","retryEnd"].forEach(n=>{ const f=window[n]; window[n]=function(){ snapClear(); return f.apply(this,arguments); }; });
+})();
+(function(){
+  let d=null; try{ d=JSON.parse(sessionStorage.getItem(SNAPK)||"null"); }catch(e){}
+  if(d&&d.state&&Date.now()-d.t<6*3600e3&&CHAPTERS[d.state.ci]&&d.sig===snapSig(d.state.ci)){
+    state=d.state; retryList=d.rl||[]; ri=d.ri||0; rScore=d.rs||0;
+    try{ scene(); const top=app.querySelector(".card"); if(top){ const n=document.createElement("div"); n.className="small"; n.style.cssText="margin:0 0 8px;padding:6px 10px;border-radius:10px;background:#fff3d6;font-weight:700";
+      n.innerHTML='⏯ 前のつづきから再開したよ <button class="btn sub" style="display:inline-block;width:auto;margin:0 0 0 6px;padding:4px 10px;font-size:13px" onclick="titleScreen()">タイトルにもどる</button>'; top.insertBefore(n,top.firstChild); } return; }
+    catch(e){ snapClear(); titleScreen(); }
+  }
+  if(window.CATS) CATS.auto(CHAPTERS.map(c=>c.title), startGame);
+})();

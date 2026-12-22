@@ -1,6 +1,6 @@
 /* tools/build_app.py が作る（もとはゲーム館の kurofune.html）。直接直さない。問題（APP）は sim-loader.js が先に読みこむ */
 const ICON={sort:"🗂",match:"🔗",order:"⏳",pick:"🔍",type:"✍️",flow:"➡️"};
-const KIND={sort:"仕分け",match:"ペア合わせ",order:"ならべかえ",pick:"さがせ！",type:"書いてこたえる",flow:"流れをつなげ"};
+const KIND={sort:"仕分け",match:"組み合わせ（ペア）",order:"ならべかえ",pick:"選択肢でこたえる",type:"記述（書いてこたえる）",flow:"流れをつなげ（ならべかえ）"};
 const MK=["ア","イ","ウ","エ","オ"];
 const app=document.getElementById("app"), topEl=document.getElementById("top"), pbar=document.getElementById("pbar"), pfill=document.getElementById("pfill");
 let G={best:{}}, S=null;
@@ -8,10 +8,44 @@ try{const b=JSON.parse(localStorage.getItem("best_"+APP.id)||"{}");G.best=b;}cat
 function saveBest(){try{localStorage.setItem("best_"+APP.id,JSON.stringify(G.best));}catch(e){}}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function toTop(){window.scrollTo({top:0,behavior:"smooth"});}
-function norm(t){return (t||"").normalize("NFKC").replace(/([一二三四五六七八九十])[箇個ヵヶケかカ]条/g,"$1か条").replace(/大坂/g,"大阪").replace(/羽柴秀吉/g,"豊臣秀吉").replace(/厩戸(王|皇子)/g,"聖徳太子").replace(/[\s　「」『』()（）・、。,.!！?？]/g,"").replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/[龍澤邊邉齋鷗濱廣澁德髙﨑廐廏]/g,c=>"竜沢辺辺斎鴎浜広渋徳高崎厩厩"["龍澤邊邉齋鷗濱廣澁德髙﨑廐廏".indexOf(c)]).replace(/尊皇/g,"尊王").replace(/らいちょう/g,"らいてう").replace(/雷鳥/g,"らいてう").replace(/(\p{sc=Han})[がゖけ](?=\p{sc=Han})/gu,"$1が").replace(/焼き?[討打]ち/g,"焼打ち").replace(/はしばひでよし/g,"とよとみひでよし").replace(/うまやど(おう|のおうじ|のみこ)/g,"しょうとくたいし");}
+/* 表記ゆれをそろえる（別の漢字・旧字・送りがな・「式」「の」・数字。2026-12-18 木野さん） */
+function yure(s){
+  const M="庖壕臺嶋嶌國學會檜鐵條寶經禮藏傳實稻號靑圓舊黨來對戰爭區縣廢鹽聯舘埜冨晝豐惠榮參將莊壽齊斉繩峯樓櫻澤濱毀廬廻撰嶽崋嚴耀洲", T="包濠台島島国学会桧鉄条宝経礼蔵伝実稲号青円旧党来対戦争区県廃塩連館野富昼豊恵栄参将荘寿斎斎縄峰楼桜沢浜壊盧回選岳華厳曜州";
+  s=s.replace(/[庖壕臺嶋嶌國學會檜鐵條寶經禮藏傳實稻號靑圓舊黨來對戰爭區縣廢鹽聯舘埜冨晝豐惠榮參將莊壽齊斉繩峯樓櫻澤濱毀廬廻撰嶽崋嚴耀洲]/g,c=>T[M.indexOf(c)]);
+  s=s.replace(/\d+/g,n=>{const D="〇一二三四五六七八九";n=+n;if(n>=10000)return String(n);let r="",u=[[1000,"千"],[100,"百"],[10,"十"]];for(const [v,k] of u){const q=Math.floor(n/v);if(q){r+=(q>1?D[q]:"")+k;n%=v;}}return r+(n?D[n]:"");});
+  s=s.replace(/大坂/g,"大阪").replace(/羽柴秀吉/g,"豊臣秀吉").replace(/厩戸(王|皇子)/g,"聖徳太子").replace(/焼き?[討打]ち/g,"焼打");
+  s=s.replace(/ご誓文/g,"御誓文").replace(/お伽草子/g,"御伽草子").replace(/十七条の?憲法/g,"憲法十七条").replace(/じゅう(しち|なな)じょうの?けんぽう/g,"けんぽうじゅうしちじょう").replace(/けんぽうじゅうななじょう/g,"けんぽうじゅうしちじょう").replace(/禁中並びに/g,"禁中並").replace(/日米安保条約/g,"日米安全保障条約").replace(/冷戦/g,"冷たい戦争").replace(/れいせん/g,"つめたいせんそう").replace(/薩長連合/g,"薩長同盟").replace(/[=゠]/g,"").toLowerCase();
+  s=s.replace(/([一二三四五六七八九十百])[箇個かヵケヶけがゖ](?=条)/g,"$1が");
+  s=s.replace(/(穴|床|あな|ゆか)(式|しき)/g,"$1");
+  s=s.replace(/(\p{sc=Han})[のりちきしえげみれいつぎびめ]{1,3}(?=\p{sc=Han})/gu,"$1");
+  s=s.replace(/(\p{sc=Han})[りしきちえげ]$/u,"$1");
+  s=s.replace(/(.)ゝ/g,"$1$1");
+  [[/大山古墳|仁徳天皇陵|仁徳陵古墳|仁徳陵/g,"大仙古墳"],[/蒙古襲来/g,"元寇"],[/下克上/g,"下剋上"],[/上地令/g,"上知令"],[/太安麻呂/g,"太安万侶"],[/太宰府/g,"大宰府"],[/千歯扱/g,"千歯こき"],[/備中(鍬|くわ)/g,"備中ぐわ"],[/唐箕/g,"唐み"],[/仮名|がな/g,"かな"],[/島原天草乱|島原乱/g,"島原天草一揆"],[/打ちこわし|打こわし/g,"打壊"],[/広開土王碑/g,"好太王碑"],[/応仁文明乱/g,"応仁乱"],[/国姓爺/g,"国性爺"]].forEach(([r,v])=>{s=s.replace(r,v);});
+  s=s.replace(/ぢ/g,"じ").replace(/づ/g,"ず");
+  return s;
+}
+function norm(t){return yure(norm0(t));}
+function norm0(t){return (t||"").normalize("NFKC").replace(/([一二三四五六七八九十])[箇個ヵヶケかカ]条/g,"$1か条").replace(/大坂/g,"大阪").replace(/羽柴秀吉/g,"豊臣秀吉").replace(/厩戸(王|皇子)/g,"聖徳太子").replace(/[\s　「」『』()（）・、。,.!！?？]/g,"").replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/[龍澤邊邉齋鷗濱廣澁德髙﨑廐廏]/g,c=>"竜沢辺辺斎鴎浜広渋徳高崎厩厩"["龍澤邊邉齋鷗濱廣澁德髙﨑廐廏".indexOf(c)]).replace(/尊皇/g,"尊王").replace(/らいちょう/g,"らいてう").replace(/雷鳥/g,"らいてう").replace(/(\p{sc=Han})[がゖけ](?=\p{sc=Han})/gu,"$1が").replace(/焼き?[討打]ち/g,"焼打ち").replace(/はしばひでよし/g,"とよとみひでよし").replace(/うまやど(おう|のおうじ|のみこ)/g,"しょうとくたいし").replace(/たて穴/g,"竪穴").replace(/(式|しき)(?=住居|倉庫|じゅうきょ|そうこ)/g,"");}
 function esc(t){return t;}
 function isSub(a,b){let i=0;for(const ch of b){if(ch===[...a][i])i++;}return i===[...a].length;}
-function hit(list,nv){return (list||[]).some(a=>{const na=norm(a);const L=[...na].length,M=[...nv].length;return na===nv||(L>=3&&isSub(na,nv)&&M<=L+4)||(L===2&&nv.startsWith(na)&&M<=L+3);});}
+/* 漢字とひらがなのまぜ書き（土ぐう など）で読みが合っているか（2026-12-18 木野さん） */
+function mixOK(ans,kana,nv){
+  const V=[...nv]; if(!V.some(c=>/\p{sc=Han}/u.test(c))||!V.some(c=>/[ぁ-ゖー]/.test(c))) return false;
+  const H=c=>/\p{sc=Han}/u.test(c);
+  return (ans||[]).some(a0=>(kana||[]).some(k0=>{
+    const A=[...norm(a0)], K=[...norm(k0)], memo=new Map();
+    const go=(i,j,p)=>{ const key=i+","+j+","+p; if(memo.has(key)) return memo.get(key); let r=false;
+      if(i===A.length) r=(j===V.length&&p===K.length);
+      else if(!H(A[i])) r=(V[j]===A[i]&&K[p]===A[i]&&go(i+1,j+1,p+1));
+      else{
+        if(V[j]===A[i]) for(let q=p+1;q<=K.length&&!r;q++) r=go(i+1,j+1,q);
+        for(let n=1;!r&&j+n<=V.length&&p+n<=K.length;n++){ if(H(V[j+n-1])||V[j+n-1]!==K[p+n-1]) break; r=go(i+1,j+n,p+n); }
+      }
+      memo.set(key,r); return r; };
+    return go(0,0,0);
+  }));
+}
+function hit(list,nv){return (list||[]).some(a=>{const na=norm(a);if(na!==nv&&window.NOHIT&&NOHIT(na,nv))return false;const L=[...na].length,M=[...nv].length;return na===nv||(L>=3&&isSub(na,nv)&&M<=L+4)||(L===2&&nv.startsWith(na)&&M<=L+3);});}
 
 /* 一度でもまちがえた問題に、その問題の正答率を出す（hubkit.js）。HUB.log と同じ sec・q・step をわたす */
 function QR(st,q,step,mini){ try{ return window.HUBKIT&&HUBKIT.qrate?HUBKIT.qrate({game:st._game,sec:st._sec||st.name,q:q,step:step,mini:mini}):""; }catch(e){ return ""; } }
@@ -32,7 +66,7 @@ function goTitle(){
     <div class="host" style="text-align:left"><div class="f">${APP.host.face}</div><div class="b"><b>${APP.host.name}</b><br>${APP.host.say}</div></div>
     <button class="btn main" onclick="startRun(APP.stages.map((s,i)=>i))">全ステージに挑戦（${APP.stages.length}ステージ）</button>
     <div style="text-align:left;margin-top:16px;font-weight:800">📚 ステージをえらぶ</div>
-    ${APP.stages.map((s,i)=>`<button class="stagebtn" onclick="startRun([${i}])"><span class="ic">${ICON[s.type]}</span><span><span class="small">${KIND[s.type]}</span><br>${s.name}</span><span class="st">${G.best[i]!=null?"ベスト "+G.best[i]+"%":""}</span></button>`).join("")}
+    ${APP.stages.map((s,i)=>`<button class="stagebtn" onclick="startRun([${i}])"><span class="ic">${ICON[s.type]}</span><span><span class="small">${KIND[s.type]}</span><br>${PICMAIN(s)?"🖼 ":""}${s.name}</span><span class="st">${G.best[i]!=null?"ベスト "+G.best[i]+"%":""}</span></button>`).join("")}
     <p class="small" style="margin-top:14px">1回目で正解した問題の割合が「正答率」だよ。まちがえたところは最後にまとめて復習できるよ。</p>
     ${APP.credits?`<details class="credits"><summary>🖼 画像の出典</summary><ul>${APP.credits.map(c=>`<li>${c}</li>`).join("")}</ul></details>`:""}
   </div>`;
@@ -42,7 +76,7 @@ function goTitle(){
 function countOf(st){
   if(st.type==="sort") return st.items.length;
   if(st.type==="match") return st.pairs.length;
-  if(st.type==="order") return st.items.length;
+  if(st.type==="order") return st.qs?st.qs.reduce((a,q)=>a+q.items.length,0):st.items.length;
   return st.qs.length;
 }
 function startRun(plan){
@@ -54,13 +88,26 @@ function stageIntro(){
   S.count=countOf(st); S.done=0; S.stStart=S.score; S.stTotal=S.total;
   header();
   app.innerHTML=`<div class="card">
-    <div class="band"><div class="k">ステージ ${S.pi+1} / ${S.plan.length}　${ICON[st.type]} ${KIND[st.type]}</div><div class="t">${st.name}</div></div>
+    <div class="band"><div class="k">ステージ ${S.pi+1} / ${S.plan.length}　${ICON[st.type]} ${KIND[st.type]}</div><div class="t">${PICMAIN(st)?"🖼 ":""}${st.name}</div></div>
     <div class="host"><div class="f">${APP.host.face}</div><div class="b">${st.intro}</div></div>
     <p class="small">${HOW[st.type]||""}</p>
     <p class="small">🎯 ${STARRULE[st.type]||STARRULE._}</p>
     <button class="btn main" onclick="play()">スタート！</button>
   </div>`;
   toTop();
+  skipIntro();
+}
+/* ステージの説明画面は出さずにすぐ始める（木野さん：ホームのカードでこたえ方がわかるので1工程へらす）。
+   説明は最初の問題の上に、相棒のひとことと「あそびかた・正解の数え方」（タップで開く）として出す */
+function skipIntro(){
+  if(!window.ENGINE_OK){ document.addEventListener("engine-ready",skipIntro,{once:true}); return; } /* tf.js などあとで読むスクリプトを待つ */
+  const c=app.querySelector(".card"); if(!c||c.querySelector(".stnote")) return;
+  const h=c.querySelector(".host"), sm=[...c.querySelectorAll("p.small")].map(p=>p.innerHTML).filter(x=>x.trim());
+  play();
+  const top=app.querySelector(".card"); if(!top) return;
+  const d=document.createElement("div"); d.className="stnote";
+  d.innerHTML=(h?`<div class="host">${h.innerHTML}</div>`:"")+(sm.length?`<details class="small" style="margin:0 0 8px"><summary style="cursor:pointer">あそびかた・正解の数え方</summary>${sm.map(x=>`<p class="small">${x}</p>`).join("")}</details>`:"");
+  top.insertBefore(d,top.firstChild);
 }
 const STARRULE={map:"ヒントを見ても、1回目で当てれば正解に数えるよ。最後のヒント（答えの名前）を見たときは数えないよ。",type:"1回目に漢字で書けたら正解に数えるよ。ひらがなだけ・ヒント追加・4択で当てたときは数えないよ。",_:"1回目で正解した問題の割合が正答率になるよ。まちがえても、えらび直してたしかめよう。"};
 const HOW={
@@ -85,7 +132,7 @@ function stageEnd(){
   if(G.best[S.si]==null||pct>G.best[S.si]){G.best[S.si]=pct;saveBest();}
   const last=S.pi===S.plan.length-1;
   app.innerHTML=`<div class="card center">
-    <div class="band" style="text-align:left"><div class="k">ステージクリア！</div><div class="t">${st.name}</div></div>
+    <div class="band" style="text-align:left"><div class="k">ステージクリア！</div><div class="t">${PICMAIN(st)?"🖼 ":""}${st.name}</div></div>
     <div class="small" style="font-weight:800">正答率</div><div class="score">${pct}<span style="font-size:22px">%</span></div><div class="small">1回目で正解 ${got} / ${tot}問</div>
     <div style="font-weight:800">${pct>=90?"🎉 かんぺき！":pct>=70?"👍 いい調子！":"💪 もう一回やると、もっとのびる！"}</div>
     ${st.summary?`<div class="exp" style="text-align:left">${st.summary}</div>`:""}
@@ -119,7 +166,8 @@ function finalScreen(){
 function play(){ const st=APP.stages[S.si]; ({sort:playSort,match:playMatch,order:playOrder,pick:playPick,type:playType,flow:playFlow})[st.type](st); toTop(); }
 
 /* ---------- 画像 ---------- */
-function pic(src,cap){ return src?`<div class="pic"><img src="${IMG(src)}" alt="" onclick="zoom(this.src)"><div class="zm">${cap?cap+"　":""}🔍タップで拡大</div></div>`:""; }
+function PICMAIN(s){ const a=s.type==="sort"?s.items.map(x=>x[4]):s.type==="match"?s.pairs.map(p=>p[3]):(s.qs||[]).map(q=>q.img); return a.length>0&&a.filter(x=>x&&(!window.IMGSRC||IMGSRC[x])).length*2>=a.length; }
+function pic(src,cap){ return src?`<div class="pic">${window.PW?PW(src,`<img src="${IMG(src)}" alt="" onclick="zoom(this.src)">`):`<img src="${IMG(src)}" alt="" onclick="zoom(this.src)">`}<div class="zm">${cap?cap+"　":""}🔍タップで拡大</div></div>`:""; }
 function zoom(src){ let lb=document.getElementById("lb"); if(!lb){lb=document.createElement("div");lb.id="lb";lb.onclick=()=>lb.style.display="none";document.body.appendChild(lb);} lb.innerHTML=`<img src="${src}">`; lb.style.display="flex"; }
 
 /* ---------- 仕分け ---------- */
@@ -130,12 +178,12 @@ function playSort(st){
 function drawSort(st,fb){
   const it=st.items[S.sq[S.sk]];
   if(S.sqrK!==S.sk){ S.sqrK=S.sk; S.sqr=QR(st,(st.ask||"どのグループ？")+"："+(it[0]||it[4])); }
-  app.innerHTML=`<div class="card">
+  app.innerHTML=`${fb?`<div class="card prevfb"><div class="pl">▲ 前の問題の答え</div>${fb}</div>`:""}<div class="card">
     <div class="small">${S.sk+1} / ${st.items.length}　${st.ask||"どのグループ？"}</div>${S.sqr}
-    ${it[4]?`<div class="itemcard withpic" id="ic"><img src="${IMG(it[4])}" alt="" onclick="zoom(this.src)"><span class="small">🔍タップで拡大</span></div>`:`<div class="itemcard" id="ic">${it[0]}</div>`}
+    ${it[4]?`<div class="itemcard withpic" id="ic">${window.PW?PW(it[4],`<img src="${IMG(it[4])}" alt="" onclick="zoom(this.src)">`):`<img src="${IMG(it[4])}" alt="" onclick="zoom(this.src)">`}<span class="small">🔍タップで拡大</span></div>`:`<div class="itemcard" id="ic">${it[0]}</div>`}
     ${it[3]&&it[3].length?`<div class="shint" id="sh">${sHintHTML(it)}</div>`:""}
     <div class="bins ${st.bins.length===3?"n3":""}">${(!st.shuffleBins?st.bins.map((b,i)=>i):(S.boK===S.sk&&S.bo?S.bo:(S.boK=S.sk,S.bo=shuffle(st.bins.map((b,i)=>i))))).map(i=>`<button class="bin" id="bin${i}" onclick="sortPick(${i})">${st.bins[i]}</button>`).join("")}</div>
-    <div id="fb">${fb||""}</div>
+    <div id="fb"></div>
     <div class="binlist">${st.bins.map((b,i)=>`<div><b>${b}</b>${S.placed[i].join("・")||"<span class='small'>（まだなし）</span>"}</div>`).join("")}</div>
   </div>`;
 }
@@ -171,12 +219,13 @@ function playMatch(st){
   S.L=shuffle(st.pairs.map((p,i)=>i)); S.R=shuffle(st.pairs.map((p,i)=>i)); S.sel=null; S.mdone=[]; S.mmiss={}; S.mqrs=st.pairs.map(p=>QR(st,p[0],"",1));
   drawMatch(st);
 }
+function MIMG(p,h){ if(!(p&&p[3])) return ""; const t=`<img src="${IMG(p[3])}" alt="" style="display:block;max-width:100%;max-height:${h||96}px;margin:0 auto 4px;border-radius:6px">`; return window.PW?PW(p[3],t,1):t; }
 function drawMatch(st,fb){
   app.innerHTML=`<div class="card">
     <div class="small">${st.ask||"ペアになるものをつなごう"}（${S.mdone.length} / ${st.pairs.length}）</div>
     <div class="mcols" style="margin-top:8px">
-      <div>${S.L.map(i=>`<button class="mc ${S.mdone.includes(i)?"done":""} ${S.sel===i?"sel":""}" style="${S.mdone.includes(i)?`background:${PC[S.mdone.indexOf(i)%PC.length]}`:""}" ${S.mdone.includes(i)?"disabled":""} onclick="mL(${i})">${st.pairs[i][0]}${S.mdone.includes(i)?"":S.mqrs[i]}</button>`).join("")}</div>
-      <div>${S.R.map(i=>`<button class="mc ${S.mdone.includes(i)?"done":""}" id="mr${i}" style="${S.mdone.includes(i)?`background:${PC[S.mdone.indexOf(i)%PC.length]}`:""}" ${S.mdone.includes(i)?"disabled":""} onclick="mR(${i})">${st.pairs[i][1]}</button>`).join("")}</div>
+      <div>${S.L.map(i=>`<button class="mc ${S.mdone.includes(i)?"done":""} ${S.sel===i?"sel":""}" style="${S.mdone.includes(i)?`background:${PC[S.mdone.indexOf(i)%PC.length]}`:""}" ${S.mdone.includes(i)?"disabled":""} onclick="mL(${i})">${st.pairs[i][4]==="L"?MIMG(st.pairs[i]):""}${st.pairs[i][0]}${S.mdone.includes(i)?"":S.mqrs[i]}</button>`).join("")}</div>
+      <div>${S.R.map(i=>`<button class="mc ${S.mdone.includes(i)?"done":""}" id="mr${i}" style="${S.mdone.includes(i)?`background:${PC[S.mdone.indexOf(i)%PC.length]}`:""}" ${S.mdone.includes(i)?"disabled":""} onclick="mR(${i})">${st.pairs[i][4]==="L"?"":MIMG(st.pairs[i])}${st.pairs[i][1]}</button>`).join("")}</div>
     </div>
     <div id="fb">${fb||""}</div>
   </div>`;
@@ -191,8 +240,8 @@ function mR(j){
   if(i===j){
     if(!S.mmiss[i]) mark(true);
     S.mdone.push(i); S.sel=null; stepDone();
-    const fb=`<div class="fb good">⭕ ${st.pairs[i][0]} ＝ ${st.pairs[i][1]}${st.pairs[i][2]?`<div class="n">${st.pairs[i][2]}</div>`:""}</div>`;
-    if(S.mdone.length===st.pairs.length){ try{ if(window.BUDDY&&BUDDY.pairDone) BUDDY.pairDone(st.pairs.map(p=>p[0]),!Object.keys(S.mmiss).length); }catch(e){} app.innerHTML=`<div class="card">${fb}<div class="exp">${st.pairs.map(p=>`・${p[0]} ＝ ${p[1]}`).join("<br>")}</div><button class="btn main" onclick="stageEnd()">ステージ結果へ ▶</button></div>`; return; }
+    const fb=`<div class="fb good">${MIMG(st.pairs[i],140)}⭕ ${st.pairs[i][0]} ＝ ${st.pairs[i][1]}${st.pairs[i][2]?`<div class="n">${st.pairs[i][2]}</div>`:""}</div>`;
+    if(S.mdone.length===st.pairs.length){ try{ if(window.BUDDY&&BUDDY.pairDone) BUDDY.pairDone(st.pairs.map(p=>p[0]),!Object.keys(S.mmiss).length); }catch(e){} app.innerHTML=`<div class="card"><div class="fb good">⭕ ぜんぶつなげた！ 答え合わせ</div><div class="exp">${st.pairs.map(p=>`<div style="margin-bottom:8px;overflow:hidden">${p[3]?`<img src="${IMG(p[3])}" alt="" style="height:56px;float:right;margin:0 0 4px 8px;border-radius:4px">`:""}・<b>${p[0]} ＝ ${p[1]}</b>${p[2]?`<details style="margin:2px 0 0 1em"><summary style="cursor:pointer;color:#1d6fa5;font-size:14px;font-weight:700">詳しく</summary><div style="font-size:14px;margin-top:2px">${p[2]}</div></details>`:""}</div>`).join("")}</div><button class="btn main" onclick="stageEnd()">ステージ結果へ ▶</button></div>`; return; }
     drawMatch(st,fb);
   }else{
     if(!S.mmiss[i]){ S.mmiss[i]=1; mark(false,{si:S.si,q:st.pairs[i][0],a:st.pairs[i][1]}); }
@@ -203,28 +252,36 @@ function mR(j){
 }
 
 /* ---------- ならべかえ ---------- */
-function playOrder(st){ S.os=shuffle(st.items.map((x,i)=>i)); S.on=0; S.omiss={}; S.oqr=st.items.map((x,i)=>QR(st,(st.ask||"古い順")+"："+(i+1)+"番目")); drawOrder(st); }
+/* ならべかえ：st.items（1組）か st.qs（3つずつの組をいくつか。2026-12-20 木野さん「3つ並べ替えるくらいでいい」） */
+function OI(st){ return st.qs ? st.qs[S.ok].items : st.items; }
+function OQ(st,i){ const it=OI(st); return (st.ask||"古い順")+(st.qs?"「"+it.map(x=>x[0]).join("／")+"」":"")+"："+(i+1)+"番目"; }
+function playOrder(st){ S.ok=0; oSet(st); }
+function oSet(st){ const it=OI(st); S.os=shuffle(it.map((x,i)=>i)); S.on=0; S.omiss={}; S.oqr=it.map((x,i)=>QR(st,OQ(st,i))); drawOrder(st); }
 function drawOrder(st,fb){
+  const it=OI(st);
   app.innerHTML=`<div class="card">
-    <div class="small">${st.ask||"古い順にタップしよう"}</div>
-    <ol class="ordlist">${st.items.map((it,i)=>i<S.on?`<li><span class="y">${it[1]}</span>${it[0]}</li>`:(i===S.on?`<li class="empty">${i+1}番目は…？ ${S.oqr[i]}</li>`:"")).join("")}</ol>
-    ${S.os.filter(i=>i>=S.on).map(i=>`<button class="opt" id="o${i}" onclick="oPick(${i})"><span>${st.items[i][0]}</span></button>`).join("")}
+    <div class="small">${st.qs?`${S.ok+1} / ${st.qs.length}　`:""}${st.ask||"古い順にタップしよう"}</div>
+    <ol class="ordlist">${it.map((x,i)=>i<S.on?`<li><span class="y">${x[1]}</span>${x[0]}</li>`:(i===S.on?`<li class="empty">${i+1}番目は…？ ${S.oqr[i]}</li>`:"")).join("")}</ol>
+    ${S.os.filter(i=>i>=S.on).map(i=>`<button class="opt" id="o${i}" onclick="oPick(${i})"><span>${it[i][0]}</span></button>`).join("")}
     <div id="fb">${fb||""}</div>
   </div>`;
 }
 function oPick(i){
-  const st=APP.stages[S.si];
-  HUB.log({sec:st.name, q:(st.ask||"古い順")+"："+(S.on+1)+"番目", ans:st.items[i][0], ok:i===S.on, correct:st.items[S.on][0], kind:"ならべかえ"});
+  const st=APP.stages[S.si], it=OI(st);
+  HUB.log({sec:st.name, q:OQ(st,S.on), ans:it[i][0], ok:i===S.on, correct:it[S.on][0], kind:"ならべかえ"});
   if(i===S.on){
     if(!S.omiss[i]) mark(true);
     S.on++; stepDone();
-    if(S.on>=st.items.length){ app.innerHTML=`<div class="card"><div class="fb good">⭕ ならべかえ完成！</div><ol class="ordlist">${st.items.map(it=>`<li><span class="y">${it[1]}</span>${it[0]}</li>`).join("")}</ol><button class="btn main" onclick="stageEnd()">ステージ結果へ ▶</button></div>`; return; }
-    drawOrder(st,`<div class="fb good">⭕ ${st.items[i][1]}：${st.items[i][0]}</div>`);
+    if(S.on>=it.length){
+      try{ if(window.BUDDY&&BUDDY.pairDone) BUDDY.pairDone(it.map((x,i)=>OQ(st,i)),!Object.keys(S.omiss).length,"ならべかえ"); }catch(e){}
+      const last=!st.qs||S.ok>=st.qs.length-1, ex=st.qs&&st.qs[S.ok].exp;
+      app.innerHTML=`<div class="card">${st.qs?`<div class="small">${S.ok+1} / ${st.qs.length}</div>`:""}<div class="fb good">⭕ ならべかえ完成！${ex?`<div class="n">${ex}</div>`:""}</div><ol class="ordlist">${it.map(x=>`<li><span class="y">${x[1]}</span>${x[0]}</li>`).join("")}</ol>${last?`<button class="btn main" onclick="stageEnd()">ステージ結果へ ▶</button>`:`<button class="btn main" onclick="S.ok++;oSet(APP.stages[S.si])">次へ ▶</button>`}</div>`; return; }
+    drawOrder(st,"");
   }else{
     const want=S.on;
-    if(!S.omiss[want]){ S.omiss[want]=1; mark(false,{si:S.si,q:`${want+1}番目`,a:`${st.items[want][1]} ${st.items[want][0]}`}); }
+    if(!S.omiss[want]){ S.omiss[want]=1; mark(false,{si:S.si,q:`${st.qs?"「"+it.map(x=>x[0]).join("／")+"」の":""}${want+1}番目`,a:`${it[want][1]} ${it[want][0]}`}); }
     const el=document.getElementById("o"+i); el.classList.add("ng","shake");
-    document.getElementById("fb").innerHTML=`<div class="fb bad">❌ 「${st.items[i][0]}」はもっとあと！</div>`;
+    document.getElementById("fb").innerHTML=`<div class="fb bad">❌ 「${it[i][0]}」はもっとあと！</div>`;
   }
 }
 
@@ -249,6 +306,7 @@ function fPick(i){
   if(i===S.fn){
     S.fn++;
     if(S.fn>=q.items.length){
+      try{ if(window.BUDDY&&BUDDY.pairDone) BUDDY.pairDone(q.items.map((x,i)=>"流れ「"+q.items.join("→")+"」の"+(i+1)+"番目"),!S.fmiss,"流れ"); }catch(e){}
       mark(!S.fmiss, S.fmiss?null:undefined); stepDone();
       const last=S.qk===st.qs.length-1;
       app.innerHTML=`<div class="card">
@@ -258,7 +316,7 @@ function fPick(i){
         <button class="btn main" onclick="${last?"stageEnd()":"S.qk++;drawFlow(APP.stages[S.si])"}">${last?"ステージ結果へ ▶":"次へ ▶"}</button></div>`;
       return;
     }
-    drawFlow(st,`<div class="fb good">⭕ つながった！</div>`);
+    drawFlow(st,"");
   }else{
     if(!S.fmiss){ S.fmiss=true; S.miss.push({si:S.si,q:"流れ："+q.items.join(" → "),a:q.items.join(" → ")}); }
     const el=document.getElementById("f"+i); el.classList.add("ng","shake");
@@ -334,16 +392,19 @@ function renderType(st,q,msg){
     <div id="fb">${msg||""}</div>
   </div>`;
 }
+/* 入力した文字をそのまま画面に出すとき用（esc() は何もしないので別に作った） */
+function escV(t){return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 function tSubmit(){
   const st=APP.stages[S.si]; const q=st.qs[S.qs[S.qk]];
   const v=document.getElementById("ansIn").value, nv=norm(v);
   if(!nv){ document.getElementById("fb").innerHTML=`<div class="fb bad">答えを入力してね</div>`; return; }
-  HUB.log({sec:st.name, q:TQ(st,q), step:"記述", ans:v, ok:hit(q.ans,nv), correct:q.ans[0], kind:"記述", note:((!hit(q.ans,nv)&&hit(q.kana,nv))?"読みは合っている（漢字で書けず）　":"")+(q.hints?"ヒント"+S.hn+"個目まで見た":"")});
+  if(!hit(q.ans,nv)&&!hit(q.kana,nv)&&window.HUBNEAR&&HUBNEAR(q.ans,nv,norm)){ document.getElementById("fb").innerHTML=`<div class="fb" style="background:#fff6dc;border:2px solid var(--gold)">${HUBNEARMSG}</div>`; return; }
+  HUB.log({sec:st.name, q:TQ(st,q), step:"記述", ans:v, ok:hit(q.ans,nv), correct:q.ans[0], kind:"記述", note:((!hit(q.ans,nv)&&(hit(q.kana,nv)||mixOK(q.ans,q.kana,nv)))?"読みは合っている（漢字で書けず）　":"")+(q.hints?"ヒント"+S.hn+"個目まで見た":"")});
   if(hit(q.ans,nv)){ if(!S.tpen){ mark(true); tDone(st,q,`⭕ 正解！「${q.ans[0]}」${q.hints&&S.hn===1?" ヒント1つで当てた！すごい！":""}`); } else { half(tRec(q)); tDone(st,q,`⭕ 正解！「${q.ans[0]}」（2回目）`); } return; }
-  if(hit(q.kana,nv)){ S.tpen=true; document.getElementById("fb").innerHTML=`<div class="fb" style="background:#fff6dc;border:2px solid var(--gold)">👀 読みはOK！こんどは<b>漢字</b>で書いてみよう</div>`; return; }
+  if((hit(q.kana,nv)||mixOK(q.ans,q.kana,nv))){ S.tpen=true; document.getElementById("fb").innerHTML=`<div class="fb" style="background:#fff6dc;border:2px solid var(--gold)">👀 読みはOK！こんどは<b>漢字</b>で書いてみよう</div>`; return; }
   if(q.hints&&S.hn<q.hints.length){
     if(!S.tmiss){ S.tmiss=true; } S.tpen=true;
-    S.hn++; renderType(st,q,`<div class="fb bad">❌ 「${v}」ではないよ。ヒントを1つ追加！</div>`); return;
+    S.hn++; renderType(st,q,`<div class="fb bad">❌ 「${escV(v)}」ではないよ。ヒントを1つ追加！</div>`); return;
   }
   tFail(st,q,v);
 }
@@ -353,12 +414,12 @@ function tRec(q){ return {si:S.si,q:(q.cloze||q.q||"")+(q.hints?"<br>"+q.hints.j
 function tFail(st,q,v){
   S.tpen=true;
   S.tfb=true; S.to=null;
-  renderType(st,q,`<div class="fb bad">${v?`❌ 「${v}」はちがうみたい…`:"🤔 だいじょうぶ、ここから思い出そう"}</div>`);
+  renderType(st,q,`<div class="fb bad">${v?`❌ 「${escV(v)}」はちがうみたい…`:"🤔 だいじょうぶ、ここから思い出そう"}</div>`);
 }
 function tPick(i){
   const st=APP.stages[S.si]; const q=st.qs[S.qs[S.qk]]; const el=document.getElementById("t"+i);
   HUB.log({sec:st.name, q:TQ(st,q), step:"4択で再挑戦", ans:q.choices[i], ok:i===0, correct:q.choices[0], kind:"選択"});
-  if(i===0){ if(!S.t4) half(tRec(q)); else mark(false,tRec(q)); document.querySelectorAll(".opt").forEach(b=>b.disabled=true); el.classList.add("ok"); tDone(st,q,S.t4?"✅ 正解！こんどは書けるようにしよう":"✅ 4択で正解！　こんどは書けるようにしよう"); }
+  if(i===0){ if(!S.t4) half(tRec(q)); else mark(false,tRec(q)); document.querySelectorAll(".opt").forEach(b=>b.disabled=true); el.classList.add("ok"); tDone(st,q,S.t4?"✅ 正解！こんどは書けるようにしよう":"✅ 選択肢から正解！　こんどは書けるようにしよう"); }
   else{ S.t4=(S.t4||0)+1; el.classList.add("ng","shake"); el.disabled=true; document.getElementById("fb").innerHTML=`<div class="fb bad">❌ ちがうよ。もう一度！</div>`; }
 }
 function tDone(st,q,head){

@@ -3,6 +3,7 @@
   python3 tools/build_sim.py ../rekishi-game
 ゲーム館の sims/template.html を直したら、これをもう一度実行する。"""
 import os, re, shutil, sys
+from common import late
 src = sys.argv[1] if len(sys.argv) > 1 else "../rekishi-game"
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 tpl = open(os.path.join(src, "sims", "template.html"), encoding="utf-8").read()
@@ -17,6 +18,7 @@ m = re.search(r'<script>\n__DATA__\n(.*)</script>\s*</body>', body, re.S)
 eng = m.group(1)
 assert "__DATA__" not in eng and "__ID__" not in eng
 eng = "/* tools/build_sim.py が作る（もとはゲーム館の sims/template.html）。直接直さない。\n   場面の中身（META・SUMMARY・CHAPTERS）は sim-loader.js が先に読みこむ */\n" + eng
+eng = late(eng)
 open(os.path.join(root, "sim-engine.js"), "w", encoding="utf-8").write(eng)
 
 page = head + """<script src="config.js"></script><script src="auth.js"></script>
@@ -35,10 +37,14 @@ window.HUB=(function(){
   return {log:log,mark:function(){},flush:function(){}};
 })();
 </script>
-<script src="buddy.js"></script><script src="hubkit.js"></script><script src="items.js"></script><script src="cats.js"></script><script src="maps.js"></script><script src="simmaps.js"></script>
+<script src="buddy.js"></script><script src="hubkit.js"></script><script src="items.js"></script><script src="cats.js"></script><script src="maps.js"></script>
 """ + wrap + """<script src="nav.js"></script><script src="report.js"></script><script src="sim-loader.js"></script>
 </body>
 </html>
 """
 open(os.path.join(root, "sim.html"), "w", encoding="utf-8").write(page)
+# 地図は相談役ごとに simmaps/<id>.js（sim-loader.js が、えらんだ相談役のぶんだけ読む）
+t = os.path.join(root, "simmaps")
+if os.path.exists(t): shutil.rmtree(t)
+shutil.copytree(os.path.join(src, "simmaps"), t)
 print("sim.html / sim-engine.js を作りました")

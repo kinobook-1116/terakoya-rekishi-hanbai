@@ -65,16 +65,27 @@ window.HUBKIT = (function () {
     GL.forEach(function (g) { var w = norm(g.w); if (w.length >= 2 && n.indexOf(w) >= 0) out.push(g); });
     return out.filter(function (g) { return !out.some(function (h) { return h !== g && norm(h.w).length > norm(g.w).length && norm(h.w).indexOf(norm(g.w)) >= 0; }); });
   }
+  /* 辞書とぴったり同じ言葉だけ */
+  function exact(t) {
+    if (!GL || !t) return null; var n = norm(t);
+    return GL.filter(function (g) { var raw = String(g.w), alt = (raw.match(/（([^）]*)）/) || [])[1]; return norm(raw.replace(/（[^）]*）/g, "")) === n || (alt && norm(alt) === n); })[0] || null;
+  }
+  /* 「覚える言葉」に入れる言葉。文・まちがいさがしの答え・「藤原」のような部分だけの言葉は入れない（2026-12-22 Museの報告） */
   function termOf(r) {
     if (!r.correct || r.kind === "正誤" || r.kind === "仕分け" || r.kind === "ペア") return null;
-    var a = String(r.correct).replace(/^[『「]|[』」]$/g, "");
-    if (isTerm(a)) {
-      /* 答えの表記のまま入れる（「天守閣」は「天守閣」）。説明は辞書から */
-      var g = lookup(a);
-      return { w: a, pre: "", g: g };
+    var q = String(r.q || ""), a = String(r.correct).replace(/^[『「]|[』」]$/g, ""), g;
+    if (/まちがっている|まちがい|誤って|誤り|正しくない|なかまはずれ|あてはまらない|ふくまれない|ちがうもの|でないもの|でないのは|ではないもの/.test(q)) return null;
+    /* 「＿＿の乱」のように空欄のうしろ（前）に続きがあるときは、つなげた形にする */
+    var m = /(大正|倭の)?＿＿((の?[一-龥]{1,3}い?|の?[一-龥]{4}|・アナトミア)(?=[。、（）』」\s]|$|と))?/.exec(q);
+    if (r.kind === "記述" && m && (m[1] || m[2])) {
+      var f = (m[1] || "") + a + (m[2] || ""); g = exact(f);
+      return { w: f, pre: "", g: g };
     }
+    if ((g = exact(a))) return { w: a, pre: "", g: g };
+    if (r.kind === "記述" && isTerm(a)) return { w: a, pre: "", g: null };
     var ws = wordsIn(a);
-    if (ws.length === 1) return { w: ws[0].w, pre: "", g: ws[0] };
+    if (ws.length === 1 && a.length <= norm(ws[0].w).length + 12) return { w: ws[0].w, pre: "", g: ws[0] };
+    if (!ws.length && isTerm(a) && a.length >= 2 && a.length <= 9 && !/[をがはにで]|[0-9０-９約]|[るたうくすむい]$|から|まで|ため|どおり/.test(a)) return { w: a, pre: "", g: null };
     return null;
   }
   function baseTerm(r) {
@@ -164,6 +175,7 @@ window.HUBKIT = (function () {
     var ask = st.ask || "";
     if (st.type === "sort") return st.items.map(function (it) { return [K((st.ask || "どのグループ？") + "：" + (it[0] || it[4]))]; });
     if (st.type === "match") return st.pairs.map(function (it) { return [K(it[0])]; });
+    if (st.type === "order" && st.qs) return [].concat.apply([], st.qs.map(function (q) { return q.items.map(function (x, i) { return [K((st.ask || "古い順") + "「" + q.items.map(function (y) { return y[0]; }).join("／") + "」：" + (i + 1) + "番目")]; }); }));
     if (st.type === "order") return st.items.map(function (x, i) { return [K((st.ask || "古い順") + "：" + (i + 1) + "番目")]; });
     if (st.type === "map") return st.qs.map(function (q) { return [K(q.q)]; });
     if (st.type === "pick") return st.qs.map(function (q) {
@@ -356,7 +368,8 @@ window.HUBKIT = (function () {
     var box = null, cands = document.querySelectorAll("#fb .fb, #res .result, .fb.good, .fb.bad, .result");
     if (cands.length) box = cands[cands.length - 1];
     if (!box || box.querySelector(".hk-star")) return;
-    if (wrongCase && !/正解は|こたえ|答え/.test(textOf(box))) return; /* まちがいの直後で正解が出ていないときは出さない */
+    /* まちがいの直後で正解が出ていないときは出さない。書き直し・再チャレンジができる間も出さない（☆に答えの言葉が出て、書き写しになるため。2026-12-21 Museの報告） */
+    if (wrongCase && (!/正解は|こたえ|答え/.test(textOf(box)) || /再チャレンジ|書き直して|もう一度|こたえなおす|まきもどして/.test(textOf(box)))) return;
     var n = tm.g ? tm.g.d : tm.pre + (textOf(box.querySelector(".n")) || textOf(box).replace(/^[^\s]*\s*/, "").slice(0, 140));
     var b = document.createElement("button");
     b.type = "button"; b.className = "hk-star";
@@ -372,14 +385,16 @@ window.HUBKIT = (function () {
 
   /* ---------- 📖 ボタンと辞書パネル ---------- */
   var css = ".hk-qline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px}.hk-qline .hk-qrate{margin:0}.hk-earn{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:800;border:1.5px solid}.hk-earn.on{background:#fff6d6;color:#6b4e00;border-color:#e2bf55}.hk-earn.rc{background:#fff0c2;border-color:#d9a521}.hk-earn.rv{background:#eef3fa;color:#35557f;border-color:#b9cbe3}.hk-earn.off{background:#f1efeb;color:#8a8175;border-color:#dcd6cc;font-weight:700}.hk-earn.sm{font-size:12px;padding:1px 8px;white-space:nowrap}.hk-qrate{display:inline-block;margin:6px 0 2px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#fdecea;color:#a23b2a;border:1.5px solid #f0b8ad}.hk-qrate b{font-size:15px;margin:0 2px}.hk-qrate span{font-weight:600;font-size:12px;opacity:.85}.hk-qrate.mini{margin:0 0 0 4px;padding:0 6px;font-size:11px;vertical-align:middle;white-space:nowrap}.hk-qrate.mid{background:#fff4dc;color:#8a5a00;border-color:#efd28f}.hk-qrate.hi{background:#e6f4ea;color:#2d6a3e;border-color:#aed8b9}.hk-qrate .hk-hist{font-style:normal;font-weight:700;margin-left:8px;white-space:nowrap}.hk-qrate .hk-qn{display:none}.hk-qrate.open .hk-qn{display:inline}.hk-qrate[role=button]{cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;-webkit-user-select:none;user-select:none}.hk-qrate[role=button].open{white-space:normal;overflow:visible}.hk-qrate.mini .hk-hist{font-size:10px;margin-left:3px;padding-left:3px;letter-spacing:0}" +
-    "ruby{display:inline-block;position:relative;padding-top:.6em;text-indent:0;white-space:nowrap}rt{position:absolute;top:0;left:50%;transform:translateX(-50%);display:block;font-size:.5em;line-height:1.2;font-weight:700;color:inherit;opacity:.8;letter-spacing:0;text-align:center;white-space:nowrap}.hk-bar{position:fixed;left:0;right:0;bottom:0;z-index:9100;display:flex;justify-content:space-around;background:#fffdf7;border-top:2px solid #e6d9bf;padding:6px 4px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.08)}" +
+    "ruby{display:inline-block;position:relative;padding-top:.5em;line-height:1;vertical-align:baseline;text-indent:0;white-space:nowrap}rt{position:absolute;top:0;left:50%;transform:translateX(-50%);display:block;font-size:.42em;line-height:1.2;font-weight:700;color:inherit;opacity:.8;letter-spacing:0;text-align:center;white-space:nowrap}.hk-bar{position:fixed;left:0;right:0;bottom:0;z-index:9100;display:flex;justify-content:space-around;background:#fffdf7;border-top:2px solid #e6d9bf;padding:6px 4px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.08)}" +
     ".hk-bar button{flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;border-radius:12px;padding:4px 2px;font:800 12px/1.2 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;color:#6f6151;cursor:pointer}" +
     ".hk-bar button .i{position:relative;font-size:24px;line-height:28px;height:28px;display:block}" +
     ".hk-bar button .i.pet img{height:30px;width:auto;margin-top:-2px}" +
     ".hk-bar button .i .hk-rc{position:absolute;right:-14px;top:-6px;font-style:normal;font-size:15px}.hk-bar button .i b{position:absolute;right:-12px;top:-4px;min-width:18px;height:18px;border-radius:9px;background:#d9a521;color:#2a2118;font:900 11px/18px sans-serif;padding:0 4px}" +
     ".hk-bar button{white-space:nowrap;min-width:0}.hk-bar .sm{font-size:10px;letter-spacing:-.03em}" +
     ".hk-bar button.on{color:#1d3557;background:#e8eef5}" +
-    "body.hk-has-bar{padding-bottom:90px}" +
+    "body.hk-has-bar{padding-bottom:calc(104px + env(safe-area-inset-bottom))}body.hk-has-bar .btn,body.hk-has-bar button{scroll-margin-bottom:calc(110px + env(safe-area-inset-bottom))}" +
+    /* ボタンの最後の行に「紀）」「中）」だけが落ちないように行の長さをそろえる。言葉の途中で行を分けない（対応するブラウザだけ。2026-12-21 Museの報告） */
+    "body{word-break:auto-phrase}h1,h2,.lead,button,.btn,.opt,.stagebtn,.tile{text-wrap:balance;word-break:auto-phrase}.q,.fb,.result,.hk-star{text-wrap:pretty;word-break:auto-phrase}" +
     ".hk-fab{position:fixed;left:14px;bottom:14px;z-index:9000;width:58px;height:58px;border-radius:50%;border:3px solid #fff;background:#1d3557;color:#fff;font-size:28px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}" +
     ".hk-fab b{position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;border-radius:11px;background:#d9a521;color:#2a2118;font:900 12px/22px sans-serif;padding:0 5px}" +
     ".hk-star{display:block;margin-top:8px;font:800 14px/1.3 'Zen Maru Gothic',sans-serif;padding:7px 12px;border-radius:99px;border:2px solid #d9a521;background:#fffbea;color:#6b4e00;cursor:pointer;text-align:left}" +
@@ -397,6 +412,7 @@ window.HUBKIT = (function () {
     ".hk-body{flex:1;overflow:auto;padding:12px 14px 30px;border-top:2px solid #e6d9bf}" +
     ".hk-body input{width:100%;font:600 17px/1 inherit;font-family:inherit;padding:12px;border-radius:12px;border:2px solid #e6d9bf;margin-bottom:10px}" +
     ".hk-it{border:2px solid #e6d9bf;border-radius:14px;padding:10px 12px;margin:0 0 10px;background:#fff}" +
+    ".hk-it table{border-collapse:collapse;font-size:12.5px;line-height:1.5;margin-top:4px}.hk-it th,.hk-it td{border:1px solid #d9cbb0;padding:2px 5px;text-align:left;vertical-align:top}.hk-it th{background:#f3ead8}" +
     ".hk-it .w{font:900 18px/1.3 inherit;font-family:inherit;display:flex;gap:8px;align-items:flex-start}" +
     ".hk-it .w span{flex:1}" +
     ".hk-it .w button{border:0;background:none;font-size:20px;cursor:pointer;color:#d9a521;padding:0}" +
@@ -491,7 +507,7 @@ window.HUBKIT = (function () {
       var g = lookup(e.w); if (g) e = { w: e.w, n: g.d, x: g.x, o: g.o, t: e.t || "", sec: e.sec || "", q: e.q, r: g.r, en: g.en, s: g.s };
       return '<div class="hk-it"><div class="w"><span>' + esc(e.w) + (e.r ? '<small style="font-weight:700;font-size:12px;color:#8a7c69;margin-left:6px">' + esc(e.r) + '</small>' : '') + '</span><button type="button" data-w="' + esc(e.w) + '" aria-label="' + (on ? "はずす" : "入れる") + '">' + (on ? "★" : "☆") + '</button></div>' +
         (e.n ? '<div class="n">' + esc(e.n) + '</div>' : "") +
-        (e.x ? '<div class="n">💡' + esc(e.x) + '</div>' : "") +
+        (e.x ? '<div class="n" style="overflow-x:auto">💡' + esc(e.x).replace(/&lt;(\/?)(table|tr|th|td)&gt;/g, "<$1$2>") + '</div>' : "") +
         
         '<div class="src">' + esc([e.en, e.t, e.sec].filter(Boolean).join("｜")) + (e.q && e.q !== e.w ? '<br>問題：' + esc(e.q) : "") + '</div></div>';
     }
@@ -556,11 +572,72 @@ window.HUBKIT = (function () {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountFab); else mountFab();
   loadGl();
 
+  /* ---------- 記述：正解の言葉をふくんでいるが別のもの（hit() のゆるい判定で正解にしない。2026-12-22 Museの報告「後白河上皇で白河上皇が正解になる」） ----------
+     左＝正解、右＝正解にしない入力（どちらも norm() のあとの形）。確かめ方：全問の正解×辞書の全語で当たる組を出す */
+  var NOHITS = [
+    [/^白河(上皇|天皇|法皇|院)$/, /後白河/], [/^日本国憲法$/, /大日本|帝国/], [/^国分寺$/, /尼/], [/^国分尼寺$/, /^国分寺$/],
+    [/^朝鮮$/, /侵略|出兵|通信使|総督府|戦争|特需|人民/], [/^貴族$/, /院/], [/^古事記$/, /伝$/], [/^財閥$/, /解体/], [/^古墳$/, /時代/],
+    [/^藤原$/, /^藤原(?!京)/], [/^藤原氏$/, /奥州/], [/^日蓮$/, /宗/], [/^元寇$/, /防塁/], [/^労働組合$/, /法/], [/^蘭学$/, /事始/],
+    [/^大阪$/, /陣|万博|万国/], [/^下関$/, /条約/], [/^奈良$/, /時代|仏教/], [/^大和$/, /政権|朝廷/], [/^浄土$/, /宗/], [/^守護$/, /大名/], [/^東大寺$/, /南大門|正倉院/]
+  ];
+  /* 正解の一部だけ・名字だけ・名前だけで書いたとき（「東条」「総動員法」「秀吉」）。まちがいにも正解にも数えず、最後まで書いてもらう。
+     「天皇」「条約」のようにどの答えにもつく言葉と、それだけで別の用語になる言葉はふつうに判定する（2026-12-22 Museの報告） */
+  var GENERIC = /^(天皇|上皇|皇子|皇后|太子|将軍|大将軍|大名|幕府|朝廷|貴族|武士|農民|百姓|戦争|戦い|条約|改革|事件|運動|貿易|文化|時代|土器|石器|古墳|遺跡|貝塚|憲法|法律|法令|宣言|革命|一揆|仏教|物語|日記|政治|内閣|会議|同盟|連盟|制度|工業|工場|銀行|学校|航路|街道|城|寺|都|銅山|製鉄所|景気|特需|裁判|日本|中国|朝鮮|アメリカ|ロシア|ソ連|イギリス|フランス|経済|社会|世界|第一次|第二次|国際|大戦|世界大戦|平和|独立|使節団|藤原|源|平|北条|徳川|足利)$/;
+  window.HUBNEAR = function (ans, v, norm) {
+    if (!v || v.length < 2 || GENERIC.test(v) || !/[ァ-ヶ㐀-鿿]/.test(v)) return false;
+    if (GL && GL.some(function (g) { return norm(String(g.w).replace(/（.*?）/g, "")) === v; })) return false;
+    return (ans || []).some(function (a) { var n = norm(a); return n.length > v.length && n.indexOf(v) >= 0 && v.length * 4 >= n.length; });
+  };
+  window.HUBNEARMSG = "👍 おしい！ そこまでは合っているよ。<b>とちゅうを略さず、全部</b>書いてみよう<span class='small'>（まちがいには数えないよ）</span>";
+  window.NOHIT = function (a, v) { return NOHITS.some(function (p) { return p[0].test(a) && p[1].test(v); }); };
+
+  /* ---------- 「次へ」などをダブルタップしたとき、2回目のタップで次の問題の選択肢をえらんでしまわないようにする（2026-12-22） ---------- */
+  (function () {
+    var last = null, at = 0, px = 0, py = 0;
+    document.addEventListener("click", function (e) {
+      if (!e.isTrusted) return;
+      var now = Date.now();
+      if (last && (!last.isConnected || (last === e.target && /^こたえる/.test((last.textContent || "").trim()))) && now - at < 350 && Math.abs(e.clientX - px) < 30 && Math.abs(e.clientY - py) < 30) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      last = e.target; at = now; px = e.clientX; py = e.clientY;
+    }, true);
+  })();
+
+  /* ---------- 記述で英語・ローマ字で書いたとき（2026-12-22 木野さん「今回は、にして」）
+     正解にもまちがいにもしない（記録もしない）。「今回は日本語で書こう」と出して、そのまま書き直してもらう */
+  (function () {
+    function latin(v) { v = String(v || "").trim(); /* GHQ のように、英字の略称そのものが正解のものは止めない */ if (/^(ghq|nato|un|eu|ec|pko|npt|ilo|oecd|wto|imf|ngo|sdgs|gatt|gdp|gnp)$/i.test(v.normalize("NFKC"))) return false; return /[A-Za-zＡ-Ｚａ-ｚ]/.test(v) && !/[぀-ヿ㐀-鿿々〆]/.test(v); }
+    function box(inp) { var c = inp.closest(".card") || inp.parentNode; return c; }
+    function note(inp) {
+      var id = "hkEng", d = document.getElementById(id);
+      if (d) d.remove();
+      d = document.createElement("div"); d.id = id;
+      d.style.cssText = "margin:10px 0;padding:10px 14px;border-radius:14px;border:2px solid #3a5a8c;background:#eef3fb;font-weight:700;line-height:1.6";
+      d.innerHTML = "🔤 英語（ローマ字）で書いたね。今回は<b>日本語</b>で書こう！<br><span style=\"font-weight:500;font-size:.92em\">まちがいには数えないよ。上の欄に日本語で書き直してね。</span>";
+      inp.insertAdjacentElement("afterend", d);
+      try { inp.focus(); inp.select(); } catch (e) { }
+    }
+    function check(inp, e) {
+      if (!inp || !latin(inp.value)) { var o = document.getElementById("hkEng"); if (o) o.remove(); return false; }
+      e.preventDefault(); e.stopImmediatePropagation(); note(inp); return true;
+    }
+    document.addEventListener("keydown", function (e) {
+      var t = e.target;
+      if (e.key !== "Enter" || e.isComposing || !t || t.id !== "ansIn") return;
+      check(t, e);
+    }, true);
+    document.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest && e.target.closest("button"); if (!b) return;
+      var tx = b.textContent || ""; if (tx.indexOf("こたえる") < 0 || tx.indexOf("✍") < 0) return;
+      var inp = document.getElementById("ansIn"); if (!inp || inp.disabled || inp.readOnly) return;
+      check(inp, e);
+    }, true);
+  })();
+
   /* ---------- ふりがな：小学校で習わない漢字をふくむ言葉に（furigana.js をあとから読む） ---------- */
   var FU = null, FRE = null, fuBusy = false;
   function loadFuri() {
     if (window.FURIGANA) { setFuri(); return; }
-    var sc = document.createElement("script"); sc.src = (document.querySelector('script[src*="hubkit.js"]') || {}).src.replace(/hubkit\.js.*$/, "furigana.js?v=1");
+    var sc = document.createElement("script"); sc.src = (document.querySelector('script[src*="hubkit.js"]') || {}).src.replace(/hubkit\.js(\?v=(\d+))?.*$/, function (m, q, v) { return "furigana.js?v=" + (v || "1"); });
     sc.onload = setFuri; document.head.appendChild(sc);
   }
   function setFuri() {
@@ -575,14 +652,17 @@ window.HUBKIT = (function () {
     if (!FRE) return; fuBusy = true;
     var roots = document.querySelectorAll("#app, #game, main, .wrap");
     var seen = [];
-    roots.forEach(function (r) { if (seen.some(function (x) { return x.contains(r); })) return; seen.push(r); walk(r); });
+    roots.forEach(function (r) { if (seen.some(function (x) { return x.contains(r); })) return; seen.push(r); walk(r);
+      /* 問題データの中にはじめから書いてある <ruby> も、よみの幅に合わせて左右をあける */
+      r.querySelectorAll("ruby:not([data-f])").forEach(function (rb) { rb.setAttribute("data-f", "1"); fuNew.push(rb); }); });
+    if (!fuRaf && fuNew.length) fuRaf = requestAnimationFrame(fuFit);
     fuBusy = false;
   }
   function walk(el) {
     if (!el || SKIP[el.nodeName] || (el.namespaceURI && el.namespaceURI.indexOf("svg") >= 0) || (el.classList && (el.classList.contains("hk-drawer") || el.classList.contains("hk-bar")))) return;
     for (var n = el.firstChild; n; ) {
       var nx = n.nextSibling;
-      if (n.nodeType === 3) { if (FRE.test(n.nodeValue)) { FRE.lastIndex = 0; rubyText(n); } FRE.lastIndex = 0; }
+      if (n.nodeType === 3) { var mm = n.nodeValue.match(FRE); if (mm && mm.some(function (x) { return FU[x]; })) rubyText(n); FRE.lastIndex = 0; }
       else if (n.nodeType === 1) walk(n);
       n = nx;
     }
@@ -592,10 +672,13 @@ window.HUBKIT = (function () {
     FRE.lastIndex = 0;
     while ((m = FRE.exec(s))) {
       if (m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
-      var rb = document.createElement("ruby"); rb.textContent = m[0];
+      /* よみが空の言葉は、短い言葉のふりがなに引っかからないためのよけ（外国人 が「国人＝こくじん」にならない。2026-12-22） */
+      if (!FU[m[0]]) { frag.appendChild(document.createTextNode(m[0])); last = m.index + m[0].length; continue; }
+      var rb = document.createElement("ruby"); rb.textContent = m[0]; rb.setAttribute("data-f", "1");
       var rt = document.createElement("rt"); rt.textContent = FU[m[0]]; rb.appendChild(rt); frag.appendChild(rb);
       /* よみが漢字より長いときは、そのぶん左右をあけて、となりの字やよみと重ならないようにする（2026-12-20） */
-      var ex = FU[m[0]].length * 0.5 - m[0].length; if (ex > 0) rb.style.padding = "0.6em " + (ex / 2 + 0.05).toFixed(2) + "em 0";
+      var ex = FU[m[0]].length * 0.5 - m[0].length; if (ex > 0) rb.style.padding = "0.5em " + (ex / 2 + 0.05).toFixed(2) + "em 0";
+      fuNew.push(rb);
       last = m.index + m[0].length;
     }
     if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
@@ -603,7 +686,29 @@ window.HUBKIT = (function () {
     var pd = getComputedStyle(t.parentNode).display;
     if (/flex|grid/.test(pd)) { var sp = document.createElement("span"); sp.appendChild(frag); frag = sp; }
     t.parentNode.replaceChild(frag, t);
+    if (!fuRaf && fuNew.length) fuRaf = requestAnimationFrame(fuFit);
   }
+  /* よみの実際の幅を測って、漢字より広いぶんだけ左右をあける（文字数での見つもりでは、ブラウザの最小フォントサイズなどで
+     よみが大きくなったときに、となりのよみや字と重なった。2026-12-22 木野さん「白村江と朝鮮のふりがながぶつかる」） */
+  var fuNew = [], fuRaf = 0;
+  function fuFit() {
+    fuRaf = 0; var list = fuNew; fuNew = [];
+    list.forEach(function (rb) {
+      var rt = rb.querySelector("rt"); if (!rt || !rb.isConnected) return;
+      rb.style.paddingLeft = rb.style.paddingRight = "0px"; rt.style.transform = "";
+      var bw = rb.getBoundingClientRect().width;
+      if (!bw) { rb.style.paddingLeft = rb.style.paddingRight = ""; return; }
+      /* ブラウザの「最小フォントサイズ」で、よみが本文の .42 倍より大きくなることがある → 縮めてもとの大きさに */
+      var fs = parseFloat(getComputedStyle(rb).fontSize) || 16, rfs = parseFloat(getComputedStyle(rt).fontSize) || fs * .42;
+      var s = Math.min(1, fs * .42 / rfs), w = rt.getBoundingClientRect().width * s, sx = 1;
+      /* よみが漢字より長いときは、まず少し横に詰める（7割まで）。それでもはみ出すぶんだけ左右をあける */
+      if (w > bw) { sx = Math.max(.7, bw / w); w *= sx; }
+      if (s < 1 || sx < 1) { rt.style.transformOrigin = "50% 0"; rt.style.transform = "translateX(-50%) scale(" + (s * sx).toFixed(3) + "," + s.toFixed(3) + ")"; }
+      var pad = w > bw ? (w - bw) / 2 + .5 : 0;
+      rb.style.paddingLeft = rb.style.paddingRight = pad.toFixed(1) + "px";
+    });
+  }
+
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadFuri); else setTimeout(loadFuri, 0);
   return { qrate: qrate, qstat: qstat, earnCount: earnCount, earnBadge: earnBadge, stageKeys: stageKeys, fillEarn: fillEarn, earnFor: earnFor, rikaUnits: rikaUnits, hinshiUnits: hinshiUnits, pageEarn: pageEarn, addCss: addCss, revCount: revCount, onAnswer: onAnswer, lists: lists, open: open, loadBm: loadBm, badge: badge, key: key, barActive: barActive };
 })();
@@ -728,4 +833,31 @@ window.mapEntries = function (q, M) {
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", put);
   else put();
+})();
+
+/* ---------- 地図の大きさ：縦長の画面でも横長の画面でも、地図の形のまま枠に入れる ----------
+   svg に max-height をつけると、横長の画面で枠の左右に余白ができ（地図が小さく真ん中に寄る）、
+   overflow:visible だと余白に枠の外の陸地まで見えて、見えている県と当たり判定がずれて見えた（2026-12-21 Museの報告）。
+   かわりに、枠（.mapbox）の幅を「画面の高さ−260px（最低300px）」×地図の横縦比までにして、svg は枠いっぱい */
+(function () {
+  var st = document.createElement("style");
+  st.textContent = ".pfmap .pf{stroke:#7d6f5a!important;stroke-width:2.2!important;stroke-linejoin:round}.mapbox{max-width:calc(max(300px,100vh - 260px) * var(--hk-r,1));margin-left:auto!important;margin-right:auto!important}.mapbox svg{max-height:none!important;overflow:hidden!important}";
+  (document.head || document.documentElement).appendChild(st);
+  function fit(root) {
+    var list = (root.querySelectorAll ? root.querySelectorAll(".mapbox > svg[viewBox]") : []);
+    for (var i = 0; i < list.length; i++) {
+      var vb = (list[i].getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
+      if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) list[i].parentNode.style.setProperty("--hk-r", (vb[2] / vb[3]).toFixed(4));
+    }
+  }
+  function start() {
+    fit(document);
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) {
+        var n = ms[i].addedNodes[j]; if (n.nodeType === 1 && (n.querySelector && (n.matches(".mapbox,.mapbox *") || n.querySelector(".mapbox")))) { fit(n.closest && n.closest(".mapbox") ? n.closest(".mapbox").parentNode : n); }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
 })();

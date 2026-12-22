@@ -13,7 +13,12 @@ def parts(html):
     a = html.index("const APP = {"); b = html.index("const ICON=")
     return html[:a], html[a:b], html[b:]
 _, _, ENG = parts(open(os.path.join(src, "kurofune.html"), encoding="utf-8").read())
-ok_eng = hashlib.md5(ENG.encode()).hexdigest()
+def eng_key(e):
+    """エンジンが同じか。注釈と、ならべかえ（kurofune のほうは 1組・3つずつの組の両方に対応）のちがいは、販売版の画面でそのまま動くので見ない"""
+    e = re.sub(r"/\* -+ ならべかえ -+ \*/.*?(?=/\* -+ )", "", e, flags=re.S)
+    e = re.sub(r'\n *if\(st\.type==="order"\) return [^\n]*', "", e)
+    return hashlib.md5(re.sub(r"\s+", "", re.sub(r"/\*.*?\*/", "", e, flags=re.S)).encode()).hexdigest()
+ok_eng = eng_key(ENG)
 games = {}
 for g in DATA["games"]:
     if g["engine"] != "app" or g["era"] in ("all", "sim") or g["id"].startswith("drill-"): continue
@@ -22,8 +27,11 @@ for g in DATA["games"]:
     h = open(p, encoding="utf-8").read()
     try: head, body, eng = parts(h)
     except ValueError: continue
-    if hashlib.md5(eng.encode()).hexdigest() != ok_eng or len(head) > 30000 or "data:image" in body: continue
+    if eng_key(eng) != ok_eng or len(head) > 30000 or "data:image" in body: continue
     main = (re.search(r"--main:(#[0-9a-fA-F]{6});\}", head) or [None, ""])[1]
+    # 問題と写真の出典が別の <script> に分かれているゲームは、1つにつなぐ（タグが残ると文法エラーで動かない）
+    body = re.sub(r"</script>\s*<script>", "\n", body)
+    assert "<script" not in body and "</script" not in body, g["id"]
     games[g["id"]] = {"g": g, "js": body, "main": main}
 lst = [{"id": "app-" + i, "era": [x["g"]["era"]], "t": x["g"]["t"], "d": x["g"]["d"]} for i, x in games.items()]
 open(os.path.join(root, "apps-list.js"), "w", encoding="utf-8").write(

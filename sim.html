@@ -102,7 +102,7 @@ th{background:#f6ecda;font-weight:800}
 .inbox input:focus{outline:none;border-color:var(--red)}
 .hintbox{margin-top:10px;background:#fff6dc;border:2px solid var(--gold);border-radius:12px;padding:8px 12px;font-weight:700}
 .mapbox{margin:10px 0;border:3px solid var(--line);border-radius:14px;overflow:hidden;background:#cfe6f2}
-.mapbox svg{display:block;width:100%;height:auto}
+.mapbox svg{display:block;width:100%;height:auto;max-height:max(300px,calc(100vh - 260px));overflow:visible}
 .mapbox .sea{fill:#cfe6f2}.mapbox .land path{fill:#f6efdf;stroke:#b9ad95;stroke-width:1.2}.mapbox .lake{fill:#cfe6f2;stroke:#9cc3d8;stroke-width:1.2}.mapbox .pf path,.mapbox path.pf{fill:#f6efdf;stroke:#b9ad95;stroke-width:1.2}
 .mdot{cursor:pointer}.mdot .hit{fill:transparent}.mdot .dot{fill:#e3a72f;stroke:#fff;stroke-width:5}
 .mdot:hover .dot{fill:#c98a14}.mlab{font:800 26px "M PLUS 1p",sans-serif;fill:#2b2622;paint-order:stroke;stroke:#fff;stroke-width:7;display:none;pointer-events:none}
@@ -119,6 +119,7 @@ th{background:#f6ecda;font-weight:800}
 .chap-list i{font-style:normal;width:12px;height:12px;border-radius:50%;flex-shrink:0}
 .small{font-size:14px;color:var(--sub)}
 @media (max-width:480px){h1{font-size:25px}.chap-band .ttl{font-size:22px}body{font-size:16px}}
+.peek{margin-top:12px;background:#fff;border:2px dashed var(--line);border-radius:14px;padding:8px 12px}.peek>summary{font-weight:800;cursor:pointer;padding:4px 0}.peek .pk{margin-top:8px;border:2px solid var(--line);border-radius:12px;background:#fffdf7}.peek .pk>summary{font-weight:700;cursor:pointer;padding:8px 10px}.peek .pk>div{padding:0 12px 10px;font-weight:500}.peek .pkh{margin-top:10px;font-weight:800;font-size:14px;color:#7a6a55}
 </style>
 <script src="config.js"></script><script src="auth.js"></script>
 </head>
@@ -136,7 +137,7 @@ window.HUB=(function(){
   return {log:log,mark:function(){},flush:function(){}};
 })();
 </script>
-<script src="buddy.js"></script><script src="hubkit.js"></script><script src="items.js"></script><script src="cats.js"></script><script src="maps.js"></script><script src="simmaps.js"></script>
+<script src="buddy.js"></script><script src="hubkit.js"></script><script src="items.js"></script><script src="cats.js"></script><script src="maps.js"></script>
 <div class="wrap">
   <div class="top" id="top"></div>
   <div class="progress" id="pbar" style="display:none"><div id="pfill"></div></div>
