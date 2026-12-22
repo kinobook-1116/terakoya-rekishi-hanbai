@@ -15,8 +15,10 @@ head = re.sub(r"<title>[^<]*</title>", "<title>寺子屋クエスト</title>", h
 wrap = re.search(r'<div class="wrap">.*?\n</div>\n', body, re.S).group(0)
 e = tpl.index("</script>", b)
 eng = "/* tools/build_app.py が作る（もとはゲーム館の kurofune.html）。直接直さない。問題（APP）は sim-loader.js が先に読みこむ */\n" + late(tpl[b:e])
+assert '"best_"+APP.id' in eng
+eng = eng.replace('"best_"+APP.id', 'HANBAI.bestKey(APP.id)')  # ステージのベストは人ごと（ゲーム館と分ける）
 open(os.path.join(root, "app-engine.js"), "w", encoding="utf-8").write(eng)
-page = head + """<script src="config.js"></script><script src="auth.js"></script>
+page = head + """<script src="config.js"></script><script src="auth.js"></script><script src="cloud.js"></script>
 </head>
 <body>
 <a href="index.html" id="hub-back" style="display:block;background:#1d3557;color:#fff;font:700 15px/1 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;padding:12px 16px;text-decoration:none">← ホームにもどる</a>

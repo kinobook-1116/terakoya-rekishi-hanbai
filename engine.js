@@ -29,8 +29,8 @@ const KIND={map:"地図でえらぶ",sort:"仕分け",match:"組み合わせ（�
 const MK=["ア","イ","ウ","エ","オ"];
 const app=document.getElementById("app"), topEl=document.getElementById("top"), pbar=document.getElementById("pbar"), pfill=document.getElementById("pfill");
 let G={best:{}}, S=null;
-try{const b=JSON.parse(localStorage.getItem("best_"+APP.id)||"{}");G.best=b;}catch(e){}
-function saveBest(){try{localStorage.setItem("best_"+APP.id,JSON.stringify(G.best));}catch(e){}}
+try{const b=JSON.parse(localStorage.getItem(HANBAI.bestKey(APP.id))||"{}");G.best=b;}catch(e){}
+function saveBest(){try{localStorage.setItem(HANBAI.bestKey(APP.id),JSON.stringify(G.best));}catch(e){}}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function toTop(){window.scrollTo({top:0,behavior:"smooth"});}
 /* 表記ゆれをそろえる（別の漢字・旧字・送りがな・「式」「の」・数字。2026-12-18 木野さん） */

@@ -19,10 +19,14 @@
   var KEY = "hanbai-token", USER = "hanbai-user";
   function cfg() { return window.HANBAI_CFG || {}; }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
-  function call(op, data) {
+  /* keep：ページを閉じたあとも送りつづける（64KBまで） */
+  function raw(op, data, keep) {
     var body = Object.assign({ op: op, token: ls(KEY) || "" }, data || {});
-    return fetch(cfg().EXEC, { method: "POST", credentials: "omit", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json(); })
+    return fetch(cfg().EXEC, { method: "POST", credentials: "omit", keepalive: !!keep, headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); });
+  }
+  function call(op, data) {
+    return raw(op, data)
       .then(function (j) { if (j && j.err === "login") { ls(KEY, null); ls(USER, null); } return j; });
   }
   function loadGis(cb) {
@@ -45,7 +49,9 @@
     ready: function () { return !!(cfg().EXEC && cfg().CLIENT_ID); },
     loggedIn: function () { return !!ls(KEY); },
     user: function () { try { return JSON.parse(ls(USER) || "null"); } catch (e) { return null; } },
-    call: call, button: button,
+    call: call, raw: raw, button: button, /* raw はログインが切れていても消さない（遊んでいるとちゅうのクラウド保存用） */
+    /* ステージのベストのキー。ゲーム館（best_…）と同じサイトなので、名前を分けて、人ごとにする */
+    bestKey: function (id) { var u = null; try { u = JSON.parse(ls(USER) || "null"); } catch (e) { } return "hanbai-best:" + ((u && u.email) || "") + ":" + id; },
     logout: function () { var t = ls(KEY); ls(KEY, null); ls(USER, null); if (t) return call("logout", { token: t }).catch(function () {}); return Promise.resolve(); }
   };
 })();

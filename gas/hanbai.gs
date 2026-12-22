@@ -30,6 +30,9 @@ function doPost(e) {
     if (req.op === "era") return out(era(s, String(req.era || "")));
     if (req.op === "glossary") return out(glossary(s));
     if (req.op === "sim") return out(sim(s, String(req.id || "")));
+    if (req.op === "cload") return out(cloudLoad(s, req));
+    if (req.op === "csave") return out(cloudSave(s, req));
+    if (req.op === "cwipe") return out(cloudWipe(s, req));
     if (req.op === "report") return out(feedback(s, "報告", req));
     if (req.op === "contact") return out(feedback(s, "問い合わせ", req));
     return out({ ok: false, err: "op" });
@@ -208,6 +211,99 @@ function feedback(s, name, req) {
 
 /* 名簿や問題を入れかえたあと、すぐ反映したいときに手で実行する */
 function clearCache() { var c = CacheService.getScriptCache(); c.removeAll(["roster", "files", "products"]); c.removeAll(Object.keys(files()).map(function (k) { return "sim:" + k; }).concat(published().map(function (e) { return "gl:" + e; }))); }
+
+/* ---------- 進み具合のクラウド保存（画面は cloud.js） ----------
+   マイドライブのフォルダ「寺子屋クエスト 販売版の保存」（共有しない）に、1人1ファイル <GoogleのID番号>.json。
+   入るのは相棒・コイン・カード・復習・単語帳・ベストだけ。メールアドレスや名前は入れない。中身（data）は画面側がまとめた文字列で、ここでは読まない。
+   - rev：保存するたびに変わる番号。画面が知っている rev とちがえば、上書きせずに今の中身を返す（画面が合わせてから送り直す）
+   - last：端末ごとの、最後に受け付けた保存の番号（返事がとどかなかったときに、二重に足さないため）
+   - wipe：「記録を消す」の番号。変わっていたら、ほかの端末も自分の記録を消す */
+var CLOUD_MAX = 2000000; // 1人の保存の大きさの上限（文字）
+function cloudFolder() {
+  var id = cfg("CLOUD_FOLDER");
+  if (id) return DriveApp.getFolderById(id); // 開けないときは、別のフォルダを作らずに失敗にする
+  var f = DriveApp.createFolder("寺子屋クエスト 販売版の保存"); P().setProperty("CLOUD_FOLDER", f.getId()); return f;
+}
+function cloudFile(s) {
+  var k = "c:" + s.sub, id = P().getProperty(k), f = null;
+  if (id) try { f = DriveApp.getFileById(id); if (f.isTrashed()) f = null; } catch (e) { f = null; }
+  if (!f) {
+    var it = cloudFolder().getFilesByName(s.sub + ".json");
+    while (it.hasNext()) { var x = it.next(); if (!x.isTrashed() && (!f || x.getLastUpdated() > f.getLastUpdated())) f = x; }
+    if (f) P().setProperty(k, f.getId());
+  }
+  return f;
+}
+function cloudRead(f) {
+  if (!f) return { rev: "", last: {}, data: "" };
+  var t = f.getBlob().getDataAsString("UTF-8"), d = null;
+  try { d = JSON.parse(t); } catch (e) { }
+  if (!d || !d.rev) { // こわれたファイルは控えに残して、画面から送り直してもらう
+    f.makeCopy(f.getName().replace(".json", "") + "-broken-" + Date.now() + ".txt", cloudFolder()); return { rev: "", last: {}, data: "" };
+  }
+  d.last = d.last || {}; return d;
+}
+function cloudOut(d, req) {
+  var z = d.data || "", l = d.last[String(req.dev || "")];
+  if (req.raw && z.slice(0, 3) === "gz:") z = Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(z.slice(3)), "application/x-gzip")).getDataAsString("UTF-8");
+  return { rev: d.rev, last: l ? l[0] : "", wipe: d.wipe || "", data: z };
+}
+/* 同じ人の保存が重ならないようにする。スクリプト全体のロックは一瞬だけ使い、ほかの人の保存やログインを待たせない */
+function cloudAlone(s, fn) {
+  var c = CacheService.getScriptCache(), k = "cw:" + s.sub, me = Utilities.getUuid(), got = false;
+  for (var i = 0; i < 8 && !got; i++) {
+    var lock = LockService.getScriptLock();
+    if (lock.tryLock(3000)) { try { if (!c.get(k)) { c.put(k, me, 60); got = true; } } finally { lock.releaseLock(); } }
+    if (!got) Utilities.sleep(700);
+  }
+  if (!got) return { ok: false, err: "busy" };
+  try { return fn(); } finally { if (c.get(k) === me) c.remove(k); }
+}
+function cloudLoad(s, req) {
+  var d = cloudRead(cloudFile(s));
+  if (d.rev === String(req.rev || "")) return { ok: true, same: 1, rev: d.rev };
+  return Object.assign({ ok: true }, cloudOut(d, req));
+}
+function cloudWrite(s, f, d) {
+  d.rev = Utilities.getUuid(); d.updated = new Date().toISOString();
+  var t = JSON.stringify(d);
+  if (f) f.setContent(t);
+  else { f = cloudFolder().createFile(s.sub + ".json", t, "application/json"); P().setProperty("c:" + s.sub, f.getId()); }
+}
+function cloudSave(s, req) {
+  var z = String(req.data || ""), dev = String(req.dev || "").slice(0, 40), id = String(req.id || "").slice(0, 40);
+  if (z.length > CLOUD_MAX) return { ok: false, err: "big" };
+  if (!dev || !id || !/^(gz:[A-Za-z0-9+\/=]+$|\{)/.test(z)) return { ok: false, err: "data" };
+  return cloudAlone(s, function () {
+    var f = cloudFile(s), d = cloudRead(f);
+    if (d.rev !== String(req.rev || "")) return Object.assign({ ok: false, err: "conflict" }, cloudOut(d, req));
+    d.last[dev] = [id, Date.now()];
+    Object.keys(d.last).sort(function (a, b) { return d.last[b][1] - d.last[a][1]; }).slice(10).forEach(function (k) { delete d.last[k]; });
+    d.data = z; cloudWrite(s, f, d);
+    return { ok: true, rev: d.rev, wipe: d.wipe || "" };
+  });
+}
+function cloudWipe(s, req) {
+  return cloudAlone(s, function () {
+    var f = cloudFile(s), d = { last: {}, data: "", wipe: Utilities.getUuid() };
+    cloudWrite(s, f, d);
+    return { ok: true, rev: d.rev, wipe: d.wipe };
+  });
+}
+
+/* 貼り替えたあとに1回だけ手で実行する：要る許可（Drive・スプレッドシート・メール）をまとめて出し、設定がそろっているかをログに出す */
+function setup() {
+  var ng = ["CLIENT_ID", "SHEET_ID", "FOLDER_ID"].filter(function (k) { return !cfg(k); });
+  if (ng.length) throw new Error("スクリプト プロパティが足りません：" + ng.join("、"));
+  var ss = SpreadsheetApp.openById(cfg("SHEET_ID"));
+  if (!ss.getSheetByName("名簿")) throw new Error("スプレッドシートに「名簿」のシートがありません");
+  UrlFetchApp.fetch("https://oauth2.googleapis.com/tokeninfo", { muteHttpExceptions: true });
+  clearCache();
+  Logger.log("準備OK");
+  Logger.log("公開中のファイル：" + (Object.keys(files()).join("、") || "まだありません"));
+  Logger.log("保存のフォルダ：" + cloudFolder().getUrl());
+  Logger.log("お知らせメール（NOTIFY）：" + (cfg("NOTIFY") || "なし（メールは送りません）") + "／きょう送れる数 " + MailApp.getRemainingDailyQuota());
+}
 
 /* ---------- 支払い（Stripe の支払いリンク・買い切り） ----------
    - 時代ごとと全時代セットの支払いリンクを Stripe で作り、シート「商品」に書く

@@ -35,7 +35,7 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
 .hero p{margin:0;font-size:16px;opacity:.92}
 .emaki{display:block;width:100%;height:auto;margin-top:18px}
 </style>
-<script src="config.js"></script><script src="auth.js"></script>
+<script src="config.js"></script><script src="auth.js"></script><script src="cloud.js"></script>
 <script>window.HUB={log:function(){},mark:function(){},flush:function(){}};</script>
 <script src="buddy.js"></script><script src="hubkit.js"></script><script src="items.js"></script>
 </head>
@@ -167,7 +167,7 @@ function showLogin(err){
   const why={allow:"",net:"通信できませんでした。",token:"ログインを確かめられませんでした。もう一度ためしてください。"};
   const box=`<h2>🔑 ログイン</h2><p class="small">Googleアカウントでログインしてください。購入した人は、購入したときのアカウントで。</p><div class="gbtn"></div>${err&&why[err]?`<p class="small" style="color:#c8463a">${why[err]}</p>`:""}`;
   meEl.style.display="none"; loginEl.innerHTML=box; loginEl.style.display="";
-  document.querySelectorAll(".gbtn").forEach(el=>HANBAI.button(el,j=>{ if(j&&j.ok) refresh(); else showLogin(j&&j.err); }));
+  document.querySelectorAll(".gbtn").forEach(el=>HANBAI.button(el,j=>{ if(j&&j.ok){ CLOUD.start(); refresh(); } else showLogin(j&&j.err); }));
   draw(null);
 }
 /* 相棒とカード集め（どちらも無料。2026-12-20 木野さん：売るのは時代だけ） */
@@ -184,10 +184,20 @@ function refresh(){
   const u=HANBAI.user()||{};
   loginEl.style.display="none";
   meEl.style.display="";
-  meEl.innerHTML=`<div class="row"><span>👤 ${esc(u.email||"")}</span><button class="link" id="out">ログアウト</button></div><p class="small" id="mine" style="margin:4px 0 0"></p>`;
-  document.getElementById("out").onclick=()=>{ try{ sessionStorage.clear(); }catch(e){} HANBAI.logout().then(refresh); };
-  HANBAI.call("me").then(j=>{ if(!j||!j.ok) return showLogin(j&&j.err); draw(j); rewards(j); }).catch(()=>draw(null));
+  meEl.innerHTML=`<div class="row"><span>👤 ${esc(u.email||"")}</span><button class="link" id="out">ログアウト</button></div><p class="small" id="mine" style="margin:4px 0 0"></p><p class="small" id="cloud" style="margin:4px 0 0" hidden></p>`;
+  cloudLine();
+  /* ログアウトの前に、まだ送っていない分を保存する（長くは待たない。残った分は次にログインしたときに合わせる） */
+  document.getElementById("out").onclick=e=>{ e.target.disabled=true; e.target.textContent="保存しています…";
+    Promise.race([CLOUD.sync(),new Promise(ok=>setTimeout(ok,8000))]).then(()=>{ try{ sessionStorage.clear(); }catch(x){} return HANBAI.logout(); }).then(refresh); };
+  HANBAI.call("me").then(j=>{ if(!j||!j.ok) return showLogin(j&&j.err); draw(j); return CLOUD.wait(8000).then(()=>rewards(j)); }).catch(()=>draw(null));
 }
+/* クラウド保存のようす（古いGASのときは何も出さない） */
+const CLOUD_MSG={loading:"☁ 続きを読みこんでいます…",saving:"☁ 保存しています…",saved:"☁ 保存ずみ。同じログインなら、別の端末でも続きから遊べます",error:"☁ いまは保存できていません。この端末には残っていて、あとで自動で送ります",login:"☁ 別の端末でログインしたため、保存が止まっています。このページを開き直して、ログインしてください"};
+function cloudLine(){ const el=document.getElementById("cloud"); if(!el) return; const t=CLOUD_MSG[CLOUD.state()]; el.hidden=!t; if(!t) return;
+  el.innerHTML=esc(t)+(CLOUD.state()==="saved"?' <button class="link" id="cwipe" style="font-size:12px">記録を消す</button>':"");
+  const b=document.getElementById("cwipe"); if(b) b.onclick=()=>{ if(!confirm("相棒・コイン・お宝カード・復習・単語帳の記録を、すべての端末から消します。元にもどせません。消しますか？（購入した時代はそのまま遊べます）")) return; b.disabled=true;
+    CLOUD.wipe().then(ok=>{ if(ok) location.reload(); else alert("消せませんでした。時間をおいて、もう一度ためしてください。"); }); }; }
+CLOUD.on(cloudLine);
 /* お問い合わせ（販売用GASの contact → シート「問い合わせ」） */
 /* 画像の添付：「この画面を添付する」は html2canvas（vendor/、MIT）で今のページを画像に。えらんだ画像は縮めて JPEG に */
 function loadH2C(){ return window.html2canvas?Promise.resolve():new Promise((ok,ng)=>{const t=document.createElement("script");t.src="vendor/html2canvas.min.js";t.onload=ok;t.onerror=ng;document.head.appendChild(t);}); }

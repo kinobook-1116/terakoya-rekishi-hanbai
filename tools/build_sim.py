@@ -21,7 +21,7 @@ eng = "/* tools/build_sim.py が作る（もとはゲーム館の sims/template.
 eng = late(eng)
 open(os.path.join(root, "sim-engine.js"), "w", encoding="utf-8").write(eng)
 
-page = head + """<script src="config.js"></script><script src="auth.js"></script>
+page = head + """<script src="config.js"></script><script src="auth.js"></script><script src="cloud.js"></script>
 </head>
 <body>
 <a href="index.html" id="hub-back" style="display:block;background:#1d3557;color:#fff;font:700 15px/1 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;padding:12px 16px;text-decoration:none">← ホームにもどる</a>

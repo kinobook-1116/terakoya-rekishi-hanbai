@@ -229,7 +229,7 @@ window.CATS = {
         APP.stages = plan.map(function (i) { return APP.stages[i]; });
         APP.id = APP.id + "-" + c;
         var ci = self.info(c); if (ci) { APP.title = APP.title + "（" + ci.name + "）"; }
-        try { G.best = JSON.parse(localStorage.getItem("best_" + APP.id) || "{}") || {}; } catch (e) { G.best = {}; }
+        try { G.best = JSON.parse(localStorage.getItem(HANBAI.bestKey(APP.id)) || "{}") || {}; } catch (e) { G.best = {}; }
         goTitle();
         /* ?stage= があれば、そのステージから始める */
         var sn = ""; try { sn = new URLSearchParams(location.search).get("stage") || ""; } catch (e) {}

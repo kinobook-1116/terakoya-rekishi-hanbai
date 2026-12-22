@@ -27,9 +27,12 @@ eng = eng.replace('href="?cat=${c}"', 'href="?era=${ERA}&cat=${c}"')
 eng = eng.replace("__ID__", "")
 eng = eng.replace('const GAME_ID="";', 'const GAME_ID=APP.id;')
 eng = late(eng)
+# ステージのベスト：ゲーム館と同じキーを使わず、人ごとに（cloud.js がクラウドに送る）
+assert '"best_"+APP.id' in eng
+eng = eng.replace('"best_"+APP.id', 'HANBAI.bestKey(APP.id)')
 open(os.path.join(root, "engine.js"), "w", encoding="utf-8").write(eng)
 
-page = head + """<script src="config.js"></script><script src="auth.js"></script>
+page = head + """<script src="config.js"></script><script src="auth.js"></script><script src="cloud.js"></script>
 </head>
 <body>
 <a href="index.html" id="hub-back" style="display:block;background:#1d3557;color:#fff;font:700 15px/1 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;padding:12px 16px;text-decoration:none">← 時代えらびにもどる</a>
@@ -66,4 +69,7 @@ tf = open(os.path.join(root, "tf.js"), encoding="utf-8").read()
 old = 'String(APP.id).indexOf("drill-")===0'
 assert tf.count(old) == 1, "tf.js の作りが変わった？"
 open(os.path.join(root, "tf.js"), "w", encoding="utf-8").write(tf.replace(old, "/^(hanbai-)?drill-/.test(APP.id)"))
+c = open(os.path.join(root, "cats.js"), encoding="utf-8").read()
+assert '"best_" + APP.id' in c
+open(os.path.join(root, "cats.js"), "w", encoding="utf-8").write(c.replace('"best_" + APP.id', 'HANBAI.bestKey(APP.id)'))
 print("play.html / engine.js を作りました")
