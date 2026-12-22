@@ -126,7 +126,7 @@ window.ITEMS = (function () {
     if (a.recall) memo.push("思い出せた " + a.recall + "問");
     if (a.tf) memo.push("正誤問題 " + a.tf + "問（2倍）");
     coinLog("問題に正解", a.n + "問（" + a.games.join("・") + "）", a.sum, a.bal - (a.extra || 0) - (a.bx || 0) - (a.kx || 0), memo.join("、"));
-    if (a.bx) coinLog("はじめの5分ボーナス", a.bn + "問ぶんが2倍", a.bx, a.bal - (a.extra || 0) - (a.kx || 0), "その日はじめて答えてから5分");
+    if (a.bx) coinLog("はじめの15分ボーナス", a.bn + "問ぶんが2倍", a.bx, a.bal - (a.extra || 0) - (a.kx || 0), "その日はじめて答えてから15分");
     if (a.kx) coinLog("打ち出の小づち", a.kn + "問ぶんが2倍", a.kx, a.bal - (a.extra || 0), "小づちを使ってから15分");
     if (a.extra) coinLog("朝のボーナスタイム", a.mn + "問ぶんが2倍", a.extra, a.bal, "6:00〜7:30");
   }
@@ -353,7 +353,7 @@ window.ITEMS = (function () {
   }
   function zukan(s) {
     var cs = DATA.cards, own = cs.filter(function (c) { return s.own[c.id]; }).length;
-    var h = '<p class="it-note">クイズで1回目に正解すると 🪙+10（正誤問題は2倍の 🪙+20）。きのうより前にまちがえた問題を1回目で正解すると「思い出せた！」で 🪙+10 のおまけ。<b>朝6:00〜7:30 は「朝のボーナスタイム」で、問題のコインがさらに2倍！</b>90秒以内に答えつづけて' + FOCUS_GACHA_MIN + '分たつと、1日1回「集中ガチャ」で宝箱がひとつ（ほかのタブに行くと0から）。相棒が出世してもコインがもらえるよ。カードは骨董屋で買おう。' + own + '</b> / ' + cs.length + '</span></div><div class="it-bar"><i style="width:' + (own / cs.length * 100) + '%"></i></div></div>';
+    var h = '<p class="it-note">クイズで1回目に正解すると 🪙+10（正誤問題は2倍の 🪙+20）。きのうより前にまちがえた問題を1回目で正解すると「思い出せた！」で 🪙+10 のおまけ。90秒以内に答えつづけて' + FOCUS_GACHA_MIN + '分たつと、1日1回「集中ガチャ」で宝箱がひとつ（ほかのタブに行くと0から）。相棒が出世してもコインがもらえるよ。カードは骨董屋で買おう。' + own + '</b> / ' + cs.length + '</span></div><div class="it-bar"><i style="width:' + (own / cs.length * 100) + '%"></i></div></div>';
     h += '<div class="it-f" data-f="era"><button type="button" data-x="" class="' + (fEra ? "" : "on") + '">ぜんぶ</button>' + DATA.eras.filter(function (e) { return cs.some(function (c) { return c.era === e; }); }).map(function (e) {
       var a = cs.filter(function (c) { return c.era === e; }), n = a.filter(function (c) { return s.own[c.id]; }).length;
       return '<button type="button" data-x="' + esc(e) + '" class="' + (fEra === e ? "on" : "") + '">' + esc(e) + '<small>' + n + '/' + a.length + '</small></button>';
@@ -513,30 +513,30 @@ window.ITEMS = (function () {
   var RECALL = 10;
   /* 朝のボーナスタイム：6:00〜7:30 は問題に正解したときのコイン（思い出せたボーナスもふくむ）が2倍（2026-12-09 木野さん）。端末の時計で判定 */
   var MORNING = [6 * 60, 7 * 60 + 30];
-  function isMorning() { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m >= MORNING[0] && m < MORNING[1]; }
-  /* はじめの5分ボーナス（2026-12-12 木野さん）：その日はじめて問題に答えたとき（正誤は問わない）から15分間は、
+  function isMorning() { return false; /* 販売版：朝の2倍はない */ var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m >= MORNING[0] && m < MORNING[1]; }
+  /* はじめの15分ボーナス（2026-12-12 木野さん）：その日はじめて問題に答えたとき（正誤は問わない）から15分間は、
      問題に正解したときのコインが2倍。朝のボーナスタイムと重なれば 2倍×2倍＝4倍。端末の時計で判定（s.boost {date, start}） */
-  var BOOST_LEN = 5 * 60000;
-  function boostStart() {
+  var BOOST_LEN = 15 * 60000;
+  function boostStart() { boostBadge(); return null; /* 販売版：はじめの2倍はない */
     if (opts.preview || !player()) return null;
     var s = load(), d = today();
     if (kozuchiLeft()) { boostBadge(); return null; }
     if (!s.boost || s.boost.date !== d) {
       s.boost = { date: d, start: Date.now() }; save(s);
-      setTimeout(function () { toast("🌟 今日はじめての回答！ ここから5分間コイン" + (isMorning() ? "4倍（朝のボーナスつき）" : "2倍") + "。" + FOCUS_GACHA_MIN + "分つづけて答えると 🎁 宝箱ガチャ！", 4500); }, 600);
+      setTimeout(function () { toast("🌟 今日はじめての回答！ ここから15分間コイン" + (isMorning() ? "4倍（朝のボーナスつき）" : "2倍") + "。" + FOCUS_GACHA_MIN + "分つづけて答えると 🎁 宝箱ガチャ！", 4500); }, 600);
     }
     boostBadge();
     return s.boost;
   }
-  function boostLeft() {
+  function boostLeft() { return 0; /* 販売版：はじめの2倍はない */
     var s = load(), b = s.boost;
     if (!b || b.date !== today()) return 0;
     var left = b.start + BOOST_LEN - Date.now();
     return left > 0 && left <= BOOST_LEN ? left : 0;
   }
   /* 打ち出の小づち（2026-12-12 木野さん）：骨董屋で1日1回だけ 200コイン。買ってから15分間、問題に正解したときのコインが2倍。
-     ほかのボーナスタイム（はじめの5分・朝のボーナスタイム）とはいっしょに使えない：その間は売り場をグレーアウト。
-     小づちの15分が朝のボーナスタイムにかかったら、その間は朝の2倍だけ（小づちの分はつかない）。小づちを先に使ったら、はじめの5分は小づちが終わってから次に答えたときに始まる（s.kozuchi {date, start}） */
+     ほかのボーナスタイム（はじめの15分・朝のボーナスタイム）とはいっしょに使えない：その間は売り場をグレーアウト。
+     小づちの15分が朝のボーナスタイムにかかったら、その間は朝の2倍だけ（小づちの分はつかない）。小づちを先に使ったら、はじめの15分は小づちが終わってから次に答えたときに始まる（s.kozuchi {date, start}） */
   var KOZUCHI_PRICE = 200, KOZUCHI_LEN = 15 * 60000, kozuchiT = null, KOZUCHI_IMG = BASE + "img/items/kozuchi.webp";
   function kozuchiLeft() {
     var k = load().kozuchi;
@@ -549,13 +549,13 @@ window.ITEMS = (function () {
     var A = ADM(), used = !A && s.kozuchi && s.kozuchi.date === today(), kl = kozuchiLeft(), bl = A ? 0 : boostLeft(), ok = s.coins >= KOZUCHI_PRICE;
     var mo = !A && isMorning();
     var why = kl ? "🔨 小づちタイム中！ あと " + mmss(kl) : used ? "今日はもう使ったよ。また明日！"
-      : bl ? "はじめの5分ボーナス中は使えないよ（あと " + mmss(bl) + "）" : mo ? "朝のボーナスタイム中（7:30まで）は使えないよ" : !ok ? "あと " + (KOZUCHI_PRICE - s.coins) + " コイン" : "";
+      : bl ? "はじめの15分ボーナス中は使えないよ（あと " + mmss(bl) + "）" : mo ? "朝のボーナスタイム中（7:30まで）は使えないよ" : !ok ? "あと " + (KOZUCHI_PRICE - s.coins) + " コイン" : "";
     var can = !used && !bl && !mo && ok;
     /* ボーナスや小づちが終わったら、売り場をかきなおす */
     var wait = bl || kl || (mo ? (function () { var d = new Date(); return (MORNING[1] - d.getHours() * 60 - d.getMinutes()) * 60000 - d.getSeconds() * 1000; })() : 0);
     if (wait > 0 && !kozuchiT) kozuchiT = setTimeout(function () { kozuchiT = null; refresh(); }, wait + 500);
     return '<div class="it-shelf it-mys it-kozuchi' + (can ? "" : " off") + '"><img class="kz" src="' + KOZUCHI_IMG + '" alt="打ち出の小づちのカード" data-kzzoom="1"><h3>🔨 打ち出の小づち</h3>' +
-      '<p class="lock">ふれば宝が出てくる、昔話の小づち。使ってから15分間、問題に正解したときのコインが2倍になるよ。1日1回だけ。ほかのボーナスタイムとはいっしょに使えないよ。</p>' +
+      '<p class="lock">ふれば宝が出てくる、昔話の小づち。使ってから15分間、問題に正解したときのコインが2倍になるよ。1日1回だけ。</p>' +
       '<p class="lock" style="font-size:13px">📜 おとぎ話「一寸法師」で、鬼が落としていった宝の小づち。ふると、お望みの物が出てくるといわれ、一寸法師はこの小づちで大きな体になった。一寸法師の話は、室町時代につくられた『御伽草子』に収められている。</p>' +
       '<button type="button" class="it-btn" data-kozuchi="1"' + (can ? "" : " disabled") + '>🔨 ' + KOZUCHI_PRICE + ' コインで使う</button>' +
       (why ? '<span class="lock" style="margin-left:6px">' + why + '</span>' : "") + '</div>';
@@ -659,7 +659,7 @@ window.ITEMS = (function () {
       setTimeout(function () { toast("⏱ " + FOCUS_GACHA_MIN + "分集中できた！ このステージが終わったら宝箱が開くよ", 3000); }, 1400);
       return;
     }
-    if (0) {
+    if (0) { /* 販売版：15分の+50はない */
       f.start = now; s.focus = f; s.coins += FOCUS_COIN; save(s);
       coinLog("集中ボーナス", "15分つづけて答えた", FOCUS_COIN, s.coins);
       setTimeout(function () { toast("⏱ 15分集中できた！ 集中ボーナス 🪙+" + FOCUS_COIN, 3000); }, 1400);
@@ -805,7 +805,7 @@ window.ITEMS = (function () {
     }
     delete s.miss[k];
     if (!got) { save(s); return; }
-    /* はじめの5分で2倍、朝のボーナスタイムでさらに2倍（重なれば4倍） */
+    /* はじめの15分で2倍、朝のボーナスタイムでさらに2倍（重なれば4倍） */
     var kz = kozuchiLeft() && !isMorning() ? 1 : 0;
     var bx = (kz || (!kozuchiLeft() && boostLeft())) ? got : 0;
     var extra = isMorning() ? got + bx : 0;
@@ -815,7 +815,7 @@ window.ITEMS = (function () {
     if (ansAgg.games.indexOf(r.title || r.game) < 0) ansAgg.games.push(r.title || r.game);
     if (!ansT) ansT = setTimeout(flushAns, 180000);
     if (mul > 1) msg += " 正誤問題は2倍！";
-    var bname = kz ? "打ち出の小づち" : "はじめの5分";
+    var bname = kz ? "打ち出の小づち" : "はじめの15分";
     if (bx && extra) msg += " " + bname + "×朝のボーナスタイムで4倍！";
     else if (bx) msg += " " + bname + "で2倍！";
     else if (extra) msg += " 朝のボーナスタイムでさらに2倍！";
