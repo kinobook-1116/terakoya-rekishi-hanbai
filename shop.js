@@ -155,7 +155,7 @@
       if (!HANBAI.ready()) { asked = true; return render(); }
       fetch(HANBAI_CFG.EXEC, { credentials: "omit" }).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (g) {
         if (info) return; // 待っているあいだにログインした
-        asked = true; if (g && g.ok) info = { shop: g.shop || null }; render();
+        asked = true; if (g && g.ok) info = { shop: g.shop || null }; render(); if (typeof draw === "function") draw(null); // 時代の表示も、売り出し中かどうかに合わせる
       });
     },
     render: render, page: page, thanks: thanks, one: function (e) { return ones().filter(function (x) { return x[0] === e; })[0]; }, open: function () { return !!(info && info.shop); }

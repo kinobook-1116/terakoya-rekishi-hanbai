@@ -89,7 +89,9 @@ h = re.sub(r"var SUBJ = \[.*?\];", 'var SUBJ = [{ id: "shakai", n: "社会", u: 
 h = sub(h, "/sim-mongol/.test(location.pathname)", "/sim-mongol/.test(location.search)")
 h = "/* tools/port_rewards.py が作る（もとはゲーム館の hubkit.js）。直接直さない */\n" + h
 open(os.path.join(root, "hubkit.js"), "w", encoding="utf-8").write(h)
-shutil.copy(os.path.join(src, "furigana.js"), os.path.join(root, "furigana.js"))
+fu = open(os.path.join(src, "furigana.js"), encoding="utf-8").read()
+if '"準備中"' not in fu: fu = sub(fu, "window.FURIGANA={", 'window.FURIGANA={"準備中": "", ')  # よみが空＝よけ。「準備中」が「備中＝びっちゅう」にならない
+open(os.path.join(root, "furigana.js"), "w", encoding="utf-8").write(fu)
 
 # ---------- 絵とカードの表 ----------
 os.makedirs(os.path.join(root, "data"), exist_ok=True)
