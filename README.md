@@ -57,7 +57,7 @@ python3 tools/refresh.py ../rekishi-game <出す先のフォルダ>
 
 ## 問題に出す写真
 
-- 販売版に入れてよい写真は `tools/build_photos.py` の `OK_PHOTOS` に書く（木野さんが決める。全部なら `"all"`）。`img/q/` と出典の表 imgsrc.js ができる
+- 販売版に入れてよい写真は `tools/build_photos.py` の `OK_PHOTOS` に書く（2026-12-22 木野さん「全部入れる」→ `"all"`）。`img/q/` と出典の表 imgsrc.js ができる
 - 入れていない写真の問題は、画面（photos.js）が自動で外す。問題ファイルには入ったままなので、あとで写真を入れても書き出し直さなくてよい
 
 ## 相談役の地図
