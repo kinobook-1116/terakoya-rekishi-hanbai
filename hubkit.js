@@ -115,7 +115,7 @@ window.HUBKIT = (function () {
     o = o || {}; if (!player()) return "";
     var k = qkey(o), st = qstat(o); shown[k] = 1;
     addCss();
-    var cn = o.mini ? "" : coinTag(k);
+    var cn = o.mini ? "" : coinTag(k, o.kind);
     if (!st) return cn ? '<div class="hk-qline">' + cn + '</div>' : "";
     var pct = Math.round(st.ok / st.n * 100), cls = pct >= 80 ? "hi" : pct >= 50 ? "mid" : "lo";
     /* 直近5回の1回目（左が古く、右はしが最新）：🔴ヒントなしで正解　🔵4択にして正解　❌まちがい */
@@ -127,15 +127,26 @@ window.HUBKIT = (function () {
   }
   /* 稼げる問題の目印（items.js の ITEMS.earn）。1回目で正解するとコインがもらえるか、きょうはもうもらったか */
   var EARN = {
-    coin: ["on", "🪙 1回目で正解すると コイン"],
-    recall: ["on rc", "🪙✨ 思い出せたら おまけつき"],
+    coin: ["on", "🪙 1回目で正解すると "],
+    recall: ["on rc", "🪙✨ 思い出せたら "],
     done: ["off", "✔ きょうの コインはもらったよ（れんしゅう）"],
     used: ["off", "✔ きょうは おしまい（れんしゅう）"],
     review: ["off rv", "🔁 まちがえた問題：コインは「復習」でもらえるよ"],
     page: ["off", "🔁 れんしゅう（コインはなし）"]
   };
   function earnOf(k) { try { return window.ITEMS && ITEMS.earn ? ITEMS.earn(k) : ""; } catch (e) { return ""; } }
-  function coinTag(k) { var e = EARN[earnOf(k)]; return e ? '<span class="hk-earn ' + e[0] + '">' + e[1] + '</span>' : ""; }
+  /* 金額は、いまの倍率をかけて実際にもらえる額（items.js の ITEMS.payText。2026-12-22 木野さん）。
+     ならべかえ・流れは組を完答したときにまとめて入るので「1つにつき」 */
+  function coinTag(k, kind) {
+    var w = earnOf(k), e = EARN[w]; if (!e) return "";
+    var t = e[1];
+    if (w === "coin" || w === "recall") {
+      if (/：\d+番目$|^流れ「/.test(k.split("|")[2] || "")) t = "🪙 ぜんぶ1回で ならべると 1つにつき ";
+      var pt = ""; try { pt = ITEMS.payText(kind || "", w === "recall"); } catch (x) { }
+      t += pt ? '<b data-pay="' + (kind || "") + "|" + (w === "recall" ? 1 : 0) + '">' + pt + '</b>' : "コイン";
+    }
+    return '<span class="hk-earn ' + e[0] + '">' + t + '</span>';
+  }
   /* ステージやリストの横に出す小さい目印。keysList は問題ごとの key の配列の配列（1問が段階に分かれるときのため） */
   function earnCount(keysList) {
     var n = 0, rc = 0, rv = 0, all = 0;

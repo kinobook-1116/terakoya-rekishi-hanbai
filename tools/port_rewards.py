@@ -29,6 +29,8 @@ s = sub(s, "function ADM() { return !!(window.ADMIN && ADMIN.on); }", "function 
 # はじめの2倍はなし：始まらず、残り時間もいつも0
 s = sub(s, "  function boostStart() {", "  function boostStart() { boostBadge(); return null; /* 販売版：はじめの2倍はない */")
 s = sub(s, "  function boostLeft() {", "  function boostLeft() { return 0; /* 販売版：はじめの2倍はない */")
+# 問題の上に出す額（+10コイン）も、2倍になるのは小づちだけ
+s = sub(s, "if (kl ? !mo : boostLeft() || !s.boost || s.boost.date !== today()) x = 2;", "if (kl) x = 2; /* 販売版：2倍は小づちだけ */")
 s = sub(s, "/sougou\\.html/.test(location.pathname) && /mode=(review|nigate)/.test(location.search)", "/[?&]review=1/.test(location.search)")
 s = sub(s, "var RV_GAMES = /^(drill-[a-z0-9]+|", "var RV_GAMES = /^(hanbai-drill-[a-z0-9]+|drill-[a-z0-9]+|")
 # 集中ボーナス（15分ごとの+50）はなし。集中ガチャ（10分・1日1回）は残す

@@ -31,12 +31,17 @@ window.ITEMS = (function () {
     if (ADM() && DATA) DATA.eras.forEach(function (e) { s.shop[e] = 1; });
     return s;
   }
-  function save(s) { earnCtx = null; try { localStorage.setItem(key(), JSON.stringify(s)); } catch (e) { } try { if (statEl) statEl.querySelector(".c b").textContent = s.coins; } catch (e) { } }
+  function save(s) { earnCtx = null; try { localStorage.setItem(key(), JSON.stringify(s)); } catch (e) { } try { showCoins(s.coins); } catch (e) { } }
+  /* 残高の表示は、下の帯と図鑑・骨董屋の上の2か所。いつもいっしょに書きかえる */
+  function showCoins(n) {
+    if (statEl) statEl.querySelector(".c b").textContent = n;
+    if (root) [].slice.call(root.querySelectorAll(".it-coin b")).forEach(function (b) { b.textContent = n; });
+  }
   function byId(id) { for (var i = 0; i < DATA.cards.length; i++) if (DATA.cards[i].id === id) return DATA.cards[i]; return null; }
   function rar(c) { return DATA.rarities[String(c.rarity)]; }
   function stars(c) { return c.rarity === 5 ? "✦ シークレット ✦" : new Array(c.rarity + 1).join("★"); }
   var opts = {};
-  /* 管理人モード（admin.js）：たなは全部開く・コインの「1日1回」「1回目だけ」なし・小づちはいつでも・ためしパネルを出す */
+  /* 管理人モード（admin.js）：たなは全部開く・小づちはいつでも（コインのきまりは、あそぶ人と同じ）・ためしパネルを出す */
   function ADM() { return false; }
 
   /* ---------- 入手・コイン ---------- */
@@ -253,7 +258,7 @@ window.ITEMS = (function () {
     "@media(prefers-reduced-motion:reduce){.it-get .face{animation:none}.face{transition:none}}" +
     ".it-try{margin:22px 0 0;padding:12px 14px;border:2px dashed #d8452f;border-radius:16px}" +
     ".it-try b{color:#d8452f}" +
-    ".it-nudge{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:9550;background:#1d3557;color:#fff;font:800 17px/1.5 'Zen Maru Gothic',sans-serif;padding:12px 22px;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.25);text-align:center;max-width:92vw;pointer-events:none}" +
+    ".it-nudge{margin:0 0 12px;background:#1d3557;color:#fff;font:800 17px/1.5 'Zen Maru Gothic',sans-serif;padding:12px 22px;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.25);text-align:center}.it-nudge.fl{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:9550;max-width:92vw}" +
     ".hk-bar.it-stbar{flex-wrap:wrap;padding-top:0}" +
     ".it-stat{flex:0 0 100%;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:6px 8px 4px;margin-bottom:2px;border-bottom:1px dashed #e6d9bf;font:800 13px/1.2 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;color:#6b4c00}" +
     ".hk-bar .it-stat .c{flex:0 0 auto;max-width:none;flex-direction:row;align-items:center;gap:4px;background:#fff6d8;border:2px solid #e9c95c;border-radius:99px;padding:2px 10px;font:900 14px/1.2 'Zen Maru Gothic',sans-serif;color:#6b4c00;cursor:pointer}.it-stat .c b{font-size:16px}.it-stat .c small{font-size:11px}" +
@@ -261,13 +266,14 @@ window.ITEMS = (function () {
     ".it-stat.kz .t,.it-stat.bs .t{background:#fff6d8;border:2px solid #e9c95c;border-radius:99px;padding:1px 10px 1px 3px}.it-stat.bs .t{padding-left:10px}" +
     ".it-stat .t img{height:26px;width:auto;border-radius:4px}.it-stat .t b{color:#c0392b;font-size:15px}.it-stat .t i{font-style:normal;font-weight:900;font-variant-numeric:tabular-nums;color:#c0392b}" +
     ".it-stat .t em{font-style:normal}@media (max-width:359px){.it-stat{padding:3px 4px 2px}.hk-bar .it-stat .c small,.it-stat .t em{display:none}}" +
-    "body.hk-has-bar.it-stat-on{padding-bottom:124px}body.it-stat-on .bd-float{bottom:118px}body.it-stat-on .it-nudge{bottom:126px}" +
+    "body.hk-has-bar.it-stat-on{padding-bottom:124px}body.it-stat-on .bd-float{bottom:118px}body.it-stat-on .it-nudge.fl{bottom:126px}" +
     "@media (prefers-color-scheme:dark){.it-stat{border-color:#2f425a}}" +
     ".it-kozuchi:after{content:'';display:block;clear:both}.it-kozuchi img.kz{float:left;width:110px;margin:0 14px 6px 0;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:zoom-in}" +
     ".it-kozuchi.off>*:not(img.kz){filter:grayscale(1);opacity:.6}.it-kozuchi.off img.kz{filter:grayscale(1);opacity:.6}" +
     ".it-kzcard{position:fixed;right:10px;top:52px;z-index:9500;width:104px;background:#fff6d8;border:2px solid #e9c95c;border-radius:12px;padding:5px;box-shadow:0 4px 14px rgba(0,0,0,.22);text-align:center;pointer-events:none;font:800 13px/1.35 'Zen Maru Gothic',sans-serif;color:#6b4c00}" +
     ".it-kzcard img{display:block;width:100%;border-radius:7px}.it-kzcard span{display:block;margin-top:4px}.it-kzcard b{color:#c0392b;font-size:15px}" +
     ".it-boost{position:fixed;right:10px;top:10px;z-index:9500;background:#fff6d8;border:2px solid #e9c95c;color:#6b4c00;font:800 14px/1 'Zen Maru Gothic',sans-serif;padding:7px 12px;border-radius:99px;box-shadow:0 3px 10px rgba(0,0,0,.15);pointer-events:none}.it-boost b{color:#c0392b;font-size:16px}" +
+    ".it-nudge{position:relative;padding-right:46px!important}.it-nudge .nx{position:absolute;right:4px;top:4px;width:36px;height:36px;border:0;background:none;color:#fff;font-size:18px;cursor:pointer}" +
     ".it-nudge b{color:#f5d77a;font-size:20px}.it-nudge span{font-size:15px;font-weight:700}" +
     /* コインのお知らせは右上のすみに小さく（問題文に重ならないように。2026-12-21 Museの報告） */
     ".it-toast{position:fixed;right:8px;top:4px;z-index:9600;background:#fff6d8;border:2px solid #e9c95c;color:#6b4c00;font:900 14px/1.3 'Zen Maru Gothic',sans-serif;padding:4px 12px;border-radius:16px;width:max-content;max-width:min(260px,calc(100vw - 16px));box-sizing:border-box;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.12);animation:it-up 1.3s ease-out forwards;pointer-events:none}" +
@@ -506,7 +512,7 @@ window.ITEMS = (function () {
   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function toast(t, ms) {
     addCss();
-    var e = document.createElement("div"); e.className = "it-toast"; e.textContent = t; document.body.appendChild(e);
+    var e = document.createElement("div"); e.className = "it-toast"; e.textContent = t; e.style.animationDuration = (ms || 1300) + "ms"; document.body.appendChild(e);
     setTimeout(function () { e.remove(); }, ms || 1300);
   }
   /* 1回目で正解：コイン（同じ問題は1日1回まで。相棒の経験値と同じ考え方） */
@@ -595,7 +601,7 @@ window.ITEMS = (function () {
   }
   function statCoins() {
     var el = statMount(); if (!el) return;
-    el.querySelector(".c b").textContent = load().coins;
+    showCoins(load().coins);
   }
   function boostBadge() {
     if (!document.body) return;
@@ -636,7 +642,9 @@ window.ITEMS = (function () {
   function statInit() { setTimeout(boostBadge, 0);
     if (/(^|\/)(index\.html)?$/.test(location.pathname)) setTimeout(openWaiting, 1200); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", statInit); else statInit();
-  window.addEventListener("storage", function (e) { if (e.key === key()) statCoins(); });
+  window.addEventListener("storage", function (e) { if (e.key === key()) refresh(); });
+  /* 「もどる」で前の画面がそのまま出たとき（ブラウザの控え）も、いまの残高にする */
+  window.addEventListener("pageshow", function (e) { if (e.persisted) { earnCtx = null; refresh(); } });
   function dayStart() { var d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
   /* 集中ボーナス（2026-12-10 木野さん）：答えと答えの間が90秒以内のまま15分続いたら 🪙+50。続ければ15分ごとに何回でも。
      ほかのタブで動画を見はじめるなどして90秒あくと、そこから数えなおし。ページをまたいでも続く（localStorage の s.focus {start, last}） */
@@ -701,16 +709,20 @@ window.ITEMS = (function () {
     var f = load().focus; if (!f || !gachaReady(load()) || f.g === today()) return;
     nudgeOff(); addCss();
     nudgeEl = document.createElement("div"); nudgeEl.className = "it-nudge"; nudgeEl.setAttribute("role", "status");
-    document.body.appendChild(nudgeEl);
+    nudgeEl.innerHTML = '<div></div><button type="button" class="nx" aria-label="とじる">✕</button>';
+    /* 結果のカードの上に、ふつうの行として入れる（前は画面の下に浮かせていて、ボタンに重なった。2026-12-22 Museの報告） */
+    var app = document.getElementById("app"), mk = nudgeEl;
+    setTimeout(function () { if (nudgeEl === mk) { if (app && app.querySelector(".opt,.choice,#ansIn,.bin,.mapbox")) { nudgeOff(); return; } if (app) app.insertBefore(mk, app.firstChild); else { mk.classList.add("fl"); document.body.appendChild(mk); } mk._in = 1; } }, 80);
     function tick() {
       var f2 = load().focus, now = Date.now();
-      if (!f2) { nudgeOff(); return; }
+      if (!f2 || (nudgeEl._in && !nudgeEl.isConnected)) { nudgeOff(); return; }
       var left = Math.ceil((FOCUS_GAP - (now - f2.last)) / 1000);
-      if (left <= 0) { nudgeEl.innerHTML = "⏱ 集中タイムがきれちゃった… つぎの問題からまた0分スタート"; clearInterval(nudgeT); nudgeT = null; setTimeout(nudgeOff, 5000); return; }
+      if (left <= 0) { nudgeEl.firstChild.innerHTML = "⏱ 集中タイムがきれちゃった… つぎの問題からまた0分スタート"; clearInterval(nudgeT); nudgeT = null; setTimeout(nudgeOff, 5000); return; }
       var min = Math.floor((now - f2.start) / 60000), gc = gachaReady(load()) && f2.g !== today(); if (!gc) { nudgeOff(); return; }
       var rest = Math.max(1, Math.ceil(((gc ? FOCUS_GACHA_LEN : FOCUS_LEN) - (now - f2.start)) / 60000));
-      nudgeEl.innerHTML = "⏱ 集中タイム <b>" + min + "分</b>　あと" + rest + "分で " + (gc ? "🎁 宝箱ガチャ" : "🪙+" + FOCUS_COIN) + "！<br><span>つぎのステージへ。<b>" + left + "秒</b>以内に答えれば つづくよ</span>";
+      nudgeEl.firstChild.innerHTML = "⏱ 集中タイム <b>" + min + "分</b>　あと" + rest + "分で " + (gc ? "🎁 宝箱ガチャ" : "🪙+" + FOCUS_COIN) + "！<br><span>つぎのステージへ。<b>" + left + "秒</b>以内に答えれば つづくよ</span>";
     }
+    nudgeEl.onclick = function (e) { if (e.target.closest(".nx")) nudgeOff(); };
     tick(); nudgeT = setInterval(tick, 1000);
   }
   /* ---------- 稼げる問題の目印（2026-12-14 木野さん：稼げる問題がひと目でわかるように） ----------
@@ -729,7 +741,6 @@ window.ITEMS = (function () {
   var REVIEW_PAGE = /[?&]review=1/.test(location.search);
   function rule(keys, k, review, prevWrong, ok) {
     var rk = "rv|" + k;
-    if (ADM()) return ok;
     if (review) {
       if (keys[k] === 1 || keys[rk]) return false;
       keys[rk] = ok ? 1 : "x"; return ok;
@@ -748,7 +759,6 @@ window.ITEMS = (function () {
   function wasWrong(k) { if (!reviewable(k)) return false; try { var x = (JSON.parse(localStorage.getItem("hanbai-review:" + player()) || "{}") || {})[k]; return !!(x && x.lastFirst === "×"); } catch (e) { return false; } }
   function earn(k, mode) {
     if (!player()) return "";
-    if (ADM()) return "coin";
     if (pageSeen[k]) return "page";
     /* 一度にたくさん数えるとき（ホーム・品詞）のために、記録の読みこみは同じ流れの中で1回だけにする */
     if (!earnCtx) {
@@ -764,8 +774,24 @@ window.ITEMS = (function () {
       return old && !(s.recall && s.recall[k]) ? "recall" : "coin";
     }
     if (keys[k]) return keys[k] === "x" ? "used" : "done";
-    return wrong ? "review" : "coin";
+    if (wrong) return "review";
+    return s.miss && s.miss[k] && s.miss[k] < dayStart() && !(s.recall && s.recall[k]) ? "recall" : "coin";
   }
+  /* いま1回目で正解したら、実際に何コインもらえるか（onAnswer と同じ計算。2026-12-22 木野さん：金額を出す）
+     → {n:コイン, x:倍率}。今日まだ答えていなければ、その1問からはじめの15分の2倍がつく */
+  function pay(kind, recall) {
+    var s = load(), mo = isMorning(), kl = kozuchiLeft(), x = 1;
+    if (kl) x = 2; /* 販売版：2倍は小づちだけ */
+    if (mo) x *= 2;
+    return { n: (COIN + (recall ? RECALL : 0)) * (kind === "正誤" ? 2 : 1) * x, x: x };
+  }
+  function payText(kind, recall) { var p = pay(kind, recall); return "+" + p.n + "コイン" + (p.x > 1 ? "（いま" + p.x + "倍）" : ""); }
+  /* 2倍タイムが始まった・終わったら、問題の上の額も書きかえる */
+  setInterval(function () {
+    [].slice.call(document.querySelectorAll("[data-pay]")).forEach(function (e) {
+      var a = e.getAttribute("data-pay").split("|"), t = payText(a[0], a[1] === "1"); if (e.textContent !== t) e.textContent = t;
+    });
+  }, 1000);
   /* かたまり（1問が段階に分かれる問題）は、どれか1つでも「もらえる」ならもらえる */
   function earnAny(keys, mode) {
     var R = { "": 0, page: 1, review: 2, used: 2, done: 2, coin: 3, recall: 4 }, best = "";
@@ -775,7 +801,7 @@ window.ITEMS = (function () {
   function onAnswer(r, quiet) {
     if (r && r.ev === "回答" && !r.setDone) { nudgeOff(); pageSeen[[r.game, r.sec, r.q, r.step || ""].join("|")] = 1; }
     if (player() && r && r.ev === "回答" && !r.setDone) { try { focusTick(); } catch (e) { } try { boostStart(); } catch (e) { } }
-    if (!player() || !r || r.ev !== "回答" || (r.tryNo !== 1 && !ADM())) return;
+    if (!player() || !r || r.ev !== "回答" || r.tryNo !== 1) return;
     var s = load(), d = today(), now = Date.now();
     var k = [r.game, r.sec, r.q, r.step || ""].join("|");
     s.miss = s.miss || {}; s.recall = s.recall || {};
@@ -785,12 +811,15 @@ window.ITEMS = (function () {
     if (r.ok === "×") {
       if (!s.recall[k]) s.miss[k] = s.miss[k] || now;
       rule(s.day.keys, k, review, prevWrong, false);
+      /* 書いてまちがえたあと、4択にして当ててもコインは出さない（はじめから「わからない」で4択にしたときは、4択の1回目で出る） */
+      if (r.step === "記述" && r.ans !== "（わからない）" && String(r.note || "").indexOf("読みは合っている") < 0) s.day.keys["w4|" + k] = 1;
       save(s); return;
     }
     if (r.ok !== "○") return;
     /* ペア合わせは完答のときだけ（組が終わったら buddy.js の pairDone → pairSet でまとめてわたす） */
     /* ならべかえ・流れも、組を1回もまちがえずに並べたときだけ（2026-12-20 木野さん「1回目で正解したときだけ満額」） */
     if ((r.kind === "ペア" || r.kind === "ならべかえ" || r.kind === "流れ") && !r.setDone) return;
+    if (r.step === "4択で再挑戦" && s.day.keys["w4|" + [r.game, r.sec, r.q, "記述"].join("|")]) { save(s); return; }
     /* 正誤問題（説明文を読んでえらぶ）はコイン2倍 */
     var mul = r.kind === "正誤" ? 2 : 1;
     var got = 0, msg = "";
@@ -800,7 +829,7 @@ window.ITEMS = (function () {
       var rv = null; try { rv = (JSON.parse(localStorage.getItem("hanbai-review:" + player()) || "{}") || {})[k]; } catch (x) { }
       var old = (s.miss[k] && s.miss[k] < dayStart()) || (prevWrong && rv && (rv.at || 0) < dayStart());
       if (old && !s.recall[k]) { s.recall[k] = 1; got += RECALL * mul; msg = " 思い出せた！"; }
-    } else if (prevWrong && !review && !ADM()) {
+    } else if (prevWrong && !review) {
       toast("🔁 まちがえたことのある問題は、復習で解くとコインがもらえるよ", 2400);
     }
     delete s.miss[k];
@@ -820,7 +849,7 @@ window.ITEMS = (function () {
     else if (bx) msg += " " + bname + "で2倍！";
     else if (extra) msg += " 朝のボーナスタイムでさらに2倍！";
     if (quiet) return { got: got + bx + extra, msg: msg };
-    toast("🪙 +" + (got + bx + extra) + msg); refresh();
+    toast("🪙 +" + (got + bx + extra) + msg, msg ? 2400 : 1300); refresh();
   }
   /* ペア合わせの組が終わったとき（buddy.js の pairDone から）。完答なら、組のペアごとのコインをまとめて1回だけ知らせる。
      まちがえがあった組はコインなし（2026-12-14 木野さん：組み合わせ問題は完答で正解） */
@@ -1006,5 +1035,5 @@ window.ITEMS = (function () {
   });
 
   return { mount: mount, refresh: refresh, addCoins: addCoins, pairSet: pairSet, grant: grant, unlockEra: unlockEra, drawBox: drawBox,
-    state: load, ready: loadData, onAnswer: onAnswer, earn: earn, earnAny: earnAny, rule: rule, wasWrong: wasWrong, onClear: onClear, bonus: bonus, buyBox: buyBox };
+    state: load, ready: loadData, onAnswer: onAnswer, payText: payText, earn: earn, earnAny: earnAny, rule: rule, wasWrong: wasWrong, onClear: onClear, bonus: bonus, buyBox: buyBox };
 })();
