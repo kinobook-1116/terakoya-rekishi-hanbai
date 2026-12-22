@@ -15,6 +15,7 @@
     L.wrong.forEach(function (x) { var m = /^hanbai-drill-([a-z0-9]+)(?:-[a-z]+)?$/.exec(x.g || ""); if (!m || x.rest) return; want[x.key] = 1; if (eras.indexOf(m[1]) < 0) eras.push(m[1]); });
     if (!eras.length) return Promise.resolve({ ok: true, empty: "まちがえた問題はありません。ドリルで1回目にまちがえた問題が、ここに集まります。" });
     return Promise.all(eras.map(getEra)).then(function (rs) {
+      if (!rs.some(function (j) { return j && j.ok; })) return rs[0]; // お試しが終わったときなど、どの時代も読めない
       var stages = [], first = null;
       rs.forEach(function (j, i) {
         if (!j || !j.ok) return; var A = j.app; first = first || A;
@@ -45,7 +46,7 @@
   }
   (REVIEW ? buildReview() : getEra(ERA)).then(function (j) {
     if (!j || !j.ok) {
-      var why = { login: "もう一度ログインしてください。", locked: "この時代はまだ購入されていません。", soon: "この時代は準備中です。", limit: "きょうはたくさん遊びました。また明日！" };
+      var why = { login: "もう一度ログインしてください。", locked: "この時代を遊ぶには、申し込みがいります。相棒とカードの記録は、消えずに残っています。", soon: "この時代は準備中です。", limit: "きょうはたくさん遊びました。また明日！" };
       if (j && j.err === "login") { location.replace("index.html"); return; }
       return msg((j && why[j.err]) || "よみこめませんでした。時間をおいてもう一度ためしてください。");
     }

@@ -1,0 +1,144 @@
+/* 2週間無料・申し込みの画面（ホームの帯、#plan、支払いのあとの #thanks）。
+   値段・日付・支払いページのURLは、すべて GAS（スプレッドシートの「商品」「設定」）から来る。ここには書かない。
+   売り出す前（shop が来ないとき）と、古い GAS のときは、何も出さない */
+(function () {
+  /* 特定商取引法の表記（tokushoho.html）を公開したら true にする */
+  var TOKUSHOHO = false;
+  var info = null, asked = false;
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function yen(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ",") + "円"; }
+  function day(d) { var a = d.split("-"); return +a[1] + "月\u2060" + +a[2] + "日"; } // 間の見えない字は、月と日のあいだで行が分かれないように
+  function fullDay(d) { return +d.split("-")[0] + "年" + day(d); }
+  var css = ".sp-bar{border-radius:14px;padding:12px 14px;background:#e1f3e8;border:2px solid #bfe3cc}.sp-bar.soon{background:#fff8e1;border-color:#f0d58a}.sp-bar b{font-weight:800}" +
+    ".sp-bar p{margin:0}.sp-bar .small{margin-top:4px}" +
+    ".sp-end{display:flex;gap:14px;align-items:center}.sp-end img{width:92px;height:auto;flex:none}" +
+    ".sp-btn{display:inline-block;margin-top:10px;background:#1d3557;color:#fff;border:0;border-radius:12px;padding:12px 20px;font-size:16px;font-weight:800;line-height:1.4;text-decoration:none;cursor:pointer}" +
+    ".sp-btn.sub{background:#fff;color:#1d3557;border:2px solid #1d3557}.sp-btn[aria-disabled=true]{opacity:.4;cursor:default}" +
+    ".sp-plan{border:2px solid var(--line);border-radius:16px;padding:16px;background:#fff;margin-top:14px}.sp-plan.best{border:3px solid #b8862b;background:#fffaf0}" +
+    ".sp-plan h3{margin:0;font-size:18px;font-weight:800;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp-tag{font-size:13px;font-weight:800;background:#b8862b;color:#fff;border-radius:99px;padding:2px 10px}.sp-tag.kinen{background:#c8463a}" +
+    ".sp-price{font-weight:800;font-size:34px;line-height:1.3;margin:4px 0}.sp-price small{font-size:15px;font-weight:700;color:var(--sub)}.sp-plan.sub .sp-price{font-size:25px}" +
+    ".sp-plan ul{margin:8px 0 0;padding-left:1.3em}.sp-plan li{margin:3px 0}" +
+    ".sp-ok{display:flex;gap:10px;align-items:flex-start;margin-top:16px;padding:12px;border-radius:12px;background:#f3ead9;font-weight:700}.sp-ok input{width:22px;height:22px;flex:none;margin:2px 0 0}" +
+    ".sp-law{margin:18px 0 0;font-size:15px}.sp-law div{border-top:1px solid var(--line);padding:10px 0}.sp-law dt{font-weight:800}.sp-law dd{margin:2px 0 0}";
+  var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+
+  function plans() { return info && info.shop && info.shop.plans || {}; }
+  function state() { return info && info.plan || { kind: "none" }; }
+  function portal(label, cls) { var u = info && info.shop && info.shop.portal; return u ? '<a class="' + (cls || "") + '" href="' + esc(u) + '" target="_blank" rel="noopener">' + label + "</a>" : ""; }
+
+  /* 相棒とカード（この端末の記録。クラウドから読みこんだあとに描き直す） */
+  function mine() {
+    var o = { name: "", img: "", cards: 0 };
+    try {
+      var u = (HANBAI.user() || {}).email || "", b = JSON.parse(localStorage.getItem("hanbai-buddy:" + u) || "null"), it = JSON.parse(localStorage.getItem("hanbai-items:" + u) || "null");
+      if (b && b.cur && b.pets[b.cur] && /^[a-z]+$/.test(b.cur)) {
+        var p = b.pets[b.cur], lv = [0, 10, 30, 70, 150].filter(function (x) { return (p.xp || 0) >= x; }).length; // 位は buddy.js の TH と同じ
+        o.name = p.name || ""; o.img = "img/buddy/" + b.cur + "_" + lv + ".webp";
+      }
+      if (it && it.own) o.cards = Object.keys(it.own).filter(function (k) { return it.own[k]; }).length;
+    } catch (e) { }
+    return o;
+  }
+
+  /* ホームの帯 */
+  function bar() {
+    var el = $("planbar"); if (!el) return;
+    var p = state(), h = "", soon = false, more = '<a class="sp-btn sub" href="#plan">おうちの人へ：申し込みのご案内</a>';
+    if (!info || !info.shop) { el.hidden = true; return; }
+    if (!HANBAI.loggedIn()) {
+      h = "<p><b>🎁 はじめの" + weeks() + "は、全時代が無料</b></p><p class=\"small\">Googleでログインした日から使えます。カードの登録はいりません。期限が来ると自動で止まり、料金はかかりません。</p><p class=\"small\"><a href=\"#plan\">そのあとの料金（おうちの人へ）</a></p>";
+    } else if (p.kind === "trial") {
+      soon = p.left <= 3;
+      h = "<p><b>🎁 無料でお試し中：" + (p.left ? "あと" + p.left + "日" : "きょうまで") + "</b>（" + day(p.until) + "まで）</p><p class=\"small\">全時代で遊べます。期限が来ると自動で止まり、料金はかかりません。" + (soon ? "相棒とカードの記録は、そのあとも残ります。" : "") + "</p>" + (soon ? more : "<p class=\"small\"><a href=\"#plan\">続けて使うには（おうちの人へ）</a></p>");
+    } else if (p.kind === "ended") {
+      var m = mine(), who = m.name ? "相棒の「" + esc(m.name) + "」" : m.img ? "相棒" : "", keep = [who, m.cards ? "お宝カード" + m.cards + "種類" : ""].filter(String).join("と、");
+      soon = true;
+      h = '<div class="sp-end">' + (m.img ? '<img src="' + esc(m.img) + '" alt="">' : "") + "<div><p><b>" + (p.was === "trial" ? "無料のお試しは" + day(p.until) + "で終わりました" : "月額のご利用は" + day(p.until) + "で終わりました") + "</b></p><p class=\"small\">" +
+        (keep ? keep + "は、消えずに待っています。申し込むと、続きから遊べます。" : "これまでの記録は残っています。申し込むと、続きから遊べます。") + (p.state === "failed" ? "引き落としができなかったため止まっています。" + portal("カードを変更する") : "") + "</p>" + more + "</div></div>";
+    } else if (p.kind === "month") {
+      soon = p.state === "failed";
+      h = p.state === "failed" ? "<p><b>⚠️ 月額の引き落としができませんでした</b></p><p class=\"small\">" + day(p.until) + "までは、このまま使えます。おうちの人に、カードを確かめてもらってください。</p>" + portal("月額の解約・カードの変更", "sp-btn")
+        : "<p><b>月額で利用中</b>（" + (p.state === "canceled" ? "解約ずみ。" + day(p.until) + "まで使えます" : "次の更新日 " + day(p.until)) + "）</p><p class=\"small\">" + portal("月額の解約・カードの変更") + (plans().life ? '　<a href="#plan">買い切りにかえる</a>' : "") + "</p>";
+    } else if (p.kind === "pass" && p.until) h = "<p><b>" + fullDay(p.until) + "まで使えます</b></p><p class=\"small\"><a href=\"#plan\">そのあとも使うには（おうちの人へ）</a></p>";
+    else { el.hidden = true; return; } // 買い切り・期限なし
+    el.hidden = false; el.innerHTML = '<div class="sp-bar' + (soon ? " soon" : "") + '">' + h + "</div>";
+  }
+  function weeks() { var n = info.shop.trialDays; return n % 7 ? n + "日間" : n / 7 + "週間"; }
+
+  /* 申し込みの画面 */
+  function page() {
+    var el = $("planview"); if (!el) return;
+    var ps = plans(), L = ps.life, M = ps.month, p = state(), login = HANBAI.loggedIn();
+    var h = '<p style="margin:0 0 6px"><a href="#home" class="small">← ホーム</a></p><h2>おうちの人へ：申し込みのご案内</h2>';
+    if (!info) { el.innerHTML = h + (asked ? '<p class="small">読みこめませんでした。時間をおいて、開き直してください。</p>' : '<p class="small">読みこんでいます…</p>'); return; }
+    if (!L && !M) { el.innerHTML = h + '<p class="small">ただいま準備中です。</p>'; return; }
+    if (p.kind === "life" || (p.kind === "pass" && !p.until)) { el.innerHTML = h + "<p>全時代を使えるようになっています。申し込みはいりません。</p>"; return; }
+    if (p.kind === "month") M = null; // 二重に申し込まない
+    if (p.kind === "trial") h += '<p class="small">無料のお試しは' + fullDay(p.until) + "までです。申し込まなければ自動で止まり、料金はかかりません。いま申し込むと、お試しの残りを待たずに、有料の利用が始まります。</p>";
+    else if (!login) h += '<p class="small">はじめの' + weeks() + "は、カードの登録なしで全時代を無料で使えます。まずはお試しください。申し込みは、お子さんが使うGoogleアカウントでログインしてからできます。</p>";
+    else if (p.kind === "ended") h += '<p class="small">相棒・コイン・お宝カード・復習の記録は、そのまま残っています。申し込むと、続きから使えます。</p>';
+    if (p.kind === "month") h += '<p class="small">いまは月額で利用中です。買い切りにすると、月額は自動で解約され、次の引き落としはありません（すでにお支払いずみの分は、返金がありません）。</p>';
+    var kinen = L && L.next && L.next.price > L.price;
+    if (L) h += '<div class="sp-plan best"><h3>買い切り ' + (M ? '<span class="sp-tag">おすすめ</span>' : "") + (kinen ? '<span class="sp-tag kinen">公開記念</span>' : "") + '</h3><p class="sp-price">' + yen(L.price) + "<small>（税込・1回だけ）</small></p>" +
+      (kinen ? '<p style="margin:0;font-weight:700">' + fullDay(L.until) + "まで。" + day(L.next.from) + "からは" + yen(L.next.price) + "になります。</p>" : "") +
+      "<ul><li>" + (info.shop.eras >= 14 ? "原始から昭和まで、全14時代" : "いま公開中の時代と、これから増える時代の全部") + "を、期限なしで使えます</li><li>自動の引き落としはありません</li>" + (M ? "<li>月額を1年続けると" + yen(M.price * 12) + "。" + (Math.floor(L.price / M.price) + 1) + "か月以上使うなら、買い切りの方が安くなります</li>" : "") + "<li>育てた相棒と集めたカードも、そのまま続きから</li></ul>" + btn("life", L, "買い切り " + yen(L.price) + "の支払い画面へ") + "</div>";
+    if (M) h += '<div class="sp-plan sub"><h3>月額</h3><p class="sp-price">' + yen(M.price) + "<small>（税込・1か月ごと）</small></p><ul><li>入試やテストの前など、短い間だけ使いたい方に</li><li>解約するまで、1か月ごとに自動で更新されます</li><li>解約は、ホームの「月額の解約・カードの変更」から、いつでもできます</li></ul>" + btn("month", M, "月額 " + yen(M.price) + "の支払い画面へ") + "</div>";
+    if (login) h += '<label class="sp-ok"><input type="checkbox" id="spok"><span>保護者（または18歳以上）です。下の「お申し込みの前に」を読みました</span></label><p class="small" id="spmsg" aria-live="polite" style="margin:6px 0 0;color:#c8463a;font-weight:700"></p>';
+    h += '<h2 style="margin-top:22px">お申し込みの前に</h2><dl class="sp-law">' +
+      row("使えるもの", "公開中の全時代のドリル・相談役・ゲームと、単語帳。1つのGoogleアカウントで、同時に2台の端末まで。") +
+      row("使えるようになる時期", "お支払いの確認後すぐ（長くて10分ほど）。" + (login ? "いまログインしている " + esc((HANBAI.user() || {}).email || "") + " で使えるようになります。" : "")) +
+      row("お支払いの時期", [L ? "買い切り：お申し込みのとき1回だけ。" : "", M ? "月額：1回目はお申し込みのとき、2回目からは1か月ごとの更新日に自動で。" : ""].filter(String).join("<br>")) +
+      (M ? row("月額の期間と解約", "解約するまで続きます（12か月続けた場合の目安は" + yen(M.price * 12) + "）。次の更新日の前に解約すれば、次のお支払いはありません。解約のあとも、お支払いずみの期間の終わりまで使えます。日割りの返金はありません。") : "") +
+      (L ? row("買い切りの期限", "サービスを提供しているあいだは、ずっと使えます。") : "") +
+      row("返金", (login && p.kind !== "trial" && p.kind !== "ended" ? "" : weeks() + "の無料期間で十分にお試しの上、お申し込みください。") + "お客様のご都合による返金はお受けしておりません。サービスに不具合があり、ご利用いただけない場合は、個別に対応いたします。") +
+      row("未成年の方", "保護者の方がお申し込みください。") + "</dl>" + law();
+    el.innerHTML = h;
+    el.querySelectorAll("[data-pay]").forEach(function (a) { a.onclick = function (e) {
+      if (a.getAttribute("aria-disabled") !== "true" && $("spok") && $("spok").checked) return;
+      e.preventDefault(); if ($("spmsg")) { $("spmsg").textContent = "読んだら、上の□にチェックを入れてください。"; $("spok").focus(); $("spok").scrollIntoView({ block: "center" }); }
+    }; });
+    if ($("spok")) $("spok").onchange = function () { if ($("spmsg")) $("spmsg").textContent = ""; };
+  }
+  function btn(k, x, label) {
+    if (!HANBAI.loggedIn()) return '<a class="sp-btn sub" href="#home">ログインして' + weeks() + "ためす</a>";
+    return x.url ? '<a class="sp-btn' + (k === "month" ? " sub" : "") + '" data-pay="' + k + '" href="' + esc(x.url) + '">' + label + "</a>" : '<p class="small">申し込みは、ただいま準備中です。</p>';
+  }
+  function row(t, d) { return "<div><dt>" + t + "</dt><dd>" + d + "</dd></div>"; }
+  function law() { return TOKUSHOHO ? '<p class="small"><a href="tokushoho.html">特定商取引法に基づく表記</a></p>' : ""; }
+
+  /* 支払いのあと：名簿に入るまで、少しずつ間をあけて聞く */
+  var waiting = false;
+  function thanks() {
+    var el = $("planview"); if (!el || waiting) return;
+    function show(t, d) { el.innerHTML = "<h2>" + t + "</h2><p>" + d + '</p><a class="sp-btn" href="#home">ホームへ</a>'; }
+    if (!HANBAI.loggedIn()) return show("お申し込みありがとうございます", "ホームで、お申し込みのときのGoogleアカウントでログインすると使えます。");
+    waiting = true; show("お申し込みありがとうございます", "お支払いを確かめています。少しだけお待ちください…");
+    var gaps = [0, 5, 10, 16, 20, 30, 40], n = 0;
+    (function ask() {
+      setTimeout(function () {
+        HANBAI.call("paid").catch(function () { return null; }).then(function (j) {
+          var p = j && j.ok && j.plan, ok = p && info && (p.kind === "life" || p.kind === "month" && !(info && info.plan && info.plan.kind === "month"));
+          if (ok) { waiting = false; if (window.refresh) window.refresh(); if (location.hash === "#thanks") show("🎉 使えるようになりました", p.kind === "life" ? "全時代を、期限なしで使えます。相棒とカードも、そのまま続きからです。" : "全時代を使えます。次の更新日は" + day(p.until) + "です。解約は、ホームの「月額の解約・カードの変更」から、いつでもできます。"); return; }
+          if (++n < gaps.length) return ask();
+          waiting = false; if (location.hash === "#thanks") show("お申し込みありがとうございます", "お支払いの確認ができると、自動で使えるようになります（長くて10分ほど）。コンビニ払いなどは、お支払いがすんでからになります。ホームを開き直してみてください。");
+        });
+      }, gaps[n] * 1000);
+    })();
+  }
+
+  function render() { bar(); if (location.hash === "#plan") page(); var f = $("lawlink"); if (f) f.innerHTML = law(); }
+  window.SHOP = {
+    /* me の返事（ログイン前は null）。ログイン前の値段は、だれでも読める GET で受け取る */
+    set: function (j) {
+      if (j) { info = j; asked = true; return render(); }
+      info = null; asked = false; render();
+      if (!HANBAI.ready()) { asked = true; return render(); }
+      fetch(HANBAI_CFG.EXEC, { credentials: "omit" }).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (g) {
+        if (info) return; // 待っているあいだにログインした
+        asked = true; if (g && g.ok) info = { shop: g.shop || null }; render();
+      });
+    },
+    render: render, page: page, thanks: thanks, open: function () { return !!(info && info.shop); }
+  };
+})();

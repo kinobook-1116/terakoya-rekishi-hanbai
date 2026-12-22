@@ -16,7 +16,8 @@ var DAILY_ERA_LOADS = 60; // 1日に問題を受け取れる回数（ふつう�
 function P() { return PropertiesService.getScriptProperties(); }
 function cfg(k) { return P().getProperty(k) || ""; }
 
-function doGet() { return out({ ok: true, app: "terakoya-hanbai" }); }
+/* ログインする前の画面に、値段を出すため（支払いページのURLは入れない） */
+function doGet() { var sh = null; try { sh = shopInfo({ email: "" }); } catch (x) { } return out({ ok: true, app: "terakoya-hanbai", shop: sh }); }
 
 function doPost(e) {
   var req = {};
@@ -167,7 +168,7 @@ function shopInfo(s) {
     var ps = sh.items.filter(function (p) { return p.kind === k; });
     var now = ps.filter(function (p) { return (!p.from || p.from <= d) && (!p.to || p.to >= d); })[0]; if (!now) return;
     var nx = now.to ? ps.filter(function (p) { return p.from && p.from > now.to; }).sort(function (a, b) { return a.from < b.from ? -1 : 1; })[0] : null;
-    plans[k] = { price: now.price, until: now.to, next: nx ? { price: nx.price, from: nx.from } : null, url: /^https:\/\//.test(now.url) ? payUrl(now.url, s.email) : "" };
+    plans[k] = { price: now.price, until: now.to, next: nx ? { price: nx.price, from: nx.from } : null, url: s.email && /^https:\/\//.test(now.url) ? payUrl(now.url, s.email) : "" };
   });
   return { plans: plans, trialDays: sh.trialDays, portal: /^https:\/\//.test(sh.portal) ? sh.portal : "", eras: published().length };
 }
@@ -563,15 +564,19 @@ function syncRoster() {
   var since = +(P().getProperty("stripe_since") || 0), newest = since;
   var css = stripeAll("checkout/sessions?limit=100&status=complete" + (since ? "&created[gt]=" + (since - 15 * 86400) : ""));
   var subs = {}; stripeAll("subscriptions?limit=100").forEach(function (b) { subs[b.id] = b; });
-  function subOf(id) { if (!subs[id]) subs[id] = stripe("subscriptions/" + id); return subs[id]; }
+  function subOf(id) { if (!subs[id]) try { subs[id] = stripe("subscriptions/" + id); } catch (x) { if (x.code !== 404) throw x; } return subs[id] || null; } // 404：テストのときの行が残っている
   /* 名簿にあって一覧にない契約（終わったもの）は、1つずつ聞く。名簿を書きかえるロックの前にすませる */
-  rowsOf("名簿").rows.forEach(function (r) { var m = String(r[3] || "").match(/sub_[A-Za-z0-9]+/); if (m && String(r[4]) !== "終わり") subOf(m[0]); });
+  var known = {};
+  rowsOf("名簿").rows.forEach(function (r) {
+    var memo = String(r[3] || ""), a = memo.match(/cs_[A-Za-z0-9_]+/), m = memo.match(/sub_[A-Za-z0-9]+/);
+    if (a) known[a[0]] = 1; if (m && String(r[4]) !== "終わり") subOf(m[0]);
+  });
   var found = [];
   css.forEach(function (cs) {
     newest = Math.max(newest, cs.created);
-    var kind = (cs.metadata && cs.metadata.terakoya) || links[cs.payment_link]; if (!kind || cs.payment_status !== "paid") return;
+    var kind = (cs.metadata && cs.metadata.terakoya) || links[cs.payment_link]; if (!kind || known[cs.id] || cs.payment_status !== "paid") return;
     var pay = String((cs.customer_details && cs.customer_details.email) || "").trim().toLowerCase(), email = refEmail(cs.client_reference_id) || pay; if (!email) return;
-    var sid = cs.subscription ? (cs.subscription.id || cs.subscription) : ""; if (kind === "month" && !sid) return;
+    var sid = cs.subscription ? (cs.subscription.id || cs.subscription) : ""; if (kind === "month" && !(sid && subOf(sid))) return;
     found.push({ id: cs.id, sid: sid, row: [safe(email), "all", "", "Stripe " + cs.id + (sid ? " " + sid : "") + " " + Utilities.formatDate(new Date(cs.created * 1000), "Asia/Tokyo", "yyyy-MM-dd HH:mm") + (pay && pay !== email ? " 支払った人 " + pay : ""), ""], b: sid ? subOf(sid) : null });
   });
   var lock = LockService.getScriptLock(), stop = []; lock.waitLock(30000);
