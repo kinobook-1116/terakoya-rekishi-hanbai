@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 下書き：記入欄（class="todo"）が残っているあいだは、アプリからリンクしない。公開の手順は README の「特定商取引法にもとづく表記」 -->
+<meta name="robots" content="noindex">
+<title>特定商取引法に基づく表記｜寺子屋クエスト</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbf5e9;--paper:#fffdf7;--ink:#2b2622;--sub:#6d6259;--line:#e6dccb}
+*{box-sizing:border-box}
+body{margin:0;font-family:"M PLUS 1p",sans-serif;color:var(--ink);background:var(--bg);line-height:1.7;font-size:16px}
+.wrap{max-width:720px;margin:0 auto;padding:20px 14px 60px}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:20px 18px;box-shadow:0 6px 0 #eadfcb}
+h1{font-size:23px;line-height:1.4;margin:0 0 14px;font-weight:800}
+dl{margin:0}
+dl>div{display:grid;grid-template-columns:170px 1fr;gap:4px 18px;padding:14px 0;border-top:1px solid var(--line)}
+dt{font-weight:800}
+dd{margin:0;min-width:0;overflow-wrap:anywhere}
+dd p{margin:0 0 8px}dd p:last-child{margin:0}
+.draft{background:#fff1c9;border:2px solid #e0b43c;border-radius:14px;padding:12px 14px;margin-bottom:18px;font-weight:700}
+.todo{background:#ffe27a;border-radius:6px;padding:1px 6px;font-weight:700;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+a{color:#1d3557}
+@media(max-width:560px){dl>div{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="draft">下書きです。黄色い部分は、まだ決まっていません。</p>
+  <div class="card">
+    <h1>特定商取引法に基づく表記</h1>
+    <dl>
+      <div><dt>販売業者の氏名・所在地・電話番号</dt><dd>ご請求があれば、電子メールで遅滞なくお知らせします。下のメールアドレスへご連絡ください。ご購入の前でもかまいません。</dd></div>
+      <div><dt>メールアドレス</dt><dd><span class="todo">記入：問い合わせ用のメールアドレス</span></dd></div>
+      <div><dt>販売価格</dt><dd>
+        <p>買い切り（全時代）：公開記念 2,000円（税込）。2027年3月31日までのお申し込みです。2027年4月1日からは 3,000円（税込）です。</p>
+        <p>月額（全時代）：<span class="todo">確認：500</span>円（税込）。12か月続けた場合の目安は <span class="todo">確認：6,000</span>円です。</p>
+        <p>はじめの2週間は無料です。カードの登録はいりません。期限が来ると自動で止まり、料金はかかりません。</p>
+      </dd></div>
+      <div><dt>商品代金以外に必要な料金</dt><dd>インターネットの通信料は、お客様のご負担です。</dd></div>
+      <div><dt>支払方法</dt><dd><span class="todo">記入：Stripeで使えるようにする支払方法（クレジットカードなど）</span></dd></div>
+      <div><dt>支払時期</dt><dd>
+        <p>買い切り：お申し込みのとき。1回払いで、自動で続く引き落としはありません。</p>
+        <p>月額：1回目はお申し込みのとき。2回目からは、1か月ごとの更新日に自動でお支払いいただきます。</p>
+      </dd></div>
+      <div><dt>商品の引渡時期</dt><dd>お支払いのあと、直ちに手続きを行い、長くて10分ほどで使えるようになります。お申し込みのときにログインしていたGoogleアカウントでお使いください。</dd></div>
+      <div><dt>契約の期間と解約（月額）</dt><dd>
+        <p>1か月ごとに自動で更新され、解約するまで続きます。</p>
+        <p>解約は、アプリのホームにある「月額の解約・カードの変更」から、いつでもできます。次の更新日の前に解約すれば、次のお支払いはありません。解約のあとも、お支払いずみの期間の終わりまで使えます。日割りの返金はありません。</p>
+      </dd></div>
+      <div><dt>返品・キャンセル</dt><dd>
+        <p>お客様のご都合による場合：返金はお受けしておりません。2週間の無料期間で十分にお試しの上、お申し込みください。</p>
+        <p>商品に不具合がある場合：<span class="todo">記入：対応（修正・返金など）と連絡の方法</span></p>
+      </dd></div>
+      <div><dt>動作環境</dt><dd>
+        <p>インターネットにつながるパソコン・タブレット・スマートフォンと、Googleアカウントが必要です。</p>
+        <p>対応するOSとブラウザ：<span class="todo">記入：実際に動作を確かめた機種・OS・ブラウザ</span></p>
+      </dd></div>
+      <div><dt>ご利用の条件</dt><dd>1つのアカウントで同時に使える端末は2台までです。1日に問題を読み込める回数には上限があります（60回）。</dd></div>
+    </dl>
+  </div>
+</main>
+</body>
+</html>
