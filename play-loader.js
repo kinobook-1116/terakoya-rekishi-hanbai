@@ -48,7 +48,7 @@
       var over = rs.filter(function (j) { return j && j.err === "limit"; })[0]; if (!stages.length && over) return over; // 上限で読めなかった時代があるときは「ありません」と言わない
       if (!stages.length) return { ok: true, empty: "まちがえた問題はありません。ドリルと相談役で1回目にまちがえた問題が、ここに集まります。" };
       var n = stages.reduce(function (a, s) { return a + s.qs.length; }, 0);
-      return { ok: true, app: { id: "hanbai-review", icon: "🔁", title: "復習", sub: "1回目でまちがえた問題 " + n + "問<br>復習で1回目に正解すると、コインがもらえるよ",
+      return { ok: true, app: { id: "hanbai-review", icon: "🔁", title: "復習", sub: "<b>間違えっぱなしの問題を、正解して消していこう</b><br>いま" + n + "問。1回目に正解すると、コインがもらえるよ",
         host: { face: "🦉", name: "復習の先生", say: "まちがえた問題をもう一度。思い出せたら、おまけのコインもあるよ！" }, ranks: first.ranks, stages: stages } };
     });
   }
