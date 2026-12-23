@@ -4,7 +4,7 @@
 - 記録用スプレッドシートには何も送らない（ゲーム館の記録に、購入者のデータを混ぜない）
 - 保存のキーを「hanbai-」で始める（同じサイト上のゲーム館の記録とまざらないように）。遊ぶ人はログイン中のメール
 - ボーナスは集中ガチャ（10分つづけて答えると1日1回、宝箱を3つから1つ）だけ（2026-12-22 木野さん）。
-  朝のボーナスタイム（6:00〜7:30の2倍）、その日はじめて答えてからの2倍、集中ボーナス（15分で🪙+50）は、3つとも入れない。
+  朝のボーナスタイム（6:00〜7:30の2倍）、その日はじめて答えてからの2倍、15分ごとの宝箱（ゲーム館だけ）は、3つとも入れない。
   打ち出の小づち（骨董屋で買う2倍）と正誤問題の2倍は、ゲーム館と同じ
 - 相棒もカード集め（図鑑・骨董屋・宝箱・出世の宝箱）も無料。全員に最初から解除（2026-12-20 木野さん。売るのは時代だけ）
 - 管理人モードはない"""
@@ -33,12 +33,14 @@ s = sub(s, "  function boostLeft() {", "  function boostLeft() { return 0; /* �
 s = sub(s, "if (kl ? !mo : boostLeft() || !s.boost || s.boost.date !== today()) x = 2;", "if (kl) x = 2; /* 販売版：2倍は小づちだけ */")
 s = sub(s, "/sougou\\.html/.test(location.pathname) && /mode=(review|nigate)/.test(location.search)", "/[?&](review=1|mix=nigate)/.test(location.search)")
 s = sub(s, "var RV_GAMES = /^(drill-[a-z0-9]+|", "var RV_GAMES = /^(hanbai-drill-[a-z0-9]+|hanbai-sim-[a-z0-9]+|hanbai-[a-z0-9]+-soudan|drill-[a-z0-9]+|")
-# 集中ボーナス（15分ごとの+50）はなし。集中ガチャ（10分・1日1回）は残す
-s = sub(s, "    if (now - f.start >= FOCUS_LEN) {", "    if (0) { /* 販売版：15分の+50はない */")
+# 15分ごとの宝箱（ゲーム館だけ）はなし。集中ガチャ（10分・1日1回）は残す
+s = sub(s, "    if (now - f.start >= FOCUS_LEN) {", "    if (0) { /* 販売版：15分ごとの宝箱はない */")
 # ステージの終わりの「あと◯分で」は、きょうの集中ガチャがまだのときだけ
 s = sub(s, "    var f = load().focus; if (!f) return;\n", "    var f = load().focus; if (!f || !gachaReady(load()) || f.g === today()) return;\n")
 s = sub(s, "gc = gachaReady(load()) && f2.g !== today();", "gc = gachaReady(load()) && f2.g !== today(); if (!gc) { nudgeOff(); return; }")
-s = sub(s, "。15分ごとに「集中ボーナス」🪙+50（ほかのタブに行くと0から）。", "（ほかのタブに行くと0から）。")
+s = sub(s, "。そのあとも15分つづくたびに、宝箱がもうひとつ（ほかのタブに行くと0分から）。", "（ほかのタブに行くと0分から）。")
+# ほかのタブからもどったときのお知らせも、きょうの集中ガチャがまだのときだけ（済んだ日は、0分にもどっても何も変わらない）
+s = sub(s, "      if (had) setTimeout(function () { awayNote(", "      if (had && gc) setTimeout(function () { awayNote(")
 # 朝のボーナスタイムはなし：いつでも「朝ではない」ことにする（2倍の計算・4倍の表示・小づちとの重なりは、みんな isMorning() を見ている）
 s = sub(s, "function isMorning() {", "function isMorning() { return false; /* 販売版：朝の2倍はない */")
 s, n = re.subn(r"<b>朝6:00〜7:30[^<]*</b>", "", s)

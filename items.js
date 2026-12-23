@@ -274,6 +274,9 @@ window.ITEMS = (function () {
     ".it-kzcard img{display:block;width:100%;border-radius:7px}.it-kzcard span{display:block;margin-top:4px}.it-kzcard b{color:#c0392b;font-size:15px}" +
     ".it-boost{position:fixed;right:10px;top:10px;z-index:9500;background:#fff6d8;border:2px solid #e9c95c;color:#6b4c00;font:800 14px/1 'Zen Maru Gothic',sans-serif;padding:7px 12px;border-radius:99px;box-shadow:0 3px 10px rgba(0,0,0,.15);pointer-events:none}.it-boost b{color:#c0392b;font-size:16px}" +
     ".it-nudge{position:relative;padding-right:46px!important}.it-nudge .nx{position:absolute;right:4px;top:4px;width:36px;height:36px;border:0;background:none;color:#fff;font-size:18px;cursor:pointer}" +
+    ".it-away{flex:0 0 100%;box-sizing:border-box;position:relative;background:#1d3557;color:#fff;border-radius:12px;margin:2px 0 4px;padding:9px 46px 9px 14px;font:700 14px/1.5 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif}.it-away p{margin:0;text-align:left}.it-away b{color:#f5d77a}.it-away small{font-size:12px}" +
+    ".hk-bar .it-away .nx,.it-away .nx{position:absolute;right:2px;top:2px;width:42px;height:42px;max-width:none;border:0;background:none;color:#fff;font-size:18px;padding:0;display:block;cursor:pointer}.it-away.fl{position:fixed;left:8px;right:8px;bottom:8px;z-index:9550}" +
+    "body.it-away-on .bd-float.bd-corner:not(.bd-free){margin-bottom:var(--it-away,0)}body.it-away-on::after{content:'';display:block;height:var(--it-away,0)}" +
     ".it-nudge b{color:#f5d77a;font-size:20px}.it-nudge span{font-size:15px;font-weight:700}" +
     /* コインのお知らせは右上のすみに小さく（問題文に重ならないように。2026-12-21 Museの報告） */
     ".it-toast{position:fixed;right:8px;top:4px;z-index:9600;background:#fff6d8;border:2px solid #e9c95c;color:#6b4c00;font:900 14px/1.3 'Zen Maru Gothic',sans-serif;padding:4px 12px;border-radius:16px;width:max-content;max-width:min(260px,calc(100vw - 16px));box-sizing:border-box;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.12);animation:it-up 1.3s ease-out forwards;pointer-events:none}" +
@@ -359,7 +362,7 @@ window.ITEMS = (function () {
   }
   function zukan(s) {
     var cs = DATA.cards, own = cs.filter(function (c) { return s.own[c.id]; }).length;
-    var h = '<p class="it-note">クイズで1回目に正解すると 🪙+10（正誤問題は2倍の 🪙+20）。きのうより前にまちがえた問題を1回目で正解すると「思い出せた！」で 🪙+10 のおまけ。90秒以内に答えつづけて' + FOCUS_GACHA_MIN + '分たつと、1日1回「集中ガチャ」で宝箱がひとつ（ほかのタブに行くと0から）。相棒が出世してもコインがもらえるよ。カードは骨董屋で買おう。' + own + '</b> / ' + cs.length + '</span></div><div class="it-bar"><i style="width:' + (own / cs.length * 100) + '%"></i></div></div>';
+    var h = '<p class="it-note">クイズで1回目に正解すると 🪙+10（正誤問題は2倍の 🪙+20）。きのうより前にまちがえた問題を1回目で正解すると「思い出せた！」で 🪙+10 のおまけ。90秒以内に答えつづけて' + FOCUS_GACHA_MIN + '分たつと、1日1回「集中ガチャ」で宝箱がひとつ（ほかのタブに行くと0分から）。相棒が出世してもコインがもらえるよ。カードは骨董屋で買おう。' + own + '</b> / ' + cs.length + '</span></div><div class="it-bar"><i style="width:' + (own / cs.length * 100) + '%"></i></div></div>';
     h += '<div class="it-f" data-f="era"><button type="button" data-x="" class="' + (fEra ? "" : "on") + '">ぜんぶ</button>' + DATA.eras.filter(function (e) { return cs.some(function (c) { return c.era === e; }); }).map(function (e) {
       var a = cs.filter(function (c) { return c.era === e; }), n = a.filter(function (c) { return s.own[c.id]; }).length;
       return '<button type="button" data-x="' + esc(e) + '" class="' + (fEra === e ? "on" : "") + '">' + esc(e) + '<small>' + n + '/' + a.length + '</small></button>';
@@ -646,15 +649,19 @@ window.ITEMS = (function () {
   /* 「もどる」で前の画面がそのまま出たとき（ブラウザの控え）も、いまの残高にする */
   window.addEventListener("pageshow", function (e) { if (e.persisted) { earnCtx = null; refresh(); } });
   function dayStart() { var d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
-  /* 集中ボーナス（2026-12-10 木野さん）：答えと答えの間が90秒以内のまま15分続いたら 🪙+50。続ければ15分ごとに何回でも。
+  /* 集中ボーナス（2026-12-10 木野さん）：答えと答えの間が90秒以内のまま15分続いたら宝箱ガチャ（2026-12-24 木野さん。前は 🪙+50）。続ければ15分ごとに何回でも。
      ほかのタブで動画を見はじめるなどして90秒あくと、そこから数えなおし。ページをまたいでも続く（localStorage の s.focus {start, last}） */
   var FOCUS_GAP = 90000, FOCUS_LEN = 15 * 60000, FOCUS_COIN = 50;
   /* 集中ガチャ（2026-12-20 木野さん：15分の+50は遠すぎてやる気が乗らない）：その日はじめて集中タイムが FOCUS_GACHA_MIN 分つづいたら、
-     1日1回だけ宝箱ガチャ（骨董屋のふしぎな宝箱と同じ中身をただで）。分数はここだけで変える。集中タイムは0にもどさず、15分の+50もそのまま */
+     1日1回だけ宝箱ガチャ（骨董屋のふしぎな宝箱と同じ中身をただで）。分数はここだけで変える。集中タイムは0にもどさず、15分の宝箱もそのまま */
   var FOCUS_GACHA_MIN = 10, FOCUS_GACHA_LEN = FOCUS_GACHA_MIN * 60000;
   function gachaReady(s) { return ADM() || s.focusGacha !== today(); }
+  /* 待っている宝箱：s.gachaWait は「何分の宝箱か」のならび（前の版の 1 は 10分の1つ分） */
+  function waits(s) { return Array.isArray(s.gachaWait) ? s.gachaWait : s.gachaWait ? [FOCUS_GACHA_MIN] : []; }
+  function addWait(min) { var s = load(); s.gachaWait = waits(s).concat(min); save(s); }
   function focusTick() {
     if (opts.preview || !player()) return;
+    awayOff();
     var s = load(), now = Date.now(), f = s.focus;
     if (!f || now - f.last > FOCUS_GAP || now < f.last) f = { start: now, last: now };
     delete f.away;
@@ -663,15 +670,15 @@ window.ITEMS = (function () {
       f.g = today(); s.focusGacha = today(); s.focus = f; save(s);
       /* 問題のとちゅうでは開かない：印だけつけて、ステージ・章が終わったとき（またはホームにもどったとき）に開く。
          とちゅうで開くと選択肢や「次へ」が押せなくなる（2026-12-22 Museの報告） */
-      s = load(); s.gachaWait = 1; save(s);
-      setTimeout(function () { toast("⏱ " + FOCUS_GACHA_MIN + "分集中できた！ このステージが終わったら宝箱が開くよ", 3000); }, 1400);
+      addWait(FOCUS_GACHA_MIN);
+      setTimeout(function () { toast("⏱ " + FOCUS_GACHA_MIN + "分集中できた！ このステージが終わったら宝箱が開くよ", 5000); }, 1400);
       return;
     }
-    if (0) { /* 販売版：15分の+50はない */
-      f.start = now; s.focus = f; s.coins += FOCUS_COIN; save(s);
-      coinLog("集中ボーナス", "15分つづけて答えた", FOCUS_COIN, s.coins);
-      setTimeout(function () { toast("⏱ 15分集中できた！ 集中ボーナス 🪙+" + FOCUS_COIN, 3000); }, 1400);
-      refresh(); return;
+    if (0) { /* 販売版：15分ごとの宝箱はない */
+      f.start = now; s.focus = f; save(s);
+      addWait(15);
+      setTimeout(function () { toast("⏱ 15分集中できた！ このステージが終わったら宝箱が開くよ", 5000); }, 1400);
+      return;
     }
     s.focus = f; save(s);
   }
@@ -690,11 +697,25 @@ window.ITEMS = (function () {
     delete f.away;
     if (gone >= (nav ? 5000 : 2000)) {
       var had = Date.now() - f.start >= 60000;
+      var gc = gachaReady(s) && f.g !== today();
       s.focus = null; save(s);
-      if (had) setTimeout(function () { toast("👀 ほかのタブに行ったので、集中タイムは0からやりなおし", 3500); }, 300);
+      if (had && gc) setTimeout(function () { awayNote(gc ? FOCUS_GACHA_MIN : 15); }, 300);
       return;
     }
     save(s);
+  }
+  /* ほかのタブからもどったときのお知らせ（2026-12-24 木野さん：すぐ消えて「今のなんだった？」となった）。
+     問題や選択肢にかぶらないよう下のメニューの上の段に出し、✕をおすか次の問題に答えるまで残す */
+  var awayEl = null;
+  function awayOff() { if (awayEl) { awayEl.remove(); awayEl = null; document.body.classList.remove("it-away-on"); } }
+  function awayNote(min) {
+    awayOff(); addCss();
+    var st = statMount();
+    awayEl = document.createElement("div"); awayEl.className = "it-away" + (st ? "" : " fl"); awayEl.setAttribute("role", "status");
+    awayEl.innerHTML = '<p>👀 ほかの画面を見ていたので、<b>🎁 宝箱までの時間</b>は0分にもどったよ。<br>また' + min + '分つづけて答えると、宝箱がもらえるよ。<small>（コインはへっていません）</small></p><button type="button" class="nx" aria-label="とじる">✕</button>';
+    awayEl.querySelector(".nx").onclick = function (e) { e.stopPropagation(); awayOff(); }; /* 下のメニューの「ボタンを押したら移動」に伝えない */
+    if (st) st.parentNode.insertBefore(awayEl, st); else document.body.appendChild(awayEl);
+    document.body.style.setProperty("--it-away", awayEl.offsetHeight + "px"); document.body.classList.add("it-away-on");
   }
   document.addEventListener("visibilitychange", function () {
     try { if (document.visibilityState === "hidden") { nudgeOff(); focusAway(); } else focusBack(false); } catch (e) { }
@@ -720,7 +741,7 @@ window.ITEMS = (function () {
       if (left <= 0) { nudgeEl.firstChild.innerHTML = "⏱ 集中タイムがきれちゃった… つぎの問題からまた0分スタート"; clearInterval(nudgeT); nudgeT = null; setTimeout(nudgeOff, 5000); return; }
       var min = Math.floor((now - f2.start) / 60000), gc = gachaReady(load()) && f2.g !== today(); if (!gc) { nudgeOff(); return; }
       var rest = Math.max(1, Math.ceil(((gc ? FOCUS_GACHA_LEN : FOCUS_LEN) - (now - f2.start)) / 60000));
-      nudgeEl.firstChild.innerHTML = "⏱ 集中タイム <b>" + min + "分</b>　あと" + rest + "分で " + (gc ? "🎁 宝箱ガチャ" : "🪙+" + FOCUS_COIN) + "！<br><span>つぎのステージへ。<b>" + left + "秒</b>以内に答えれば つづくよ</span>";
+      nudgeEl.firstChild.innerHTML = "⏱ 集中タイム <b>" + min + "分</b>　あと" + rest + "分で 🎁 宝箱ガチャ！<br><span>つぎのステージへ。<b>" + left + "秒</b>以内に答えれば つづくよ</span>";
     }
     nudgeEl.onclick = function (e) { if (e.target.closest(".nx")) nudgeOff(); };
     tick(); nudgeT = setInterval(tick, 1000);
@@ -949,17 +970,20 @@ window.ITEMS = (function () {
   /* 待っている集中ガチャがあれば開く（ステージ・章の終わり、ホームを開いたとき） */
   function openWaiting() {
     if (opts.preview || !player() || document.querySelector(".it-over")) return;
-    var s = load(); if (!s.gachaWait) return;
-    delete s.gachaWait; save(s); focusGacha();
+    var s = load(), w = waits(s); if (!w.length) return;
+    var min = w.shift(); if (w.length) s.gachaWait = w; else delete s.gachaWait;
+    save(s); focusGacha(min);
   }
   /* 集中ガチャ：開いているたながまだないときは 🪙+50 */
-  function focusGacha() {
+  function focusGacha(min) {
+    /* 10分と15分の宝箱がたまっていたら、1つ目のカードを見たあとに次を開く */
+    function next() { checkSecret(); setTimeout(openWaiting, 700); }
     loadData(function () {
       var s = load();
       var p = DATA.cards.filter(function (c) { return c.rarity < 5 && s.shop[c.era]; });
       if (!p.length) {
-        s.coins += FOCUS_COIN; save(s); coinLog("集中ガチャ", FOCUS_GACHA_MIN + "分つづけて答えた（たながまだないのでコイン）", FOCUS_COIN, s.coins); refresh();
-        toast("⏱ " + FOCUS_GACHA_MIN + "分集中できた！ 🪙+" + FOCUS_COIN, 3000); return;
+        s.coins += FOCUS_COIN; save(s); coinLog("集中ガチャ", min + "分つづけて答えた（たながまだないのでコイン）", FOCUS_COIN, s.coins); refresh();
+        toast("⏱ " + min + "分集中できた！ 🪙+" + FOCUS_COIN, 3000); setTimeout(openWaiting, 3000); return;
       }
       var box = [];
       for (var j = 0; j < 3; j++) {
@@ -968,7 +992,7 @@ window.ITEMS = (function () {
         for (var i = 0; i < p.length; i++) { r -= rar(p[i]).dropWeight; if (r < 0) { k = i; break; } }
         box.push(p[k]);
       }
-      chooseChest(box, { t1: "⏱ " + FOCUS_GACHA_MIN + "分 集中できた！ きょうの集中ガチャ", t2: "★1〜★4、なにが出るかな？", how: "集中ガチャ", memo: FOCUS_GACHA_MIN + "分つづけて答えた", title: "集中ガチャから出た！" });
+      chooseChest(box, { t1: "⏱ " + min + "分 集中できた！ 集中ガチャ", t2: "★1〜★4、なにが出るかな？", how: "集中ガチャ", memo: min + "分つづけて答えた", title: "集中ガチャから出た！", after: next });
     });
   }
   function chooseChest(box, o2) {
@@ -988,7 +1012,7 @@ window.ITEMS = (function () {
       o.querySelector(".t2").textContent = "";
       setTimeout(function () {
         o.remove();
-        reveal(grant(c.id, o2.how || "宝箱", o2.memo), (["", "", "", "✨ ", "🌈 "][c.rarity]) + (o2.title || "宝箱から出た！") + " ★" + c.rarity, checkSecret);
+        reveal(grant(c.id, o2.how || "宝箱", o2.memo), (["", "", "", "✨ ", "🌈 "][c.rarity]) + (o2.title || "宝箱から出た！") + " ★" + c.rarity, o2.after || checkSecret);
       }, 3000);
     });
   }
