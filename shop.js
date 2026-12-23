@@ -90,7 +90,7 @@
     if (O.length) h += '<details class="sp-plan sub sp-ones"' + (pick ? " open" : "") + "><summary>1つの時代だけ買う（" + range(O) + "・買い切り）</summary><p class=\"small\" style=\"margin:4px 0 8px\">苦手な時代だけを、期限なしで使えます。値段は、ドリルの問題数でちがいます。" +
       (L ? many(L.price) + "あとから全時代を申し込んでも、ばら売りで払った分は引かれません。" : "") + "</p>" + O.map(function (x) {
         return '<div class="sp-one' + (x[0] === pick ? " on" : "") + '" id="one-' + x[0] + '"><b>' + esc(x[1]) + (x[2].count ? '<br><span class="small" style="font-weight:500">ドリル約' + Math.floor(x[2].count / 10) * 10 + "問</span>" : "") + "</b>" +
-          (login ? x[2].url ? '<a class="sp-btn sub" data-pay="' + x[0] + '" href="' + esc(x[2].url) + '">' + yen(x[2].price) + "で買う</a>" : '<span class="small">' + yen(x[2].price) + "（準備中）</span>" : "<span>" + yen(x[2].price) + "</span>") + "</div>";
+          (login ? x[2].url ? '<a class="sp-btn sub" data-checkout="' + x[0] + '" href="' + esc(x[2].url) + '">' + yen(x[2].price) + "で買う</a>" : '<span class="small">' + yen(x[2].price) + "（準備中）</span>" : "<span>" + yen(x[2].price) + "</span>") + "</div>";
       }).join("") + "</details>";
     if (login) h += '<label class="sp-ok"><input type="checkbox" id="spok"><span>保護者（または18歳以上）です。下の「お申し込みの前に」を読みました</span></label><p class="small" id="spmsg" aria-live="polite" style="margin:6px 0 0;color:#c8463a;font-weight:700"></p>';
     h += '<h2 style="margin-top:22px">お申し込みの前に</h2><dl class="sp-law">' +
@@ -102,7 +102,7 @@
       row("返金", (login && p.kind !== "trial" && p.kind !== "ended" ? "" : weeks() + "の無料期間で十分にお試しの上、お申し込みください。") + "お客様のご都合による返金は、理由にかかわらずお受けしません。アプリに不具合があって使えないときは、まず修正します。こちらの原因で使えず、直すこともできないときに限り、法律にしたがって返金などの対応をします。") +
       row("未成年の方", "保護者の方がお申し込みください。") + "</dl>" + '<p class="small"><a href="tokushoho.html">特定商取引法に基づく表記</a></p>';
     el.innerHTML = h;
-    el.querySelectorAll("[data-pay]").forEach(function (a) { a.onclick = function (e) {
+    el.querySelectorAll("[data-checkout]").forEach(function (a) { a.onclick = function (e) {
       if (a.getAttribute("aria-disabled") !== "true" && $("spok") && $("spok").checked) return;
       e.preventDefault(); if ($("spmsg")) { $("spmsg").textContent = "読んだら、上の□にチェックを入れてください。"; $("spok").focus(); $("spok").scrollIntoView({ block: "center" }); }
     }; });
@@ -118,7 +118,7 @@
   }
   function btn(k, x, label) {
     if (!HANBAI.loggedIn()) return '<a class="sp-btn sub" href="#home">ログインして' + weeks() + "ためす</a>";
-    return x.url ? '<a class="sp-btn' + (k === "month" ? " sub" : "") + '" data-pay="' + k + '" href="' + esc(x.url) + '">' + label + "</a>" : '<p class="small">申し込みは、ただいま準備中です。</p>';
+    return x.url ? '<a class="sp-btn' + (k === "month" ? " sub" : "") + '" data-checkout="' + k + '" href="' + esc(x.url) + '">' + label + "</a>" : '<p class="small">申し込みは、ただいま準備中です。</p>';
   }
   function row(t, d) { return "<div><dt>" + t + "</dt><dd>" + d + "</dd></div>"; }
 
