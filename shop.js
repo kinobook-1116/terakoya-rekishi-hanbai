@@ -2,8 +2,6 @@
    値段・日付・支払いページのURLは、すべて GAS（スプレッドシートの「商品」「設定」）から来る。ここには書かない。
    売り出す前（shop が来ないとき）と、古い GAS のときは、何も出さない */
 (function () {
-  /* 特定商取引法の表記（tokushoho.html）を公開したら true にする */
-  var TOKUSHOHO = true;
   var info = null, asked = false;
   function $(id) { return document.getElementById(id); }
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -102,7 +100,7 @@
       (M ? row("月額の期間と解約", "解約するまで続きます（12か月続けた場合の目安は" + yen(M.price * 12) + "）。次の更新日の前に解約すれば、次のお支払いはありません。解約のあとも、お支払いずみの期間の終わりまで使えます。日割りの返金はありません。") : "") +
       (L || O.length ? row("買い切りの期限", "サービスを提供しているあいだは、ずっと使えます。") : "") +
       row("返金", (login && p.kind !== "trial" && p.kind !== "ended" ? "" : weeks() + "の無料期間で十分にお試しの上、お申し込みください。") + "お客様のご都合による返金は、理由にかかわらずお受けしません。アプリに不具合があって使えないときは、まず修正します。こちらの原因で使えず、直すこともできないときに限り、法律にしたがって返金などの対応をします。") +
-      row("未成年の方", "保護者の方がお申し込みください。") + "</dl>" + law();
+      row("未成年の方", "保護者の方がお申し込みください。") + "</dl>" + '<p class="small"><a href="tokushoho.html">特定商取引法に基づく表記</a></p>';
     el.innerHTML = h;
     el.querySelectorAll("[data-pay]").forEach(function (a) { a.onclick = function (e) {
       if (a.getAttribute("aria-disabled") !== "true" && $("spok") && $("spok").checked) return;
@@ -123,7 +121,6 @@
     return x.url ? '<a class="sp-btn' + (k === "month" ? " sub" : "") + '" data-pay="' + k + '" href="' + esc(x.url) + '">' + label + "</a>" : '<p class="small">申し込みは、ただいま準備中です。</p>';
   }
   function row(t, d) { return "<div><dt>" + t + "</dt><dd>" + d + "</dd></div>"; }
-  function law() { return TOKUSHOHO ? '<p class="small"><a href="tokushoho.html">特定商取引法に基づく表記</a></p>' : ""; }
 
   /* 支払いのあと：名簿に入るまで、少しずつ間をあけて聞く */
   var waiting = false;
@@ -146,7 +143,7 @@
     })();
   }
 
-  function render() { bar(); if (/^#plan/.test(location.hash)) page(); var f = $("lawlink"); if (f) f.innerHTML = law(); }
+  function render() { bar(); if (/^#plan/.test(location.hash)) page(); }
   window.SHOP = {
     /* me の返事（ログイン前は null）。ログイン前の値段は、だれでも読める GET で受け取る */
     set: function (j) {
