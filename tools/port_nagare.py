@@ -34,13 +34,18 @@ JS = r"""
 const fs=require('fs'),path=require('path'),vm=require('vm'),[src,root]=process.argv.slice(1);
 const w={location:{search:""},document:{title:"",addEventListener(){}},localStorage:{getItem(){return null}},URLSearchParams,console}; w.window=w;
 vm.createContext(w); for(const f of ["cats.js","nagare.js"]) vm.runInContext(fs.readFileSync(path.join(root,f),"utf8"),w);
+/* 解き方ごとの一覧には、販売版にあるゲーム（apps-list.js）のステージも入れる。遊べるかはゲームごとに決まるので、ステージだけ別の時代のものも、ゲームの時代に入れる */
+for(const f of ["cats.js","stinfo.js"]) vm.runInContext(fs.readFileSync(path.join(src,f),"utf8"),w);
+vm.runInContext(fs.readFileSync(path.join(root,"apps-list.js"),"utf8"),w);
+const APPF=new Set(w.APPS.map(a=>a.id.slice(4)+".html")); for(const f in w.CATS.map) if(!APPF.has(f)) delete w.STINFO[f]; else w.CATS.map[f].forEach(x=>{ x.length=2; });
+const lk=l=>{ const m=/^([a-z0-9-]+)\.html\?cat=\w+&stage=(.*)$/.exec(l[0]); return m&&APPF.has(m[1]+".html")?["app-"+m[1],decodeURIComponent(m[2]),l[2],l[3]]:null; };
 const idx=fs.readFileSync(path.join(src,"index.html"),"utf8"), D=JSON.parse(/const DATA=(\{.*?\});\n/.exec(idx)[1]), out={};
 for(const f of fs.readdirSync(src).filter(f=>/^drill-[a-z0-9]+\.html$/.test(f))){
   const e=f.slice(6,-5), A=JSON.parse(/\nconst APP = (\{.*?\});\n/s.exec(fs.readFileSync(path.join(src,f),"utf8"))[1]);
   if(!A.flow) throw new Error(e+" に話の流れがない");
   A.stages.forEach(s=>{ if(s.qs) s.qs=s.qs.filter(q=>!q.off); }); /* 地図は話の流れの番号に使わないので、先に外してよい */
   const L=w.NAGARE_LIST({game:"hanbai-drill-"+e,stages:A.stages,flow:A.flow},e), m=D.eras.find(x=>x.id===e)||{};
-  out[e]={name:L.name,yr:m.yr||"",flow:L.flow,how:L.how.map(({id,icon,name,n,stage})=>({id,icon,name,n,stage})),field:L.field};
+  out[e]={name:L.name,yr:m.yr||"",flow:L.flow,how:L.how.map(({id,icon,name,n,stage,own,links})=>({id,icon,name,n,stage,own,links:links.map(lk).filter(Boolean)})).filter(h=>h.n||h.links.length),field:L.field};
 }
 process.stdout.write(JSON.stringify(out));
 """
@@ -48,7 +53,7 @@ r = subprocess.run(["node", "-e", JS, src, root], capture_output=True, text=True
 assert r.returncode == 0, r.stderr
 L = json.loads(r.stdout)
 for e, x in L.items():
-    assert all(h["stage"] for h in x["how"]) and x["flow"], e
+    assert all(h["stage"] or h["links"] for h in x["how"]) and x["flow"], e
     assert set(x["flow"][0]) == {"name", "label", "icon", "n", "tags"}, "一覧に、決めたもの以外が入っている"
 open(os.path.join(root, "lists.js"), "w", encoding="utf-8").write(
     "/* tools/port_nagare.py が作る。ホームのカラムに出す一覧（ステージ名・問題の数・分野）。問題と答えは入っていない */\nwindow.LISTS = "

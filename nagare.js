@@ -10,8 +10,8 @@
   var FTAG={}; FALL.forEach(function(f){ FTAG[f[0]]=f[1]+" "+f[2]; });
   var INTRO={pick:"言葉の問題を、ぜんぶ選択肢で出すよ。",type:"言葉の問題を、ぜんぶ書いて答えるよ。",tf:"文を読んで、正しいもの・誤っているものをえらぼう。"};
   /* 1つの形・1つの分野だけを集めた練習。link はゲームのステージへ */
-  var HOWS=[["pick","🔍","言葉をえらぶ",function(d){return d.pick;}],["type","✍️","言葉を書く",function(d){return d.type;}],["tf","⭕","正しい文をえらぶ",function(d){return d.one&&d.one._t==="tf";}],["map","🗾","地図"],
-    ["sort","🗂","仕分け"],["match","🧩","組み合わせ（ペア）"],["order","⏳","ならべかえ"],["photo","🖼","写真を見て答える"]];
+  var HOWS=[["pick","🔍","言葉をえらぶ",function(d){return d.pick;}],["type","✍️","言葉を書く",function(d){return d.type;}],["tf","⭕","正しい文をえらぶ",function(d){return d.one&&d.one._t==="tf";}],["odd","🕵️","まちがいさがし・なかまはずれ"],["map","🗾","地図"],
+    ["sort","🗂","仕分け"],["match","🧩","組み合わせ（ペア）"],["order","⏳","ならべかえ・どっちが先？"],["photo","🖼","写真を見て答える"]];
   /* 一覧の見出し（2026-12-23 木野さん「飛鳥ドリルって名前やめて飛鳥時代にして」） */
   var ERANAME={genshi:"原始・古墳時代",asuka:"飛鳥時代",nara:"奈良時代",heian:"平安時代",kamakura:"鎌倉時代",muromachi:"室町時代",azuchi:"安土・桃山時代",edo1:"江戸時代（前期）",edo2:"江戸時代（中期）",bakumatsu:"江戸時代（幕末）",meiji:"明治時代",taisho:"大正時代",showa1:"昭和時代（戦前・戦中）",showa2:"昭和時代（戦後）"};
   var RAW=null, OLD=null, ALL=[];
@@ -46,11 +46,22 @@
     if(f){ src=all().filter(function(d){return d.c===f[0];}); intro=f[2]+"の問題を、時代の順に集めたよ。"; }
     else { src=all().filter(h[3]); intro=INTRO[h[0]]; force=h[0]==="tf"?"":h[0]; }
     return {type:"mix",field:1,name:name,icon:(f||h)[1],intro:intro,q:"",chain:[],src:src,force:force,qs:src.map(function(d){return d.one||d.pick||d.type;})}; }
-  /* 仕分け・ペア・ならべかえ・写真は、その時代のゲームのステージへ（記録はゲームのまま続く） */
+  /* ゲームのステージも、解き方ごとに入れる（2026-12-24 木野さん「それは解き方で選ぶ　でいいじゃん？」→「ゲームで遊ぶ」はなくした）。
+     どのステージも、かならずどれか1つの解き方に入る。記録はゲームのまま続く */
+  function kindOf(name,si){ var t=si[0];
+    if(t==="sort"||t==="match"||t==="map") return t; if(t==="order"||t==="flow"||t==="pick2") return "order"; if(si[1]) return "photo";
+    if(/^地図で/.test(name)) return "map"; if(/まちがいさがし|なかまはずれ|^ほんとはどっち/.test(name)) return "odd"; return /^type/.test(t)?"type":"pick"; }
+  /* ステージに分かれていない四択のゲーム（cats.js にない） */
+  var WHOLE={kamakura:[["kamakura-yontaku.html?r=kamakura","鎌倉 四択クイズ"],["kamakura-gyakubiki.html?r=kamakura","鎌倉 逆引き三択"]],muromachi:[["kamakura-yontaku.html?r=muromachi","室町 四択クイズ"],["kamakura-gyakubiki.html?r=muromachi","室町 逆引き三択"]]};
+  /* 同じ名前のステージが並ぶとき、見分けるために小さく出す名前 */
+  var GNAME={"kamakura-bunka.html":"新仏教と文化","kamakura-bushi.html":"武士の世のはじまり","edo-roju.html":"老中への道","roju-junban.html":"人物ならべ","edo-bunka.html":"江戸の文化","azuchi.html":"天下統一への道"};
   function gameLinks(k,era){ var out=[]; if(!window.CATS||!window.STINFO) return out;
     Object.keys(CATS.map).forEach(function(f){ if(/^drill-/.test(f)||!STINFO[f]) return; CATS.map[f].forEach(function(x){ var si=STINFO[f][x[0]]; if(!si||(x[2]||NAGARE_ERA[f])!==era) return;
-      if(k==="photo"?si[1]&&!/sort|match|order|flow/.test(si[0]):k==="order"?si[0]==="order"||si[0]==="flow":si[0]===k) out.push([f+"?cat="+x[1]+"&stage="+encodeURIComponent(x[0]),x[0],(CATS.info(x[1])||{}).icon||"📖"]); }); });
-    return out; }
+      var c=CATS.info(x[1])||{}; if(kindOf(x[0],si)===k) out.push([f+"?cat="+x[1]+"&stage="+encodeURIComponent(x[0]),x[0],c.icon||"📖",c.name||"",f]); }); });
+    if(k==="pick") (WHOLE[era]||[]).forEach(function(x){ out.push([x[0],x[1],"📖","",""]); });
+    return out.map(function(x){ var same=(k==="map"&&x[1]==="地図でさがせ！")||out.filter(function(y){return y[1]===x[1];}).length>1; return [x[0],x[1],x[2],same&&GNAME[x[4]]||x[3]]; }); }
+  /* ドリルの問題だけを集めた行の名前（ゲームのステージといっしょに並べるとき） */
+  var OWN={pick:"この時代の言葉ぜんぶ",type:"この時代の言葉ぜんぶ"};
   /* ホームのカラム（index.html の見本）用：その時代の一覧の中身。A は HUBKIT.loadApp の返り値 */
   window.NAGARE_LIST=function(A,era){
     var t=document.title, APP={id:A.game,title:"",stages:A.stages.slice(),flow:A.flow};
@@ -59,8 +70,8 @@
     var mp=APP.stages.filter(function(s){return s.type==="map";})[0];
     return {name:ERANAME[era],
       flow:APP.stages.map(function(s){ return {name:s.name,label:s.name.replace(/^🔥/,""),icon:s.icon||(s.type==="map"?"🗾":"📖"),n:n(s),tags:s.src?FALL.filter(function(f){return s.src.some(function(d){return d.c===f[0];});}).map(function(f){return f[1]+" "+f[2];}):[]}; }),
-      how:HOWS.map(function(h){ if(h[3]) return {id:h[0],icon:h[1],name:h[2],n:ALL.filter(h[3]).length,stage:"解き方："+h[2]};
-        if(h[0]==="map") return {id:h[0],icon:h[1],name:h[2],n:mp?n(mp):0,stage:mp&&mp.name}; var l=gameLinks(h[0],era); return {id:h[0],icon:h[1],name:h[2],n:l.length,links:l}; }).filter(function(h){return h.n;}),
+      how:HOWS.map(function(h){ /* n：ドリルの問題の数（stage で開く）。links：ゲームのステージ */
+        var m=h[3]?ALL.filter(h[3]).length:h[0]==="map"&&mp?n(mp):0; return {id:h[0],icon:h[1],name:h[2],n:m,stage:m?h[3]?"解き方："+h[2]:mp.name:"",own:m?OWN[h[0]]||(h[3]?h[2]:mp.name):"",links:gameLinks(h[0],era)}; }).filter(function(h){return h.n||h.links.length;}),
       field:FALL.map(function(f){ return {id:f[0],icon:f[1],name:f[2],n:ALL.filter(function(d){return d.c===f[0];}).length,stage:"分野："+f[2]}; }).filter(function(f){return f.n;})};
   };
   /* template.html・tf.js の関数がそろったあとに1回だけ動かす */
@@ -96,17 +107,19 @@
       if(n&&(n.field||c.field)) document.querySelectorAll('#app button[onclick^="S.plan.push"]').forEach(function(b){b.remove();}); };
     window.playSet=function(name){ var i=APP.stages.findIndex(function(s){return s.field;}), st=setStage(name); if(i<0) i=APP.stages.push(st)-1; else APP.stages[i]=st; startRun([i]); };
     var ERA=window.ERA;
-    function links(k){ return gameLinks(k,ERA).map(function(x){ return [x[0]+"&ret="+GAME_ID+".html",x[1],x[2]]; }); }
-    window.playHow=function(k){ var h=HOWS.filter(function(x){return x[0]===k;})[0]; if(k==="map") return startRun([APP.stages.findIndex(function(s){return s.type==="map";})]); if(h[3]) return playSet("解き方："+h[2]);
-      S=null; header(); app.innerHTML='<div class="card"><h1>'+h[1]+" "+h[2]+'</h1><p class="small">やりたいステージをえらぼう</p>'+links(k).map(function(x){ return '<a class="stagebtn" style="text-decoration:none;color:inherit" href="'+x[0].replace(/&/g,"&amp;")+'"><span class="ic">'+x[2]+"</span><span>"+x[1]+"</span></a>"; }).join("")+'<button class="btn sub" onclick="goTitle()">↩️ ステージ一覧にもどる</button></div>'; toTop(); };
+    function links(k){ return gameLinks(k,ERA).map(function(x){ return [x[0]+"&ret="+GAME_ID+".html",x[1],x[2],x[3]]; }); }
+    function own(h){ var m=APP.stages.filter(function(s){return s.type==="map";})[0]; return h[3]?all().filter(h[3]).length:h[0]==="map"&&m?countOf(m):0; }
+    window.playHow=function(k,go){ var h=HOWS.filter(function(x){return x[0]===k;})[0], L=links(k), n=own(h);
+      if(go||!L.length) return h[3]?playSet("解き方："+h[2]):startRun([APP.stages.findIndex(function(s){return s.type==="map";})]);
+      S=null; header(); app.innerHTML='<div class="card"><h1>'+h[1]+" "+h[2]+'</h1><p class="small">やりたいステージをえらぼう</p>'+(n?'<button class="stagebtn" onclick="playHow(\''+k+'\',1)"><span class="ic">'+h[1]+'</span><span><span class="small">'+n+"問</span><br>"+(OWN[k]||(h[3]?h[2]:"地図でさがせ！"))+"</span></button>":"")+L.map(function(x){ return '<a class="stagebtn" style="text-decoration:none;color:inherit" href="'+x[0].replace(/&/g,"&amp;")+'"><span class="ic">'+x[2]+"</span><span>"+(x[3]?'<span class="small">'+x[3]+"</span><br>":"")+x[1]+"</span></a>"; }).join("")+'<button class="btn sub" onclick="goTitle()">↩️ ステージ一覧にもどる</button></div>'; toTop(); };
     window.goTitle=function(){ S=null; var i=APP.stages.findIndex(function(s){return s.field;}); if(i>=0) APP.stages.splice(i,1); header();
       var head=function(t){ return '<div style="font-weight:800;margin-top:18px">'+t+"</div>"; };
       var chips=function(s){ return s.src?FALL.filter(function(f){return s.src.some(function(d){return d.c===f[0];});}).map(function(f){return '<span class="rtag" style="margin:4px 4px 0 0;font-size:11px">'+f[1]+" "+f[2]+"</span>";}).join(""):""; };
       var grid=function(a){ return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'+a.map(function(x){ return '<button class="stagebtn" style="margin:0;padding:10px" onclick="'+x[0]+'"><span class="ic">'+x[1]+'</span><span style="line-height:1.35">'+x[2]+'<br><span class="small">'+x[3]+"</span></span></button>"; }).join("")+"</div>"; };
-      var A=all(), hasMap=APP.stages.some(function(s){return s.type==="map";});
+      var A=all();
       app.innerHTML='<div class="card"><h1>'+APP.title+"</h1>"+(earnBadge(APP.stages)?'<div class="small">'+earnBadge(APP.stages)+"　きょう、1回目で正解するとコインがもらえる問題の数</div>":"")+
         head("📚 話の流れで選ぶ")+APP.stages.map(function(s,i){ var b=earnBadge([s]); return '<button class="stagebtn" onclick="startRun(['+i+'])"><span class="ic">'+icOf(s)+'</span><span><span class="small">'+countOf(s)+"問</span><br>"+nmOf(s)+"<br>"+chips(s)+'</span><span class="st">'+(G.best[i]!=null?"ベスト "+G.best[i]+"%":"")+(b?"<br>"+b:"")+"</span></button>"; }).join("")+
-        head("✏️ 解き方で選ぶ")+grid(HOWS.map(function(h){ var n=h[3]?A.filter(h[3]).length:h[0]==="map"?(hasMap?countOf(APP.stages.filter(function(s){return s.type==="map";})[0]):0):links(h[0]).length; return n?["playHow('"+h[0]+"')",h[1],h[2],n+(h[3]||h[0]==="map"?"問":"ステージ")]:null; }).filter(Boolean))+
+        head("✏️ 解き方で選ぶ")+grid(HOWS.map(function(h){ var n=own(h), l=links(h[0]).length; return n||l?["playHow('"+h[0]+"')",h[1],h[2],(n?n+"問":"")+(n&&l?" ＋ ":"")+(l?l+"ステージ":"")]:null; }).filter(Boolean))+
         head("🏷 分野で選ぶ")+grid(FALL.map(function(f){ var n=A.filter(function(d){return d.c===f[0];}).length; return n?["playSet('分野："+f[2]+"')",f[1],f[2],n+"問"]:null; }).filter(Boolean))+
         '<p class="small" style="margin-top:14px">1回目で正解した問題の割合が「正答率」だよ。まちがえたところは最後にまとめて復習できるよ。</p>'+(APP.credits?'<details class="credits"><summary>🖼 画像の出典</summary><ul>'+APP.credits.map(function(c){return "<li>"+c+"</li>";}).join("")+"</ul></details>":"")+"</div>"; };
     var SIG=snapSig; window.snapSig=function(si){ var st=APP.stages[si]; return st&&st.type==="mix"?st.name+"|"+st.src.map(function(d){return JSON.stringify(d.one||d.pick||d.type).length;}).join():SIG(si); };

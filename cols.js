@@ -35,7 +35,7 @@ window.COLS = (function () {
 .crow.off{border-style:dashed;box-shadow:none;background:transparent}.crow.off .ic,.crow.off .g{opacity:.5}#cols .crow.off .m{color:var(--sub)}
 .crow.sel{background:#1d3557;border-color:#1d3557}#cols .crow.sel{color:#fff}.crow.sel small,.crow.sel .ar{color:#cfe0f3}
 .crow .ar{font-size:18px;color:var(--sub)}
-.c2g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.c2g .crow{margin:0}
+.c2g{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.c2g .crow{margin:0;flex-wrap:wrap}.c2g .crow .m{flex:1 1 55%}.c2g .crow .e.w{flex-basis:100%;margin-left:40px;text-align:left}.c2g .crow .e.w br{display:none}
 #cols .big{justify-content:center;font-size:20px;min-height:64px;background:var(--kin);border-color:var(--kin);color:#2a2118}
 #cols .cnote{display:block;width:100%;margin:8px 0 4px;padding:10px 12px;border:2px solid #f0d58a;border-radius:14px;background:#fff8e1}#cols .cnote small{display:block;font-size:13px;font-weight:700;color:var(--sub)}
 #cols .cback{display:none}
@@ -82,10 +82,12 @@ window.COLS = (function () {
   function row(state, href, ic, t, sm, tags, e, id) {
     var m = '<span class="ic">' + ic + '</span><span class="m">' + (sm ? "<small>" + esc(sm) + "</small>" : "") + esc(t) + (tags && tags.length ? "<br>" + tags.map(function (x) { return '<span class="g">' + esc(x) + "</span>"; }).join("") : "") + "</span>";
     if (state === "open") return '<a class="crow" href="' + esc(href) + '">' + m + (e ? '<span class="e">' + e + "</span>" : "") + "</a>";
-    if (state === "login") return '<button type="button" class="crow" data-login>' + m + '<span class="e">ログイン<br>して遊ぶ</span></button>';
+    if (state === "login") return '<button type="button" class="crow" data-login>' + m + '<span class="e w">ログイン<br>して遊ぶ</span></button>';
     if (state === "lock" && SHOP.open()) return '<a class="crow off" href="#plan' + (SHOP.one(id) ? "-" + id : "") + '">' + m + '<span class="e">🔒</span></a>';
-    return '<div class="crow off">' + m + '<span class="e">' + (state === "soon" ? "もうすぐ<br>公開" : state === "load" ? "" : "🔒") + "</span></div>";
+    return '<div class="crow off">' + m + '<span class="e' + (state === "soon" ? " w" : "") + '">' + (state === "soon" ? "もうすぐ<br>公開" : state === "load" ? "" : "🔒") + "</span></div>";
   }
+  /* 名前の下に説明が入る形（「苦手だけ」と同じ） */
+  function tile(state, href, ic, t, sm, id) { return row(state, href, ic, t, "", null, "", id).replace(esc(t) + "</span>", esc(t) + "<small>" + esc(sm) + "</small></span>"); }
   function plan(id) {
     if (!SHOP.open()) return "<p>🔒の時代は、いまのログインでは遊べません。</p>";
     var one = id && SHOP.one(id);
@@ -122,20 +124,36 @@ window.COLS = (function () {
     var id = COL.eras[0], X = L(id) || { name: name(id), flow: [], how: [], field: [] }, d = drill(id), best = {};
     try { best = JSON.parse(localStorage.getItem(HANBAI.bestKey("hanbai-drill-" + id + "-nagare")) || "{}") || {}; } catch (e) { }
     function link(s) { return "play.html?era=" + id + "&stage=" + encodeURIComponent(s); }
-    function cell(h) { return row(d, link(h.stage), h.icon, h.name, h.n + "問", null, "", id); }
-    var sims = of(window.SIMS, id), games = of(window.APPS, id);
+    function cell(h) { return tile(d, link(h.stage), h.icon, h.name, h.n + "問", id); }
+    /* 解き方の1行ずつ：[状態, 行き先, 絵文字, 名前, 小さい字]。ドリルの問題（stage）と、ゲームのステージ（links）。
+       まだ公開していないゲームは、ほかに遊べるものがある解き方では出さない */
+    function howRows(h) {
+      var a = h.stage ? [[d, link(h.stage), h.icon, h.own, h.n + "問"]] : [];
+      (h.links || []).forEach(function (l) { var x = (window.APPS || []).filter(function (g) { return g.id === l[0]; })[0]; if (x) a.push([item(x), "app.html?id=" + l[0] + "&stage=" + encodeURIComponent(l[1]), l[2], l[1], l[3]]); });
+      var on = a.filter(function (r) { return r[0] !== "soon"; }); return on.length ? on : a;
+    }
+    function how(h) {
+      var a = howRows(h); if (!a.length) return "";
+      var own = h.stage && a[0][3] === h.own ? 1 : 0, k = a.length - own, sm = (own ? h.n + "問" : "") + (own && k ? " ＋ " : "") + (k ? k + "ステージ" : "");
+      if (a.length > 1 && a.some(function (r) { return r[0] === "open"; })) return '<button type="button" class="crow ' + (COL.sub === h.id ? "sel" : "") + '" data-sub="' + h.id + '"><span class="ic">' + h.icon + '</span><span class="m">' + esc(h.name) + "<small>" + sm + '</small></span><span class="ar">›</span></button>';
+      return tile(a[0][0], a[0][1], h.icon, h.name, sm, id);
+    }
+    var sims = of(window.SIMS, id);
+    /* 相談役も「解き方で選ぶ」の中に、作品ごとのタイルで入れる（2026-12-24 木野さん） */
+    function free1(x) { return free().indexOf(x.id) >= 0; }
+    function sim(x) { return tile(item(x), "sim.html?id=" + x.id, '<img src="img/soudanyaku.svg" alt="">', x.t.replace(/ ?～.*$/, ""), "歴史の人物の相談にのって、助言しよう", id); }
+    /* ドリルが遊べないときは、無料で遊べる相談役を先に出す */
+    var early = d !== "open" && sims.some(function (x) { return free1(x) && item(x) !== "soon"; });
     var H = {
       top: "<h3>" + esc(X.name) + "</h3>" + (d === "login" || guest() && sims.some(function (x) { return item(x) === "login"; }) ? login(d !== "login") : d === "lock" ? plan(id) : d === "load" ? "<p>読みこんでいます…</p>" : ""),
       flow: "<h4>📚 話の流れで選ぶ</h4>" + X.flow.map(function (s, i) { return row(d, link(s.name), s.icon, s.label, s.n + "問", s.tags, best[i] != null ? "ベスト " + best[i] + "%" : "", id); }).join(""),
       mix: d === "open" ? '<h4>🔀 この時代をまぜて出題</h4><div class="c2g">' + kinds() + "</div>" : "",
-      sims: sims.length ? "<h4>👴 相談役になって進む</h4>" + sims.map(function (x) { var f = free().indexOf(x.id) >= 0; return row(item(x), "sim.html?id=" + x.id, '<img src="img/soudanyaku.svg" alt="">', x.t.replace(/ ?～.*$/, ""), f ? "🆓 無料で遊べる" : "", null, "", id); }).join("") : "",
-      games: games.length ? "<h4>🎮 ゲームで遊ぶ</h4>" + games.map(function (x) { return row(item(x), "app.html?id=" + x.id, "🎮", x.t, "", null, "", id); }).join("") : "",
-      how: '<h4>✏️ 解き方で選ぶ</h4><div class="c2g">' + X.how.map(cell).join("") + '</div><h4>🏷 分野で選ぶ</h4><div class="c2g">' + X.field.map(cell).join("") + "</div>"
+      how: '<h4>✏️ 解き方で選ぶ</h4><div class="c2g">' + (early ? sims.filter(function (x) { return !free1(x); }) : sims).map(sim).join("") + X.how.map(how).join("") + '</div><h4>🏷 分野で選ぶ</h4><div class="c2g">' + X.field.map(cell).join("") + "</div>"
     };
-    /* ドリルが遊べないときは、無料で遊べる相談役を先に出す */
-    var early = d !== "open" && sims.some(function (x) { return free().indexOf(x.id) >= 0 && item(x) !== "soon"; });
-    c2.innerHTML = H.top + (early ? H.sims : "") + H.flow + H.mix + (early ? "" : H.sims) + H.games + H.how;
-    show3(d === "open" && (COL.sub === "mix" || COL.sub === "nigate") ? counts(COL.sub, [id]) : "");
+    c2.innerHTML = H.top + (early ? '<h4>🆓 無料で遊べる</h4><div class="c2g">' + sims.filter(free1).map(sim).join("") + "</div>" : "") + H.flow + H.mix + H.how;
+    var G = X.how.filter(function (h) { return h.id === COL.sub; })[0], R = G ? howRows(G) : [];
+    show3(d === "open" && (COL.sub === "mix" || COL.sub === "nigate") ? counts(COL.sub, [id]) : R.length > 1 && R.some(function (r) { return r[0] === "open"; }) ?
+      '<button type="button" class="cre cback" data-back>‹ もどる</button><h4>' + G.icon + " " + esc(G.name) + "</h4>" + R.map(function (r) { return row(r[0], r[1], r[2], r[3], r[4], null, "", id); }).join("") : "");
   }
   /* 2つ以上えらんだとき。まぜられるのは、遊べる時代だけ */
   function multi(c2, show3) {

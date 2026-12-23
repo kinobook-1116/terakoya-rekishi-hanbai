@@ -26,7 +26,10 @@
     if (j.sim.main) document.documentElement.style.setProperty("--main", j.sim.main);
     function engine() {
       var s = document.createElement("script"); s.src = window.GAME_ENGINE || "sim-engine.js";
-      s.onload = function () { window.ENGINE_OK = true; document.dispatchEvent(new Event("engine-ready")); };
+      s.onload = function () { window.ENGINE_OK = true;
+        /* ホームの「解き方で選ぶ」から来たとき（app.html?id=…&stage=ステージ名）：そのステージから始める。もどる先は hubkit.js がホームにする */
+        try { var sn = new URLSearchParams(location.search).get("stage"), k = sn ? APP.stages.findIndex(function (x) { return x.name === sn; }) : -1; if (k >= 0 && !S) startRun([k]); } catch (e) {}
+        document.dispatchEvent(new Event("engine-ready")); };
       document.body.appendChild(s);
     }
     if (window.GAME_ENGINE) return engine();
