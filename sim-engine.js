@@ -538,6 +538,6 @@ function snapSig(ci){ const t=JSON.stringify(CHAPTERS[ci]||null); let h=0; for(l
       n.innerHTML='⏯ 前のつづきから再開したよ <button class="btn sub" style="display:inline-block;width:auto;margin:0 0 0 6px;padding:4px 10px;font-size:13px" onclick="titleScreen()">タイトルにもどる</button>'; top.insertBefore(n,top.firstChild); } return; }
     catch(e){ snapClear(); titleScreen(); }
   }
-  if(RVPAGE) return startReviewTab();
+  if(RVPAGE){ const h=document.getElementById("hub-back"); if(h){ h.href=RVTAB; h.textContent="← 復習にもどる"; } return startReviewTab(); }
   if(window.CATS) CATS.auto(CHAPTERS.map(c=>c.title), startGame);
 })();
