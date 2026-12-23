@@ -168,8 +168,8 @@ function shop() {
 /* 売り出し中か。「ためす人」には、売り出す前でも出す。
    テスト用のキーのあいだは、売り出す日が来ても「ためす人」にだけ出す（テスト用のカードの番号は公開されていて、だれでも0円で申し込めるため） */
 function selling(s) {
-  var sh = shop(), open = !!sh.from && sh.from <= today() && !/_test_/.test(cfg("STRIPE_KEY"));
-  return (open || (!!s.email && sh.testers.indexOf(s.email.toLowerCase()) >= 0)) && published().length > 0;
+  var sh = shop(), open = !!sh.from && sh.from <= today() && !/_test_/.test(cfg("STRIPE_KEY")) && published().length > 0;
+  return open || (!!s.email && sh.testers.indexOf(s.email.toLowerCase()) >= 0); // ためす人には、時代の問題を置く前でも出す
 }
 
 /* 画面に出す値段。日付で自動で切りかわる。next は、期間が終わったあとの値段 */
