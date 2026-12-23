@@ -75,6 +75,7 @@
 - **集中ガチャ**：90秒以内に答えつづけて10分たつと、1日1回、宝箱を3つから1つえらべる（ゲーム館と同じ）。ステージの終わりに「あと◯分で 🎁 宝箱ガチャ！」。その日のガチャが済んだら、この表示は出ない
 - 回答のログは送らない。保存は端末の localStorage（`hanbai-` で始まるキー、ログイン中のメールごと）と、クラウド保存（下の節）
 - 販売版のURLは https://terakoya-quest.com/（2026-12-23 から。前の kinobook-1116.github.io/terakoya-rekishi-hanbai/ からは GitHub が自動で移す）。前はゲーム館と同じサイトだったので、ゲーム館の cloud.js は `hanbai-` のキーをクラウドに送らないようにしてある。`CNAME` ファイルは独自ドメインの設定なので消さない
+- 独自ドメインは Cloudflare（Free）を通している（GitHub の証明書が発行されなかったため）。DNS を変えるのは Xserver ではなく Cloudflare の画面。暗号化は「Full」（「Full (strict)」や「Flexible」にしない）、Always Use HTTPS はオン、Browser Cache TTL は「Respect Existing Headers」（既定の4時間だと、js の更新がお客さんに届くのがおそくなる）。GitHub の Pages の「Enforce HTTPS」は入れなくてよい
 
 ## ゲーム館を直したあと、まるごと最新にする（2026-12-22）
 
