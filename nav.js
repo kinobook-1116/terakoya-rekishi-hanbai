@@ -4,7 +4,7 @@
 (function () {
   var IS_HOME = /(^|\/)(index\.html)?$/.test(location.pathname);
   var TABS = [["home", "🏠", "ホーム"], ["review", "🔁", "復習"], ["bm", "📖", "単語帳"], ["buddy", "🐾", "相棒"], ["item", "🎴", "お宝カード"]];
-  var IS_REVIEW = /play\.html$/.test(location.pathname) && /[?&]review=1/.test(location.search);
+  var IS_REVIEW = /(play|sim)\.html$/.test(location.pathname) && /[?&]review=1/.test(location.search);
   var css = ".nv-bar{position:fixed;left:0;right:0;bottom:0;z-index:9100;display:flex;justify-content:space-around;background:#fffdf7;border-top:2px solid #e6d9bf;" +
     "padding:6px max(6px,env(safe-area-inset-left)) max(10px,calc(6px + env(safe-area-inset-bottom))) max(6px,env(safe-area-inset-right));box-shadow:0 -4px 14px rgba(0,0,0,.08)}" +
     ".nv-bar button{flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;border-radius:12px;padding:4px 2px;font:800 12px/1.2 'M PLUS 1p',sans-serif;color:#6f6151;cursor:pointer;min-height:48px}" +

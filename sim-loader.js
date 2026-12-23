@@ -2,6 +2,7 @@
    その時代を買った人が遊べる。「天下統一の相談役」はログインすればだれでも（名簿はいらない）。
    場面はこのタブを開いているあいだだけ持つ（sessionStorage） */
 (function () {
+  var RV = /[?&]review=1/.test(location.search); /* 復習タブから開いたとき */
   var ID = ""; try { ID = new URLSearchParams(location.search).get("id") || ""; } catch (e) {}
   var app = document.getElementById("app");
   function msg(t) { app.innerHTML = '<div class="card center"><div class="big-emoji">⚔️</div><p style="font-weight:700">' + t + '</p><a class="btn sub" href="index.html" style="text-decoration:none;display:block;text-align:center">ホームにもどる</a></div>'; }
@@ -18,7 +19,7 @@
       return msg((j && why[j.err]) || "よみこめませんでした。時間をおいてもう一度ためしてください。");
     }
     try { sessionStorage.setItem(CK, JSON.stringify(j.sim)); } catch (x) {}
-    try { var hb = document.getElementById("hub-back"), e0 = (j.sim.era || [])[0]; if (e0) { hb.href = "index.html#era-" + e0; hb.textContent = "← 時代のページにもどる"; } } catch (e) {}
+    try { var hb = document.getElementById("hub-back"), e0 = (j.sim.era || [])[0]; if (RV) { hb.href = "play.html?review=1"; hb.textContent = "← 復習にもどる"; } else if (e0) { hb.href = "index.html#era-" + e0; hb.textContent = "← 時代のページにもどる"; } } catch (e) {}
     window.SIM_GAME = j.sim.id; window.SIM_TITLE = j.sim.title; document.title = j.sim.title;
     var d = document.createElement("script"); d.textContent = j.sim.js; document.body.appendChild(d);
     if (window.dropPhotos) dropPhotos(APP);

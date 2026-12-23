@@ -1,6 +1,6 @@
 /* tools/build_sim.py が作る（もとはゲーム館の sims/template.html）。直接直さない。
    場面の中身（META・SUMMARY・CHAPTERS）は sim-loader.js が先に読みこむ */
-const RANKS = META.ranks.map((n,i)=>({min:[95,80,60,0][i],name:n[1],face:n[0],msg:["ほぼ完ぺき！この時代はもう得意分野と言っていいね。","かなりの実力！まちがえたところだけ復習すれば完成だ。","いい調子。まぎらわしいところをもう一度チェックしよう。","ここから伸びる！下の復習リストとまとめを見て、もう一回挑戦しよう。"][i]}));
+const RANKS = META.ranks.map((n,i)=>({min:[95,80,60,0][i],name:n[1],face:n[0],msg:["ほぼ完ぺき！この時代はもう得意分野と言っていいね。","かなりの実力！まちがえたところだけ復習すれば完成だ。","いい調子。まぎらわしいところをもう一度チェックしよう。","ここから伸びる！下の解説を読んで、もう一回挑戦しよう。"][i]}));
 
 const app = document.getElementById("app");
 const topEl = document.getElementById("top");
@@ -93,7 +93,8 @@ function mapHTML(list, mp, tried, handler){
 }
 function stepList(s, step){ return step===1 ? s.choices : s.why.choices; }
 function stepInput(s, step){ return step===1 ? s.in1 : s.why.input; }
-function SCQ(step){ const x=cur(); const s=x.s; const t=String(s.text||"").replace(/<[^>]+>/g,"").replace(/\s+/g," "); return "[場面"+(x.si+1)+"] "+(s.year||"")+"「"+t.slice(0,45)+(t.length>45?"…":"")+"」"+(step===1?s.q:s.why.q); }
+function SCQ(step){ return SCQof(cur(),step); }
+function SCQof(x,step){ const s=x.s; const t=String(s.text||"").replace(/<[^>]+>/g,"").replace(/\s+/g," "); return "[場面"+(x.si+1)+"] "+(s.year||"")+"「"+t.slice(0,45)+(t.length>45?"…":"")+"」"+(step===1?s.q:s.why.q); }
 function stripName(q){ return q.replace(/^[^「]*「([\s\S]*)」$/,"$1"); }
 
 function choicesHTML(list, order, tried, handler){
@@ -172,7 +173,7 @@ function scene(){
   const {s,c} = cur();
   /* 一度でもまちがえた問題に、その問題の正答率を出す（hubkit.js）。HUB.log と同じ sec・q・step */
   state.qr={1:"",2:""};
-  try{ if(window.HUBKIT&&HUBKIT.qrate) state.qr={1:HUBKIT.qrate({sec:c.no+" "+c.title,q:SCQ(1),step:"判断"}),2:s.why?HUBKIT.qrate({sec:c.no+" "+c.title,q:SCQ(2),step:"理由"}):""}; }catch(e){}
+  try{ if(window.HUBKIT&&HUBKIT.qrate) state.qr={1:HUBKIT.qrate({game:GID,sec:c.no+" "+c.title,q:SCQ(1),step:"判断"}),2:s.why?HUBKIT.qrate({game:GID,sec:c.no+" "+c.title,q:SCQ(2),step:"理由"}):""}; }catch(e){}
   state.order1 = shuffle(s.choices.map((x,i)=>i));
   state.order2 = s.why ? shuffle(s.why.choices.map((x,i)=>i)) : [];
   render();
@@ -430,7 +431,47 @@ function chapterEnd(){
 function contChapter(i){ state.plan.push(i); nextChapter(); }
 function nextChapter(){ state.pi++; state.ci = state.plan[state.pi]; chapterIntro(); }
 
-function summaryTable(){ return typeof SUMMARY==="function"?SUMMARY():""; }
+/* 「時代の流れ」の枠は出さない（2026-12-23 木野さん）。くらべる表のあるまとめは残す */
+function summaryTable(){
+  if(typeof SUMMARY!=="function") return "";
+  const d=document.createElement("div"); d.innerHTML=SUMMARY();
+  [...d.querySelectorAll(".card")].forEach(x=>{ if(/時代の流れ/.test((x.querySelector("h2")||{}).textContent||"")) x.remove(); });
+  return d.innerHTML.trim();
+}
+
+/* 復習タブ：1回目でまちがえた相談役の問題も、復習タブから「?review=1」で開いて解き直せる（2026-12-23 木野さん） */
+const GID=window.SIM_GAME||(location.pathname.split("/").pop()||"").replace(/\.html?$/,"");
+const RVTAB=window.HANBAI?"play.html?review=1":"sougou.html?mode=review";
+const RVPAGE=/[?&]review=1/.test(location.search);
+/* この相談役の、いま復習タブにある問題。rest＝2回続けてまちがえて1時間ひと休み中 */
+function reviewScenes(){
+  let w=[]; try{ w=HUBKIT.lists().wrong.filter(x=>x.g===GID); }catch(e){}
+  const T=t=>{ const d=document.createElement("div"); d.innerHTML=String(t); return (d.textContent||"").replace(/\s+/g," ").trim().slice(0,400); };
+  const K=(a,b,c)=>[T(a),T(b),c||""].join("|"), on={}; let rest=0;
+  w.forEach(x=>{ if(x.rest) rest++; else on[K(x.sec,x.q,x.step)]=1; });
+  const list=[]; let n=0;
+  CHAPTERS.forEach((c,ci)=>c.scenes.forEach((s,si)=>{
+    const k=[1,2].filter(st=>(st===1||s.why)&&on[K(c.no+" "+c.title,SCQof({s,si},st),st===1?"判断":"理由")]).length;
+    if(k){ n+=k; list.push({ci,si}); } }));
+  return {list,n,rest};
+}
+function startReviewTab(){
+  const r=reviewScenes();
+  state={mode:"chap",review:true,tried:[],plan:[0],pi:0,ci:0,si:0,score:0,total:0,missed:[],answered:false,chapScore:{}};
+  retryList=r.list; ri=0; rScore=0;
+  if(r.list.length) return scene();
+  topEl.innerHTML='<span class="pill">🔁 復習</span>'; pbar.style.display="none";
+  app.innerHTML=`<div class="card center"><div class="big-emoji">🎉</div><p style="font-weight:700">${r.rest?`${r.rest}問は、2回続けてまちがえたのでひと休み中。1時間たつと、また解けるよ。`:"この相談役で、復習する問題はないよ。"}</p><a class="btn main" href="${RVTAB}" style="text-decoration:none">復習タブにもどる</a></div>`;
+}
+/* 結果の画面：まちがえた問題の解説。同じ場面の2問は、解説を1回だけ出す */
+function missHTML(){
+  const g=[]; state.missed.forEach(m=>{ const x=g.find(y=>y.ci===m.ci&&y.si===m.si); if(x) x.ms.push(m); else g.push({ci:m.ci,si:m.si,ms:[m]}); });
+  return g.map(x=>{ const c=CHAPTERS[x.ci], s=c.scenes[x.si];
+    return `<div class="miss"><div class="t">${c.no} ${c.title}・${s.year}</div>${x.ms.map(m=>{
+      const ok=stepList(s,m.step).filter(y=>y.ok).map(y=>y.t).join("・");
+      return `<div style="margin-top:6px"><div style="font-weight:700">${m.step===1?s.text+"<br>→ "+s.q:stripName(s.why.q)}</div><div class="small">あなたの答え：${esc(plain(m.wrong))}</div><div class="ans">正解：${ok}</div>${m.note?`<div class="small" style="color:#5a3a33">${m.note}</div>`:""}</div>`; }).join("")}
+      <div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--green-l);font-weight:500"><b>📖 解説</b><br>${s.exp}</div><span class="key">🔑 ${s.key}</span></div>`; }).join("");
+}
 
 function finalScreen(){
   state.mode="final";
@@ -438,6 +479,7 @@ function finalScreen(){
   const pct = state.total ? Math.round(state.score/state.total*100) : 0;
   const r = RANKS.find(x=>pct>=x.min);
   const played = Object.keys(state.chapScore).map(Number);
+  const rv = reviewScenes();
   app.innerHTML = `
   <div class="card center">
     <div class="big-emoji">${r.face}</div>
@@ -452,23 +494,21 @@ function finalScreen(){
   </div>
   ${state.missed.length?`
   <div class="card" style="margin-top:18px">
-    <h2>🔁 復習リスト（${state.missed.length}問）</h2>
-    ${state.missed.map(m=>{const c=CHAPTERS[m.ci], s=c.scenes[m.si]; const list = m.step===1?s.choices:s.why.choices; const ok=list.filter(x=>x.ok).map(x=>x.t).join("・"); const q = m.step===1 ? s.text.replace(/<br>/g," ")+"<br>→ "+s.q : s.why.q;
-      return `<div class="miss"><div class="t">${c.no} ${c.title}・${s.year}・${m.step===1?"助言":"なぜ？"}</div><div style="font-weight:700">${q}</div><div class="small">あなたの答え：${m.wrong}</div><div class="ans">正解：${ok}</div>${m.note?`<div class="small" style="color:#5a3a33">${m.note}</div>`:""}</div>`}).join("")}
-  </div>`:state.total?`<div class="card center" style="margin-top:18px"><h2>🎉 パーフェクト！</h2><p>選択肢の順番は毎回変わるので、もう一度やっても力だめしになるよ。</p></div>`:""}
+    <h2>📖 まちがえた${state.missed.length}問の解説</h2>
+    ${missHTML()}
+  </div>
+  <div class="card center" style="margin-top:18px">
+    <h2>🔁 復習タブで解き直そう</h2>
+    <p>まちがえた${state.missed.length}問は「復習」に入ったよ。1回目で正解できたら、コインがもらえて、復習から消えるよ。</p>
+    <a class="btn main" href="${RVTAB}" style="text-decoration:none">復習タブをひらく ▶</a>
+  </div>`:state.total?`<div class="card center" style="margin-top:18px"><h2>🎉 パーフェクト！</h2>${rv.n?`<p>前にまちがえた問題が、復習タブに${rv.n}問残っているよ。</p><a class="btn main" href="${RVTAB}" style="text-decoration:none">復習タブをひらく ▶</a>`:`<p>選択肢の順番は毎回変わるので、もう一度やっても力だめしになるよ。</p>`}</div>`:""}
   ${summaryTable()}
-  ${state.missed.length?`<button class="btn main" onclick="retryMissed()">まちがえた場面だけ挑戦する</button>`:""}
-  <button class="btn ${state.missed.length?"sub":"main"}" onclick="titleScreen()">タイトルにもどる</button>`;
+  <button class="btn ${state.missed.length||rv.n?"sub":"main"}" onclick="titleScreen()">タイトルにもどる</button>`;
   toTop();
 }
 
-/* まちがえた場面だけ再挑戦 */
+/* 復習（復習タブから開いたとき） */
 let retryList = [], ri = 0, rScore = 0;
-function retryMissed(){
-  retryList = []; state.missed.forEach(m=>{ if(!retryList.some(r=>r.ci===m.ci&&r.si===m.si)) retryList.push({ci:m.ci, si:m.si}); });
-  ri = 0; rScore = 0; state.review = true;
-  scene();
-}
 function retryEnd(){
   topEl.innerHTML = `<span class="pill">🔁 復習モード</span>`; pfill.style.width="100%";
   app.innerHTML = `
@@ -476,7 +516,7 @@ function retryEnd(){
     <div class="big-emoji">${rScore===RQ()?"🎉":"💪"}</div>
     <h2>復習 1回目で正解 ${rScore} / ${RQ()}問</h2>
     <p style="font-weight:700">${rScore===RQ()?"苦手を全部つぶせた！":"あと少し。もう一度チャレンジしてみよう。"}</p>
-    <button class="btn main" onclick="titleScreen()">タイトルにもどる</button>
+    <a class="btn main" href="${RVTAB}" style="text-decoration:none">復習タブにもどる</a>
   </div>`;
 }
 
@@ -498,5 +538,6 @@ function snapSig(ci){ const t=JSON.stringify(CHAPTERS[ci]||null); let h=0; for(l
       n.innerHTML='⏯ 前のつづきから再開したよ <button class="btn sub" style="display:inline-block;width:auto;margin:0 0 0 6px;padding:4px 10px;font-size:13px" onclick="titleScreen()">タイトルにもどる</button>'; top.insertBefore(n,top.firstChild); } return; }
     catch(e){ snapClear(); titleScreen(); }
   }
+  if(RVPAGE) return startReviewTab();
   if(window.CATS) CATS.auto(CHAPTERS.map(c=>c.title), startGame);
 })();

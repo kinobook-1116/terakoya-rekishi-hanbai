@@ -32,7 +32,7 @@ s = sub(s, "  function boostLeft() {", "  function boostLeft() { return 0; /* �
 # 問題の上に出す額（+10コイン）も、2倍になるのは小づちだけ
 s = sub(s, "if (kl ? !mo : boostLeft() || !s.boost || s.boost.date !== today()) x = 2;", "if (kl) x = 2; /* 販売版：2倍は小づちだけ */")
 s = sub(s, "/sougou\\.html/.test(location.pathname) && /mode=(review|nigate)/.test(location.search)", "/[?&]review=1/.test(location.search)")
-s = sub(s, "var RV_GAMES = /^(drill-[a-z0-9]+|", "var RV_GAMES = /^(hanbai-drill-[a-z0-9]+|drill-[a-z0-9]+|")
+s = sub(s, "var RV_GAMES = /^(drill-[a-z0-9]+|", "var RV_GAMES = /^(hanbai-drill-[a-z0-9]+|hanbai-sim-[a-z0-9]+|hanbai-[a-z0-9]+-soudan|drill-[a-z0-9]+|")
 # 集中ボーナス（15分ごとの+50）はなし。集中ガチャ（10分・1日1回）は残す
 s = sub(s, "    if (now - f.start >= FOCUS_LEN) {", "    if (0) { /* 販売版：15分の+50はない */")
 # ステージの終わりの「あと◯分で」は、きょうの集中ガチャがまだのときだけ

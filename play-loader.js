@@ -8,12 +8,27 @@
   var app = document.getElementById("app");
   function msg(t) { app.innerHTML = '<div class="card center"><div class="big">📝</div><p class="lead">' + t + '</p><a class="btn sub" href="index.html" style="text-decoration:none">時代えらびにもどる</a></div>'; }
   if (!/^[a-z0-9]+$/.test(ERA)) return msg("時代がえらばれていません。");
+  /* 相談役でまちがえた問題：場面ごと解き直すので、相談役の画面（sim.html?id=…&review=1）で開く */
+  function simReview() {
+    var L = window.HUBKIT && HUBKIT.lists ? HUBKIT.lists().wrong : [], by = {}, ids = [];
+    L.forEach(function (x) {
+      var m = /^hanbai-((?:sim-[a-z0-9]+)|(?:[a-z0-9]+-soudan))$/.exec(x.g || ""); if (!m) return;
+      var o = by[m[1]]; if (!o) { o = by[m[1]] = { t: "", n: 0, rest: 0 }; ids.push(m[1]); }
+      if (x.t) o.t = x.t; if (x.rest) o.rest++; else o.n++;
+    });
+    if (!ids.length) return "";
+    var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    return '<div class="card" id="simrv" style="margin-bottom:16px"><h2 style="margin-top:0">相談役の復習</h2>' + ids.map(function (id) {
+      var o = by[id], sub = (o.n ? o.n + "問" : "") + (o.rest ? (o.n ? "　" : "") + "⏳ ひと休み中 " + o.rest + "問" : "");
+      return '<a class="stagebtn" style="text-decoration:none' + (o.n ? '" href="sim.html?id=' + id + '&review=1"' : ';opacity:.6"') + '><span class="ic"><img src="img/soudanyaku.svg" alt="" style="width:30px;height:30px;display:block"></span><span>' + esc(o.t || "相談役").replace(/ ?～.*$/, "") + '</span><span class="st">' + sub + '</span></a>';
+    }).join("") + '</div>';
+  }
   /* 復習：1回目でまちがえた問題（hubkit.js の記録）を、買った時代のドリルからさがして1つのドリルにする */
   function buildReview() {
     var L = window.HUBKIT && HUBKIT.lists ? HUBKIT.lists() : { wrong: [] };
     var want = {}, eras = [];
     L.wrong.forEach(function (x) { var m = /^hanbai-drill-([a-z0-9]+)(?:-[a-z]+)?$/.exec(x.g || ""); if (!m || x.rest) return; want[x.key] = 1; if (eras.indexOf(m[1]) < 0) eras.push(m[1]); });
-    if (!eras.length) return Promise.resolve({ ok: true, empty: "まちがえた問題はありません。ドリルで1回目にまちがえた問題が、ここに集まります。" });
+    if (!eras.length) return Promise.resolve({ ok: true, empty: "まちがえた問題はありません。ドリルと相談役で1回目にまちがえた問題が、ここに集まります。" });
     return Promise.all(eras.map(getEra)).then(function (rs) {
       if (!rs.some(function (j) { return j && j.ok; })) return rs[0]; // お試しが終わったときなど、どの時代も読めない
       var stages = [], first = null;
@@ -30,7 +45,7 @@
         });
       });
       var over = rs.filter(function (j) { return j && j.err === "limit"; })[0]; if (!stages.length && over) return over; // 上限で読めなかった時代があるときは「ありません」と言わない
-      if (!stages.length) return { ok: true, empty: "まちがえた問題はありません。ドリルで1回目にまちがえた問題が、ここに集まります。" };
+      if (!stages.length) return { ok: true, empty: "まちがえた問題はありません。ドリルと相談役で1回目にまちがえた問題が、ここに集まります。" };
       var n = stages.reduce(function (a, s) { return a + s.qs.length; }, 0);
       return { ok: true, app: { id: "hanbai-review", icon: "🔁", title: "復習", sub: "1回目でまちがえた問題 " + n + "問<br>復習で1回目に正解すると、コインがもらえるよ",
         host: { face: "🦉", name: "復習の先生", say: "まちがえた問題をもう一度。思い出せたら、おまけのコインもあるよ！" }, ranks: first.ranks, stages: stages } };
@@ -51,7 +66,13 @@
       if (j && j.err === "login") { location.replace("index.html"); return; }
       return msg((j && why[j.err]) || "よみこめませんでした。時間をおいてもう一度ためしてください。");
     }
+    var sr = REVIEW ? simReview() : "";
+    if (j.empty && sr) { app.innerHTML = sr; return; }
     if (j.empty) return msg(j.empty);
+    if (sr) document.addEventListener("engine-ready", function () {
+      var f = window.goTitle, put = function () { if (!document.getElementById("simrv")) app.insertAdjacentHTML("afterbegin", simReview()); };
+      window.goTitle = function () { var r = f.apply(this, arguments); put(); return r; }; put();
+    });
     if (REVIEW) { try { delete window.CATS; } catch (e) { window.CATS = undefined; } }
     window.APP_DATA = dropPhotos(j.app);
     document.title = j.app.title;

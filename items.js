@@ -751,7 +751,7 @@ window.ITEMS = (function () {
   }
   /* 復習（sougou.html）で出せる問題か。出せない問題（理科・品詞・物語のゲーム・地図・ならべかえ・画像の問題）は、
      まちがえていても、ふつうのほうでコインがもらえる（もらえる場所がなくなるから） */
-  var RV_GAMES = /^(hanbai-drill-[a-z0-9]+|drill-[a-z0-9]+|kamakura-bunka|muromachi-shiwake|azuchi|edo-roju|edo-shonin|edo-bunka|roju-junban|kurofune|genshi-kuni|asuka-kuni|nara-miyako|heian-emaki|kamakura-bushi|meiji-kindai|taisho-demo|showa1-sensou|showa2-sengo)$/;
+  var RV_GAMES = /^(hanbai-drill-[a-z0-9]+|hanbai-sim-[a-z0-9]+|hanbai-[a-z0-9]+-soudan|drill-[a-z0-9]+|kamakura-bunka|muromachi-shiwake|azuchi|edo-roju|edo-shonin|edo-bunka|roju-junban|kurofune|genshi-kuni|asuka-kuni|nara-miyako|heian-emaki|kamakura-bushi|meiji-kindai|taisho-demo|showa1-sensou|showa2-sengo)$/;
   function reviewable(k) {
     var p = String(k).split("|");
     return RV_GAMES.test(p[0]) && p[1] !== "地図でさがせ！" && !/：\d+番目$/.test(p[2] || "") && (p[2] || "").indexOf("［画像：") < 0;
