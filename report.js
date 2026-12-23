@@ -1,5 +1,6 @@
 /* 問題・解説のミスをその場で知らせる（play.html と sim.html で読む）。
-   答えたあと解説が出たら、その下に「🚨 この問題を通報」を出す。送り先は販売用GASの report（シート「報告」） */
+   答えたあと解説が出たら、画面のいちばん上の青い帯の右はしに「🚨 この問題を通報」を出す
+   （解説の下は「次へ」のすぐ上で押しまちがえるのでやめた。2026-12-23 木野さん）。送り先は販売用GASの report（シート「報告」） */
 (function () {
   var last = null;
   function wrap() {
@@ -10,7 +11,7 @@
   wrap();
   function txt(h) { var d = document.createElement("div"); d.innerHTML = String(h || ""); [].forEach.call(d.querySelectorAll("rt,rp,.mk"), function (x) { x.remove(); }); return (d.textContent || "").replace(/\s+/g, " ").trim(); }
   var css = document.createElement("style");
-  css.textContent = ".rp-btn{display:block;margin:10px 0 0 auto;background:#fff;border:1.5px solid #e2b4ad;border-radius:99px;color:#b0392e;font:700 13px/1.4 inherit;cursor:pointer;padding:4px 12px}" +
+  css.textContent = ".rp-top{position:relative;height:0;z-index:5}.rp-btn{position:absolute;right:0;bottom:0;height:39px;background:none;border:0;color:#fff;opacity:.85;font:400 12px/1 sans-serif;cursor:pointer;padding:0 14px}.rp-btn[hidden]{display:none}" +
     ".rp-ov{position:fixed;inset:0;background:rgba(20,20,30,.45);z-index:9700;display:flex;align-items:center;justify-content:center;padding:16px}" +
     ".rp-box{background:#fffdf7;border-radius:18px;max-width:440px;width:100%;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:15px;line-height:1.6;max-height:90vh;overflow:auto}" +
     ".rp-box h3{margin:0 0 8px;font-size:18px}.rp-q{background:#f5efe2;border-radius:10px;padding:8px 10px;font-size:13px;color:#5d5246;margin-bottom:10px;max-height:6.5em;overflow:auto}" +
@@ -43,20 +44,26 @@
         }).catch(function () { send.disabled = false; msg.style.color = "#c8463a"; msg.textContent = "通信できませんでした。"; });
     };
   }
-  /* 解説が出たら、その下にボタンを足す（ドリル：.fb・.exp、相談役：.result・.ifbox） */
+  /* 解説（ドリル：.fb・.exp、相談役：.result・.ifbox）が出ているあいだだけ、青い帯にボタンを見せる */
+  var btn = null;
+  function shown() { var app = document.getElementById("app"), ex = app ? app.querySelectorAll(".exp, .fb, .result, .ifbox") : []; return ex.length ? ex[ex.length - 1] : null; }
   function place() {
     wrap();
-    var app = document.getElementById("app"); if (!app || !last || app.querySelector(".rp-btn")) return;
-    var ex = app.querySelectorAll(".exp, .fb, .result, .ifbox"); if (!ex.length) return;
-    var el = ex[ex.length - 1], info = last;
-    var b = document.createElement("button"); b.type = "button"; b.className = "rp-btn"; b.textContent = "🚨 この問題を通報";
-    var opts = [].slice.call(app.querySelectorAll("button")).filter(function (x) { return x !== b && !/rp-|hint|btn main|btn sub/.test(x.className) && x.closest("#app"); }).map(function (x) { return txt(x.innerHTML); }).filter(function (x) { return x && x.length < 120; }).slice(0, 8).join(" ／ ");
-    b.onclick = function () {
-      var g = "", t = "";
-      try { g = window.SIM_GAME || (typeof APP !== "undefined" && APP.stages && APP.stages[S.si] && APP.stages[S.si]._game) || (typeof APP !== "undefined" && APP.id) || ""; t = window.SIM_TITLE || (typeof APP !== "undefined" && APP.title) || ""; } catch (e) {}
-      open({ game: g, title: t, sec: info.sec, q: txt(info.q), step: info.step, ans: txt(info.ans), correct: txt(info.correct), exp: txt(el.innerHTML).slice(0, 600), opts: opts });
-    };
-    el.insertAdjacentElement("afterend", b);
+    var on = !!(last && shown());
+    if (!btn) {
+      var bar = document.getElementById("hub-back"); if (!on || !bar) return;
+      var w = document.createElement("div"); w.className = "rp-top";
+      btn = document.createElement("button"); btn.type = "button"; btn.className = "rp-btn"; btn.textContent = "🚨 この問題を通報"; btn.onclick = report;
+      w.appendChild(btn); bar.insertAdjacentElement("afterend", w);
+    }
+    btn.hidden = !on;
+  }
+  function report() {
+    var el = shown(), info = last; if (!el || !info) return;
+    var opts = [].slice.call(document.querySelectorAll("#app button")).filter(function (x) { return !/hint|btn main|btn sub/.test(x.className); }).map(function (x) { return txt(x.innerHTML); }).filter(function (x) { return x && x.length < 120; }).slice(0, 8).join(" ／ ");
+    var g = "", t = "";
+    try { g = window.SIM_GAME || (typeof APP !== "undefined" && APP.stages && APP.stages[S.si] && APP.stages[S.si]._game) || (typeof APP !== "undefined" && APP.id) || ""; t = window.SIM_TITLE || (typeof APP !== "undefined" && APP.title) || ""; } catch (e) {}
+    open({ game: g, title: t, sec: info.sec, q: txt(info.q), step: info.step, ans: txt(info.ans), correct: txt(info.correct), exp: txt(el.innerHTML).slice(0, 600), opts: opts });
   }
   var mo = new MutationObserver(function () { setTimeout(place, 0); });
   function start() { var app = document.getElementById("app"); if (app) mo.observe(app, { childList: true, subtree: true }); }
