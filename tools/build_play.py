@@ -52,7 +52,7 @@ window.HUB=(function(){
   function secOf(sec){ var st=cur(); return (st&&st._sec&&strip(sec)===strip(st.name))?st._sec:sec; }
   function log(o){ o=o||{}; var sec=secOf(o.sec); var key=game()+"|"+strip(sec)+"|"+strip(o.q)+"|"+(o.step||""); tries[key]=(tries[key]||0)+1;
     var r={ev:"回答",sid:sid,game:game(),title:(cur()&&cur()._title)||(window.APP_DATA&&APP_DATA.title)||"",sec:strip(sec),q:strip(o.q),step:o.step||"",tryNo:tries[key],ans:strip(o.ans),
-      ok:o.ok===true?"○":o.ok===false?"×":"",correct:strip(o.correct),kind:o.kind||"",note:strip(o.note),mode:o.mode||(REVIEW?"復習":NIGATE?"苦手10問":"")};
+      ok:o.ok===true?"○":o.ok===false?"×":"",correct:strip(o.correct),kind:o.kind||"",note:strip(o.note),mode:o.mode||(REVIEW?"復習":NIGATE&&!(cur()||{})._fill?"苦手10問":"")};
     try{ if(window.BUDDY) BUDDY.onAnswer(r); }catch(e){} }
   function mark(){}
   return {log:log,mark:mark,flush:function(){}};

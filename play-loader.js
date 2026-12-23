@@ -84,7 +84,6 @@
       if (j && j.err === "login") { location.replace("index.html"); return; }
       return msg((j && why[j.err]) || "よみこめませんでした。時間をおいてもう一度ためしてください。");
     }
-    if (j.none) { app.innerHTML = MIX.noneHtml(); return; }
     var sr = REVIEW ? simReview() : "";
     if (j.empty && sr) { app.innerHTML = sr; return; }
     if (j.empty) return msg(j.empty);

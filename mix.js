@@ -1,15 +1,15 @@
 /* まぜて出題（2026-12-23 木野さん。もとはゲーム館の sougou.html?mode=mix|nigate&go=1）：
      play.html?mix=mix&era=asuka,nara&n=5     … ランダム
-     play.html?mix=nigate&era=asuka,nara&n=5  … 苦手だけ（1回目の正答率が80%に届いていない問題）
+     play.html?mix=nigate&era=asuka,nara&n=5  … 苦手だけ（1回目の正答率が低い順。足りない分はランダム）
    えらんだ時代から1問ずつ出し、最後にまとめて結果を出す。出せるのは、その人が遊べる時代だけ（GAS が決める）。
    1日に新しく開ける回数をむだに使わないように、要る時代の問題だけを受けとる。
    記録は、もとの時代・分野・ステージの問題として残る（正答率・復習・コインが続く）。
    難問・地図・写真の問題は出さない */
 window.MIX = (function () {
   var P = {}; try { new URLSearchParams(location.search).forEach(function (v, k) { P[k] = v; }); } catch (e) { }
-  var KIND = P.mix === "mix" || P.mix === "nigate" ? P.mix : "", N = [5, 10, 15].indexOf(+P.n) >= 0 ? +P.n : 5, LINE = 0.8;
+  var KIND = P.mix === "mix" || P.mix === "nigate" ? P.mix : "", N = [5, 10, 15].indexOf(+P.n) >= 0 ? +P.n : 5;
   var ERAS = (P.era || "").split(",").filter(function (e, i, a) { return /^[a-z0-9]+$/.test(e) && a.indexOf(e) === i; });
-  var HOME = "index.html", C = window.CATS, GET = null, few = 0;
+  var HOME = "index.html", C = window.CATS, GET = null;
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function leave() { if (window.HUBRET) HUBRET.setRet(); location.href = HOME; }
 
@@ -32,47 +32,65 @@ window.MIX = (function () {
     return out;
   }
   /* ランダム：時代をかたよりなく回し、時代の中では分野→問題の順にくじを引く。同じ答えは1回だけ */
-  function pickMix(pool) {
-    var bag = {}, out = [], used = {}, es = [];
+  function pickMix(pool, n, used) {
+    var bag = {}, out = [], es = [];
     pool.forEach(function (x) { var b = bag[x.era] = bag[x.era] || {}; (b[x.cat] = b[x.cat] || []).push(x); });
     Object.keys(bag).forEach(function (e) { Object.keys(bag[e]).forEach(function (c) { bag[e][c] = shuffle(bag[e][c]); }); });
     function cats(e) { return Object.keys(bag[e]).filter(function (c) { return bag[e][c].length; }); }
-    while (out.length < N) {
+    while (out.length < n) {
       if (!es.length) es = shuffle(Object.keys(bag).filter(function (e) { return cats(e).length; }));
       if (!es.length) break;
       var e = es.pop(), cs;
       while ((cs = cats(e)).length) { var x = bag[e][shuffle(cs)[0]].pop(); if (x.ans && used[x.ans]) continue; used[x.ans] = 1; out.push(x); break; }
     }
-    return shuffle(out);
+    return out;
   }
-  /* 苦手な問題の key → 時代（この端末の記録から） */
+  /* 1回でもまちがえたことのある問題（この端末の記録から）を、正答率の低い順に [key, 時代, 正答率] */
   function weak() {
-    var all = HUBKIT.lists().all, o = {};
+    var all = HUBKIT.lists().all, o = [];
     Object.keys(all).forEach(function (k) {
-      var m = /^hanbai-drill-([a-z0-9]+)(?:-[a-z]+)?\|/.exec(k), x = all[k];
-      if (m && ERAS.indexOf(m[1]) >= 0 && x.fn && Math.max(0, x.fn - (x.fmiss || 0)) / x.fn < LINE) o[k] = m[1];
+      var m = /^hanbai-drill-([a-z0-9]+)(?:-[a-z]+)?\|/.exec(k), x = all[k], r = x.fn ? Math.max(0, x.fn - (x.fmiss || 0)) / x.fn : 1;
+      if (m && ERAS.indexOf(m[1]) >= 0 && r < 1) o.push([k, m[1], r]);
     });
-    return o;
+    return shuffle(o).sort(function (a, b) { return a[2] - b[2]; });
   }
 
-  /* 1回分の問題を作る。返り値は play-loader.js の getEra と同じ形（app か、読めなかったわけ） */
-  function build(kind) {
-    var w = kind === "nigate" ? weak() : null, want;
-    if (w) want = ERAS.filter(function (e) { return Object.keys(w).some(function (k) { return w[k] === e; }); });
-    else want = shuffle(ERAS).slice(0, N);
-    if (!want.length) return Promise.resolve({ ok: true, none: true });
-    return Promise.all(want.map(GET)).then(function (rs) {
-      var good = rs.filter(function (j) { return j && j.ok; }); if (!good.length) return rs[0];
-      var pool = []; rs.forEach(function (j, i) { if (j && j.ok) pool = pool.concat(poolOf(j.app, want[i])); });
-      var got = w ? shuffle(pool.filter(function (x) { return x.key().some(function (k) { return w[k]; }); })).slice(0, N) : pickMix(pool);
-      if (!got.length) { var bad = rs.filter(function (j) { return !j || !j.ok; })[0]; return bad || { ok: true, none: true }; }
-      few = w && got.length < N ? got.length : 0;
-      return { ok: true, app: { id: "hanbai-mix", icon: kind === "mix" ? "🎲" : "💪", title: kind === "mix" ? "まぜて出題" : "苦手だけ", sub: "", host: good[0].app.host, ranks: good[0].app.ranks, stages: got.map(function (x) { return JSON.parse(JSON.stringify(x.st)); }) } };
+  /* 時代の問題を受けとる。got[時代]＝問題の一覧（読めなかった時代は []）。why＝読めなかったわけ */
+  function need(eras, got, why) {
+    return Promise.all(eras.filter(function (e) { return !got[e]; }).map(function (e) {
+      return GET(e).then(function (j) { if (j && j.ok) { got[e] = poolOf(j.app, e); BASE = BASE || j.app; } else { got[e] = []; why.push(j); } });
+    }));
+  }
+  function flat(got) { return [].concat.apply([], Object.keys(got).map(function (e) { return got[e]; })); }
+  /* 苦手だけ（2026-12-23 木野さん「苦手は正答率のワーストをその数だけ。解答データが少ない場合はなんでもランダムで入れて、挑戦させてあげたい」） */
+  function worst(got, why) {
+    var W = weak(), used = {}, out = [];
+    function eras(list) { return list.map(function (w) { return w[1]; }).filter(function (e, i, a) { return a.indexOf(e) === i; }); }
+    function choose(list) {
+      var by = {}; used = {}; out = [];
+      flat(got).forEach(function (x) { x.key().forEach(function (k) { by[k] = x; }); });
+      list.forEach(function (w) { var x = by[w[0]]; if (!x || out.length >= N || out.indexOf(x) >= 0 || x.ans && used[x.ans]) return; if (x.ans) used[x.ans] = 1; out.push(x); });
+    }
+    /* 記録には、ここで出さない問題（地図など）も入っている。少し多めに見て、足りなければ残りの時代も受けとる */
+    var top = W.slice(0, N * 2);
+    return need(eras(top), got, why).then(function () { choose(top); if (out.length < N && W.length > top.length) return need(eras(W), got, why).then(function () { choose(W); }); }).then(function () {
+      var rest = N - out.length; if (rest <= 0) return out;
+      return need(shuffle(ERAS).slice(0, rest), got, why).then(function () {
+        var fill = pickMix(flat(got).filter(function (x) { return out.indexOf(x) < 0; }), rest, used); fill.forEach(function (x) { x.fill = true; });
+        return out.concat(fill);
+      });
     });
   }
-  function noneHtml() {
-    return '<div class="card center"><div class="big">💪</div><h1>苦手な問題は、いまは0問！</h1><p class="lead">えらんだ時代で、正答率が80%に届いていない問題はないよ。まちがえた問題があると、ここに出るよ。</p>' +
-      '<a class="btn main" style="text-decoration:none" href="play.html?mix=mix&era=' + ERAS.join(",") + "&n=" + N + '">🎲 ランダムで' + N + '問やる</a><a class="btn sub" style="text-decoration:none" href="' + HOME + '">↩️ もどる</a></div>';
+  var BASE = null;
+  /* 1回分の問題を作る。返り値は play-loader.js の getEra と同じ形（app か、読めなかったわけ） */
+  function build(kind) {
+    var got = {}, why = [];
+    var job = kind === "nigate" ? worst(got, why) : need(shuffle(ERAS).slice(0, N), got, why).then(function () { return pickMix(flat(got), N, {}); });
+    return job.then(function (list) {
+      if (!list.length) return why[0] || { ok: false };
+      return { ok: true, app: { id: "hanbai-mix", icon: kind === "mix" ? "🎲" : "💪", title: kind === "mix" ? "まぜて出題" : "苦手だけ", sub: "", host: BASE.host, ranks: BASE.ranks,
+        stages: shuffle(list).map(function (x) { var s = JSON.parse(JSON.stringify(x.st)); if (x.fill) s._fill = 1; return s; }) } };
+    });
   }
 
   /* ---------- エンジン（engine.js）の画面を、1問ずつの形に変える。engine.js のあとで1回だけ呼ぶ ---------- */
@@ -90,7 +108,9 @@ window.MIX = (function () {
     window.goTitle = leave;
     window.skipIntro = function () {
       SKIP(); var d = app.querySelector(".stnote"); if (!d) return;
-      if (S.pi || !few) d.remove(); else d.innerHTML = '<p class="small" style="font-weight:800;margin:0 0 8px">💪 苦手な問題は、いまは全部で' + few + "問。全部出すよ。</p>";
+      var f = KIND === "nigate" && !S.pi ? APP.stages.filter(function (x) { return x._fill; }).length : 0, w = APP.stages.length - f;
+      if (!f) return d.remove();
+      d.innerHTML = '<p class="small" style="font-weight:800;margin:0 0 8px">💪 ' + (w ? "苦手な問題が" + w + "問。あとの" + f + "問は、ほかの問題からランダムで出すよ。" : "まだ苦手な問題がないので、ランダムで出すよ。") + "</p>";
     };
     window.stageEnd = function () { if (S.pi === S.plan.length - 1) finalScreen(); else { S.pi++; S.si = S.plan[S.pi]; stageIntro(); } };
     window.finalScreen = function () {
@@ -108,10 +128,9 @@ window.MIX = (function () {
   function start() { startRun(APP.stages.map(function (s, i) { return i; })); }
   function restart() {
     build(KIND).then(function (j) {
-      if (j && j.none) { S = null; header(); app.innerHTML = noneHtml(); return toTop(); }
       if (!j || !j.ok) return location.reload(); /* 読めなかったわけは、開き直した画面が出す */
       APP.stages = j.app.stages; start();
     }).catch(function () { location.reload(); });
   }
-  return { on: !!KIND, eras: ERAS, load: function (getEra) { GET = getEra; return build(KIND); }, noneHtml: noneHtml, hook: hook, start: start };
+  return { on: !!KIND, eras: ERAS, load: function (getEra) { GET = getEra; return build(KIND); }, hook: hook, start: start };
 })();
