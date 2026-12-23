@@ -129,7 +129,6 @@ window.ITEMS = (function () {
     if (!a || !a.sum) return;
     var memo = [];
     if (a.recall) memo.push("思い出せた " + a.recall + "問");
-    if (a.tf) memo.push("正誤問題 " + a.tf + "問（2倍）");
     coinLog("問題に正解", a.n + "問（" + a.games.join("・") + "）", a.sum, a.bal - (a.extra || 0) - (a.bx || 0) - (a.kx || 0), memo.join("、"));
     if (a.bx) coinLog("はじめの15分ボーナス", a.bn + "問ぶんが2倍", a.bx, a.bal - (a.extra || 0) - (a.kx || 0), "その日はじめて答えてから15分");
     if (a.kx) coinLog("打ち出の小づち", a.kn + "問ぶんが2倍", a.kx, a.bal - (a.extra || 0), "小づちを使ってから15分");
@@ -362,7 +361,7 @@ window.ITEMS = (function () {
   }
   function zukan(s) {
     var cs = DATA.cards, own = cs.filter(function (c) { return s.own[c.id]; }).length;
-    var h = '<p class="it-note">クイズで1回目に正解すると 🪙+10（正誤問題は2倍の 🪙+20）。きのうより前にまちがえた問題を1回目で正解すると「思い出せた！」で 🪙+10 のおまけ。90秒以内に答えつづけて' + FOCUS_GACHA_MIN + '分たつと、1日1回「集中ガチャ」で宝箱がひとつ（ほかのタブに行くと0分から）。相棒が出世してもコインがもらえるよ。カードは骨董屋で買おう。' + own + '</b> / ' + cs.length + '</span></div><div class="it-bar"><i style="width:' + (own / cs.length * 100) + '%"></i></div></div>';
+    var h = '<p class="it-note">クイズで1回目に正解すると 🪙+10。きのうより前にまちがえた問題を1回目で正解すると「思い出せた！」で 🪙+10 のおまけ。90秒以内に答えつづけて' + FOCUS_GACHA_MIN + '分たつと、1日1回「集中ガチャ」で宝箱がひとつ（ほかのタブに行くと0分から）。相棒が出世してもコインがもらえるよ。カードは骨董屋で買おう。' + own + '</b> / ' + cs.length + '</span></div><div class="it-bar"><i style="width:' + (own / cs.length * 100) + '%"></i></div></div>';
     h += '<div class="it-f" data-f="era"><button type="button" data-x="" class="' + (fEra ? "" : "on") + '">ぜんぶ</button>' + DATA.eras.filter(function (e) { return cs.some(function (c) { return c.era === e; }); }).map(function (e) {
       var a = cs.filter(function (c) { return c.era === e; }), n = a.filter(function (c) { return s.own[c.id]; }).length;
       return '<button type="button" data-x="' + esc(e) + '" class="' + (fEra === e ? "on" : "") + '">' + esc(e) + '<small>' + n + '/' + a.length + '</small></button>';
@@ -804,7 +803,7 @@ window.ITEMS = (function () {
     var s = load(), mo = isMorning(), kl = kozuchiLeft(), x = 1;
     if (kl) x = 2; /* 販売版：2倍は小づちだけ */
     if (mo) x *= 2;
-    return { n: (COIN + (recall ? RECALL : 0)) * (kind === "正誤" ? 2 : 1) * x, x: x };
+    return { n: (COIN + (recall ? RECALL : 0)) * x, x: x };
   }
   function payText(kind, recall) { var p = pay(kind, recall); return "+" + p.n + "コイン" + (p.x > 1 ? "（いま" + p.x + "倍）" : ""); }
   /* 2倍タイムが始まった・終わったら、問題の上の額も書きかえる */
@@ -841,15 +840,14 @@ window.ITEMS = (function () {
     /* ならべかえ・流れも、組を1回もまちがえずに並べたときだけ（2026-12-20 木野さん「1回目で正解したときだけ満額」） */
     if ((r.kind === "ペア" || r.kind === "ならべかえ" || r.kind === "流れ") && !r.setDone) return;
     if (r.step === "4択で再挑戦" && s.day.keys["w4|" + [r.game, r.sec, r.q, "記述"].join("|")]) { save(s); return; }
-    /* 正誤問題（説明文を読んでえらぶ）はコイン2倍 */
-    var mul = r.kind === "正誤" ? 2 : 1;
+    /* 正誤問題もほかの問題と同じ1倍（2026-12-24 木野さん。前は2倍） */
     var got = 0, msg = "";
     if (rule(s.day.keys, k, review, prevWrong, true)) {
-      got += COIN * mul;
+      got += COIN;
       /* 思い出せたボーナス：きのうより前にまちがえた問題を（復習で）1回目で正解。1問につき1回だけ */
       var rv = null; try { rv = (JSON.parse(localStorage.getItem("hanbai-review:" + player()) || "{}") || {})[k]; } catch (x) { }
       var old = (s.miss[k] && s.miss[k] < dayStart()) || (prevWrong && rv && (rv.at || 0) < dayStart());
-      if (old && !s.recall[k]) { s.recall[k] = 1; got += RECALL * mul; msg = " 思い出せた！"; }
+      if (old && !s.recall[k]) { s.recall[k] = 1; got += RECALL; msg = " 思い出せた！"; }
     } else if (prevWrong && !review) {
       toast("🔁 まちがえたことのある問題は、復習で解くとコインがもらえるよ", 2400);
     }
@@ -860,11 +858,10 @@ window.ITEMS = (function () {
     var bx = (kz || (!kozuchiLeft() && boostLeft())) ? got : 0;
     var extra = isMorning() ? got + bx : 0;
     s.coins += got + bx + extra; save(s);
-    ansAgg = ansAgg || { n: 0, sum: 0, recall: 0, tf: 0, games: [], extra: 0, mn: 0, bx: 0, bn: 0 };
-    ansAgg.n++; ansAgg.sum += got; ansAgg.bal = s.coins; if (extra) { ansAgg.extra += extra; ansAgg.mn++; } if (bx && kz) { ansAgg.kx = (ansAgg.kx || 0) + bx; ansAgg.kn = (ansAgg.kn || 0) + 1; } else if (bx) { ansAgg.bx = (ansAgg.bx || 0) + bx; ansAgg.bn = (ansAgg.bn || 0) + 1; } if (msg.indexOf("思い出せた") >= 0) ansAgg.recall++; if (mul > 1) ansAgg.tf++;
+    ansAgg = ansAgg || { n: 0, sum: 0, recall: 0, games: [], extra: 0, mn: 0, bx: 0, bn: 0 };
+    ansAgg.n++; ansAgg.sum += got; ansAgg.bal = s.coins; if (extra) { ansAgg.extra += extra; ansAgg.mn++; } if (bx && kz) { ansAgg.kx = (ansAgg.kx || 0) + bx; ansAgg.kn = (ansAgg.kn || 0) + 1; } else if (bx) { ansAgg.bx = (ansAgg.bx || 0) + bx; ansAgg.bn = (ansAgg.bn || 0) + 1; } if (msg.indexOf("思い出せた") >= 0) ansAgg.recall++;
     if (ansAgg.games.indexOf(r.title || r.game) < 0) ansAgg.games.push(r.title || r.game);
     if (!ansT) ansT = setTimeout(flushAns, 180000);
-    if (mul > 1) msg += " 正誤問題は2倍！";
     var bname = kz ? "打ち出の小づち" : "はじめの15分";
     if (bx && extra) msg += " " + bname + "×朝のボーナスタイムで4倍！";
     else if (bx) msg += " " + bname + "で2倍！";
