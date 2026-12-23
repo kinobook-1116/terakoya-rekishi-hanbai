@@ -138,7 +138,8 @@ var SETTINGS = [
   ["売り出す日", "", "この日から、2週間無料と申し込みの画面が始まる。空のあいだは何も売らず、お試しの日数もへらない"],
   ["無料の日数", 14, "はじめて開いた日のあと、何日無料で使えるか"],
   ["支払い失敗の猶予", 7, "月額の引き落としに失敗したあと、何日は使えるままにするか（そのあいだに Stripe が引き落としをやり直す）"],
-  ["解約ページのURL", "", "makeStripe が書く"]
+  ["解約ページのURL", "", "makeStripe が書く"],
+  ["ためす人", "", "売り出す前に、申し込みをためす人のGoogleメール（何人かなら , で区切る）。この人にだけ、お試しと申し込みの画面が出る"]
 ];
 var PRODUCT_COLS = ["種類", "値段（税込・円）", "この日から", "この日まで", "支払いリンクのID", "支払いリンクのURL", "時代", "ドリルの問題数"];
 /* 1時代のばら売りは、ドリルの問題数で3段階（2026-12-22 木野さん）：100問より少ない 280円／130問より少ない 380円／それより多い 480円 */
@@ -156,6 +157,7 @@ function shop() {
   function num(k, d) { var n = m[k] === "" || m[k] == null ? NaN : Number(m[k]); return isNaN(n) ? d : n; }
   var o = {
     from: cellDay(m["売り出す日"], st.tz) || "", trialDays: num("無料の日数", 14), grace: num("支払い失敗の猶予", 7), portal: String(m["解約ページのURL"] || "").trim(),
+    testers: String(m["ためす人"] || "").toLowerCase().split(/[,、\s]+/).filter(String),
     items: pr.rows.map(function (r, i) {
       return { row: i + 2, kind: KIND[String(r[0]).trim()] || "", price: Number(r[1]) || 0, from: cellDay(r[2], pr.tz), to: cellDay(r[3], pr.tz), link: String(r[4] || "").trim(), url: String(r[5] || "").trim(), era: String(r[6] || "").trim().toLowerCase(), count: Number(r[7]) || 0 };
     }).filter(function (p) { return p.kind && (p.kind !== "one" || ERA_NAME[p.era]) && p.price > 0 && p.from !== null && p.to !== null; }) // 日付が読めない行は売らない
@@ -163,11 +165,16 @@ function shop() {
   c.put("shop", JSON.stringify(o), 300);
   return o;
 }
-function selling() { var f = shop().from; return !!f && f <= today() && published().length > 0; }
+/* 売り出し中か。「ためす人」には、売り出す前でも出す。
+   テスト用のキーのあいだは、売り出す日が来ても「ためす人」にだけ出す（テスト用のカードの番号は公開されていて、だれでも0円で申し込めるため） */
+function selling(s) {
+  var sh = shop(), open = !!sh.from && sh.from <= today() && !/_test_/.test(cfg("STRIPE_KEY"));
+  return (open || (!!s.email && sh.testers.indexOf(s.email.toLowerCase()) >= 0)) && published().length > 0;
+}
 
 /* 画面に出す値段。日付で自動で切りかわる。next は、期間が終わったあとの値段 */
 function shopInfo(s) {
-  if (!selling()) return null;
+  if (!selling(s)) return null;
   var sh = shop(), d = today(), plans = {}, eras = {};
   [["life"], ["month"]].concat(published().map(function (e) { return ["one", e]; })).forEach(function (x) {
     var ps = sh.items.filter(function (p) { return p.kind === x[0] && (!x[1] || p.era === x[1]); });
@@ -207,7 +214,7 @@ function trialOf(s) {
   }
   var got = find();
   if (!got) {
-    if (!selling()) return null;
+    if (!selling(s)) return null;
     var lock = LockService.getScriptLock(); lock.waitLock(20000);
     try {
       got = find(); // 待っているあいだに、もう1つの画面が作ったかもしれない
