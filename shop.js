@@ -92,7 +92,7 @@
         return '<div class="sp-one' + (x[0] === pick ? " on" : "") + '" id="one-' + x[0] + '"><b>' + esc(x[1]) + (x[2].count ? '<br><span class="small" style="font-weight:500">ドリル約' + Math.floor(x[2].count / 10) * 10 + "問</span>" : "") + "</b>" +
           (login ? x[2].url ? '<a class="sp-btn sub" data-checkout="' + x[0] + '" href="' + esc(x[2].url) + '">' + yen(x[2].price) + "で買う</a>" : '<span class="small">' + yen(x[2].price) + "（準備中）</span>" : "<span>" + yen(x[2].price) + "</span>") + "</div>";
       }).join("") + "</details>";
-    if (login) h += '<p class="small" style="margin:14px 0 0">割引コードをお持ちの方は、次の支払い画面で入れてください。</p><label class="sp-ok"><input type="checkbox" id="spok"><span>保護者（または18歳以上）です。下の「お申し込みの前に」を読みました</span></label><p class="small" id="spmsg" aria-live="polite" style="margin:6px 0 0;color:#c8463a;font-weight:700"></p>';
+    if (login) h += '<p class="small" style="margin:14px 0 0">割引コードをお持ちの方は、次の支払い画面の「プロモーションコードを追加」に入れてください。</p><label class="sp-ok"><input type="checkbox" id="spok"><span>保護者（または18歳以上）です。下の「お申し込みの前に」を読みました</span></label><p class="small" id="spmsg" aria-live="polite" style="margin:6px 0 0;color:#c8463a;font-weight:700"></p>';
     h += '<h2 style="margin-top:22px">お申し込みの前に</h2><dl class="sp-law">' +
       row("使えるもの", "公開中の全時代のドリル・相談役・ゲームと、単語帳。" + (O.length ? "1つの時代だけ買う場合は、その時代の分。" : "") + "1つのGoogleアカウントで、同時に2台の端末まで。") +
       row("使えるようになる時期", "お支払いの確認後すぐ（長くて10分ほど）。" + (login ? "いまログインしている " + esc((HANBAI.user() || {}).email || "") + " で使えるようになります。" : "")) +
