@@ -16,8 +16,8 @@ var DAILY_ERA_LOADS = 60; // 1日に問題を受け取れる回数（ふつう�
 function P() { return PropertiesService.getScriptProperties(); }
 function cfg(k) { return P().getProperty(k) || ""; }
 
-/* ログインする前の画面に、値段を出すため（支払いページのURLは入れない） */
-function doGet() { var sh = null; try { sh = shopInfo({ email: "" }); } catch (x) { } return out({ ok: true, app: "terakoya-hanbai", shop: sh }); }
+/* ログインする前の画面に、値段を出すため（支払いページのURLは入れない）。guest は、ログインなしのお問い合わせを受け取れる印 */
+function doGet() { var sh = null; try { sh = shopInfo({ email: "" }); } catch (x) { } return out({ ok: true, app: "terakoya-hanbai", guest: true, shop: sh }); }
 
 function doPost(e) {
   var req = {};
@@ -26,6 +26,7 @@ function doPost(e) {
     if (req.op === "login") return out(login(req.idToken));
     if (req.op === "logout") { endSession(req.token); return out({ ok: true }); }
     var s = session(req.token);
+    if (!s && req.op === "contact" && req.guest) return out(guestContact(req));
     if (!s) return out({ ok: false, err: "login" });
     if (req.op === "me") return out({ ok: true, email: s.email, owned: owned(s), published: published(), sims: simsOpen(), free: FREE_SIMS, plan: plan(s), shop: shopInfo(s) });
     if (req.op === "paid") return out(paid(s));
@@ -331,6 +332,13 @@ function saveImages(s, imgs) {
     urls.push(f.getUrl());
   });
   return urls.join("\n");
+}
+/* ログインできない人のお問い合わせ。メールアドレスは本人が書いたもので、確かめていない。画像は受け取らず、全員で1日 FEEDBACK_MAX 件まで */
+function guestContact(req) {
+  var mail = String(req.mail || "").trim();
+  if (mail.length > 200 || !/^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:"]+$/.test(mail)) return { ok: false, err: "mail" };
+  if (!String(req.text || "").trim()) return { ok: false, err: "text" };
+  return feedback({ sub: "guest", email: mail }, "問い合わせ", { kind: "【ログインなし】" + String(req.kind || ""), text: req.text, page: req.page, ua: req.ua });
 }
 function feedback(s, name, req) {
   var day = Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyyMMdd"), k = "f:" + s.sub;

@@ -152,6 +152,7 @@
       if (!HANBAI.ready()) { asked = true; return render(); }
       fetch(HANBAI_CFG.EXEC, { credentials: "omit" }).then(function (r) { return r.json(); }).catch(function () { return null; }).then(function (g) {
         if (info) return; // 待っているあいだにログインした
+        window.GUEST_OK = !!(g && g.guest); if (typeof contactMode === "function") contactMode(); // 新しい hanbai.gs なら、ログインなしでもお問い合わせを送れる
         asked = true; if (g && g.ok) info = { shop: g.shop || null }; render(); if (typeof draw === "function") draw(null); // 時代の表示も、売り出し中かどうかに合わせる
       });
     },

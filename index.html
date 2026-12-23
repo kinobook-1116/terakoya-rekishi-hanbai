@@ -95,12 +95,13 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
       <h2>✉️ お問い合わせ</h2>
       <p class="small" style="margin:0 0 8px">使い方・購入・ログインのことはこちらから。問題や解説のまちがいは、解説の下の「🚨 この問題を通報」から送ると、どの問題かがすぐわかります。</p>
       <select id="ckind" style="font:inherit;padding:6px 8px;border:2px solid var(--line);border-radius:10px;margin-bottom:8px"><option>使い方</option><option>購入・支払い</option><option>ログイン</option><option>問題・解説のまちがい</option><option>その他</option></select>
+      <input type="email" id="cfrom" maxlength="200" autocomplete="email" placeholder="返事を受け取るメールアドレス" aria-label="返事を受け取るメールアドレス" hidden style="width:100%;font:inherit;border:2px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px">
       <textarea id="ctext" maxlength="2000" placeholder="お問い合わせの内容" style="display:block;width:100%;min-height:96px;font:inherit;border:2px solid var(--line);border-radius:10px;padding:8px"></textarea>
-      <label class="small" style="display:flex;align-items:center;gap:6px;margin-top:8px"><input type="checkbox" id="cshot">この画面を添付する（メールアドレスも写ります）</label>
-      <label class="small" style="display:block;margin-top:6px">画像をえらんで添付（スクリーンショットなど、1枚）：<input type="file" id="cfile" accept="image/*" style="font-size:13px"></label>
+      <div id="cimgs"><label class="small" style="display:flex;align-items:center;gap:6px;margin-top:8px"><input type="checkbox" id="cshot">この画面を添付する（メールアドレスも写ります）</label>
+      <label class="small" style="display:block;margin-top:6px">画像をえらんで添付（スクリーンショットなど、1枚）：<input type="file" id="cfile" accept="image/*" style="font-size:13px"></label></div>
       <button type="button" id="csend" style="margin-top:10px;background:#1d3557;color:#fff;border:0;border-radius:12px;padding:10px 18px;font:800 15px inherit;cursor:pointer">送る</button>
       <p class="small" id="cmsg" aria-live="polite" style="margin:8px 0 0"></p>
-      <p class="small" id="cmail" style="margin:6px 0 0">ログインできないときは、購入したときに届いた領収書のメールに返信してください。</p>
+      <p class="small" id="cmail" style="margin:6px 0 0" hidden></p>
     </div>
     <p class="small" style="text-align:center"><a href="hajimete.html">はじめての方へ</a>　<a href="kiyaku.html">利用規約</a>　<a href="privacy.html">プライバシーポリシー</a>　<a href="tokushoho.html" style="white-space:nowrap">特定商取引法に基づく表記</a></p>
   </section>
@@ -169,7 +170,11 @@ function drawEra(){
 /* 「はじめての方へ」は、ログイン前と、まだ相棒をえらんでいない人にだけ大きく出す（いつもは一番下のリンク） */
 function hajime(){ let b=null; try{ b=JSON.parse(localStorage.getItem("hanbai-buddy:"+((HANBAI.user()||{}).email||""))||"null"); }catch(e){} document.getElementById("hajime").hidden=HANBAI.loggedIn()&&!!(b&&b.cur); }
 /* ログインできない人の連絡先（config.js の MAIL） */
-if(HANBAI_CFG.MAIL) document.getElementById("cmail").innerHTML='ログインできないときは、<a href="mailto:'+esc(HANBAI_CFG.MAIL)+'">'+esc(HANBAI_CFG.MAIL)+'</a> へメールでご連絡ください。';
+/* ログインしていないときのお問い合わせ：返事先のメールアドレスを書く欄を出す（画像は付けられない）。
+   hanbai.gs が古くて受け取れないあいだ（GUEST_OK がないとき）は、メールで送ってもらう */
+function mailLink(text){ const a=HANBAI_CFG.MAIL||""; return '<a href="mailto:'+esc(a)+"?subject="+encodeURIComponent("寺子屋クエスト お問い合わせ")+(text?"&amp;body="+encodeURIComponent(text):"")+'">'+esc(a)+"</a>"; }
+function contactMode(){ const g=!HANBAI.loggedIn(), can=!!window.GUEST_OK, c=document.getElementById("cmail"); document.getElementById("cfrom").hidden=!(g&&can); document.getElementById("cimgs").hidden=g; c.hidden=!g;
+  c.innerHTML=can?"ログインしていなくても送れます。返事を受け取るメールアドレスを書いてください。":"ログインできないときは、"+mailLink()+" へメールでご連絡ください。"; }
 function needLogin(){ ["buddy","items"].forEach(id=>{ document.getElementById(id).innerHTML='<p class="small">ログインすると使えます。<a href="#home">ホーム</a>からGoogleでログインしてください。</p>'; }); mounted=false; }
 function showLogin(err){
   needLogin();
@@ -189,6 +194,7 @@ function rewards(j){
   else { if(window.BUDDY) BUDDY.refresh(); if(window.ITEMS) ITEMS.refresh(); }
 }
 function refresh(){
+  contactMode();
   if(!HANBAI.ready()){ meEl.style.display="none"; loginEl.innerHTML=`<h2>🔑 ログイン</h2><p class="small">ただいま準備中です。</p>`; loginEl.style.display=""; needLogin(); draw(null); return; }
   if(!HANBAI.loggedIn()) return showLogin();
   const u=HANBAI.user()||{};
@@ -217,15 +223,23 @@ function fileShot(f){ return new Promise((ok,ng)=>{ const u=URL.createObjectURL(
 /* お問い合わせ（販売用GASの contact → シート「問い合わせ」。画像は Drive に置いて、行にリンク） */
 document.getElementById("csend").onclick=async()=>{
   const m=document.getElementById("cmsg"), t=document.getElementById("ctext"), b=document.getElementById("csend"), sh=document.getElementById("cshot"), fi=document.getElementById("cfile");
-  if(!HANBAI.ready()||!HANBAI.loggedIn()){ m.textContent="ログインすると送れます。"; return; }
+  const guest=!HANBAI.loggedIn(), from=document.getElementById("cfrom"); contactMode();
+  if(!HANBAI.ready()){ m.textContent="ただいま準備中です。"; return; }
+  if(guest&&!window.GUEST_OK){ m.innerHTML="ログインしていないときは、"+mailLink(t.value.slice(0,500))+" へメールでお送りください。"; return; }
+  if(guest&&!(from.value.trim()&&from.checkValidity())){ m.textContent="返事を受け取るメールアドレスを、正しく書いてください。"; from.focus(); return; }
   if(!t.value.trim()){ m.textContent="内容を書いてください。"; return; }
   b.disabled=true; m.textContent="送っています…";
   const imgs=[];
-  try{ if(sh.checked) imgs.push(await pageShot()); }catch(e){ m.textContent="画面を画像にできませんでした。文だけ送ります…"; }
-  try{ if(fi.files&&fi.files[0]) imgs.push(await fileShot(fi.files[0])); }catch(e){}
-  HANBAI.call("contact",{kind:document.getElementById("ckind").value,text:t.value.slice(0,2000),page:"index",ua:navigator.userAgent.slice(0,200),imgs:imgs.filter(x=>x&&x.length<4e6).slice(0,2)}).then(j=>{
+  try{ if(!guest&&sh.checked) imgs.push(await pageShot()); }catch(e){ m.textContent="画面を画像にできませんでした。文だけ送ります…"; }
+  try{ if(!guest&&fi.files&&fi.files[0]) imgs.push(await fileShot(fi.files[0])); }catch(e){}
+  const body={kind:document.getElementById("ckind").value,text:t.value.slice(0,2000),page:"index",ua:navigator.userAgent.slice(0,200),imgs:imgs.filter(x=>x&&x.length<4e6).slice(0,2)};
+  if(guest){ body.guest=1; body.mail=from.value.trim(); }
+  HANBAI.call("contact",body).then(j=>{
     b.disabled=false;
-    if(j&&j.ok){ t.value=""; sh.checked=false; fi.value=""; m.textContent="送りました。ありがとうございます。返事はログインのメールアドレスにお送りします。"; }
+    if(j&&j.ok){ t.value=""; sh.checked=false; fi.value=""; m.textContent="送りました。ありがとうございます。返事は"+(guest?"書いていただいた":"ログインの")+"メールアドレスにお送りします。"; }
+    else if(guest&&j&&j.err==="mail") m.textContent="メールアドレスを確かめてください。";
+    else if(guest&&j&&j.err!=="limit"&&HANBAI_CFG.MAIL) m.innerHTML="送れませんでした。"+mailLink(t.value.slice(0,500))+" へメールでお送りください。";
+    else if(j&&j.err==="login"){ contactMode(); m.textContent="ログインが切れています。返事を受け取るメールアドレスを書いて、もう一度送ってください。"; }
     else m.textContent=j&&j.err==="limit"?"きょうはこれ以上送れません。また明日お願いします。":"送れませんでした。もう一度ためしてください。";
   }).catch(()=>{ b.disabled=false; m.textContent="通信できませんでした。"; });
 };
