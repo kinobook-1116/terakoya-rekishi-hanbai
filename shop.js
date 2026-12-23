@@ -3,7 +3,7 @@
    売り出す前（shop が来ないとき）と、古い GAS のときは、何も出さない */
 (function () {
   /* 特定商取引法の表記（tokushoho.html）を公開したら true にする */
-  var TOKUSHOHO = false;
+  var TOKUSHOHO = true;
   var info = null, asked = false;
   function $(id) { return document.getElementById(id); }
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -101,7 +101,7 @@
       row("お支払いの時期", [L || O.length ? "買い切り：お申し込みのとき1回だけ。" : "", M ? "月額：1回目はお申し込みのとき、2回目からは1か月ごとの更新日に自動で。" : ""].filter(String).join("<br>")) +
       (M ? row("月額の期間と解約", "解約するまで続きます（12か月続けた場合の目安は" + yen(M.price * 12) + "）。次の更新日の前に解約すれば、次のお支払いはありません。解約のあとも、お支払いずみの期間の終わりまで使えます。日割りの返金はありません。") : "") +
       (L || O.length ? row("買い切りの期限", "サービスを提供しているあいだは、ずっと使えます。") : "") +
-      row("返金", (login && p.kind !== "trial" && p.kind !== "ended" ? "" : weeks() + "の無料期間で十分にお試しの上、お申し込みください。") + "お客様のご都合による返金はお受けしておりません。サービスに不具合があり、ご利用いただけない場合は、個別に対応いたします。") +
+      row("返金", (login && p.kind !== "trial" && p.kind !== "ended" ? "" : weeks() + "の無料期間で十分にお試しの上、お申し込みください。") + "お客様のご都合による返金は、理由にかかわらずお受けしません。アプリに不具合があって使えないときは、まず修正します。こちらの原因で使えず、直すこともできないときに限り、法律にしたがって返金などの対応をします。") +
       row("未成年の方", "保護者の方がお申し込みください。") + "</dl>" + law();
     el.innerHTML = h;
     el.querySelectorAll("[data-pay]").forEach(function (a) { a.onclick = function (e) {

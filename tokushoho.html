@@ -3,8 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- 下書き：記入欄（class="todo"）が残っているあいだは、アプリからリンクしない。公開の手順は README の「特定商取引法にもとづく表記」 -->
-<meta name="robots" content="noindex">
 <title>特定商取引法に基づく表記｜寺子屋クエスト</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -20,20 +18,18 @@ dl>div{display:grid;grid-template-columns:170px 1fr;gap:4px 18px;padding:14px 0;
 dt{font-weight:800}
 dd{margin:0;min-width:0;overflow-wrap:anywhere}
 dd p{margin:0 0 8px}dd p:last-child{margin:0}
-.draft{background:#fff1c9;border:2px solid #e0b43c;border-radius:14px;padding:12px 14px;margin-bottom:18px;font-weight:700}
-.todo{background:#ffe27a;border-radius:6px;padding:1px 6px;font-weight:700;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 a{color:#1d3557}
 @media(max-width:560px){dl>div{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <main class="wrap">
-  <p class="draft">下書きです。黄色い部分は、まだ決まっていません。</p>
+  <p><a href="index.html">← ホーム</a></p>
   <div class="card">
     <h1>特定商取引法に基づく表記</h1>
     <dl>
       <div><dt>販売業者の氏名・所在地・電話番号</dt><dd>ご請求があれば、電子メールで遅滞なくお知らせします。下のメールアドレスへご連絡ください。ご購入の前でもかまいません。</dd></div>
-      <div><dt>メールアドレス</dt><dd><span class="todo" data-mail>記入：問い合わせ用のメールアドレス</span></dd></div>
+      <div><dt>メールアドレス</dt><dd><a href="mailto:terakoya.quest@gmail.com">terakoya.quest@gmail.com</a></dd></div>
       <div><dt>販売価格</dt><dd>
         <p>買い切り（全時代）：公開記念 2,000円（税込）。2027年3月31日までのお申し込みです。2027年4月1日からは 3,000円（税込）です。</p>
         <p>1つの時代だけの買い切り：280円・380円・480円（いずれも税込）。時代ごとの値段は、申し込み画面に表示します。あとから全時代を申し込む場合も、差し引きはありません。</p>
@@ -41,7 +37,7 @@ a{color:#1d3557}
         <p>はじめの2週間は無料です。カードの登録はいりません。期限が来ると自動で止まり、料金はかかりません。</p>
       </dd></div>
       <div><dt>商品代金以外に必要な料金</dt><dd>インターネットの通信料は、お客様のご負担です。</dd></div>
-      <div><dt>支払方法</dt><dd><span class="todo">記入：Stripeで使えるようにする支払方法（クレジットカードなど）</span></dd></div>
+      <div><dt>支払方法</dt><dd>クレジットカード（決済サービス Stripe の画面でお支払いいただきます）。他の方法が使えるときは、その画面に表示します。</dd></div>
       <div><dt>支払時期</dt><dd>
         <p>買い切り：お申し込みのとき。1回払いで、自動で続く引き落としはありません。</p>
         <p>月額：1回目はお申し込みのとき。2回目からは、1か月ごとの更新日に自動でお支払いいただきます。</p>
@@ -52,12 +48,13 @@ a{color:#1d3557}
         <p>解約は、アプリのホームにある「月額の解約・カードの変更」から、いつでもできます。次の更新日の前に解約すれば、次のお支払いはありません。解約のあとも、お支払いずみの期間の終わりまで使えます。日割りの返金はありません。</p>
       </dd></div>
       <div><dt>返品・キャンセル</dt><dd>
-        <p>お客様のご都合による場合：返金はお受けしておりません。2週間の無料期間で十分にお試しの上、お申し込みください。</p>
-        <p>商品に不具合がある場合：<span class="todo">記入：対応（修正・返金など）と連絡の方法</span></p>
+        <p>お客様のご都合による返金は、理由にかかわらずお受けしません。2週間の無料期間で十分にお試しの上、よく考えてお申し込みください。</p>
+        <p>アプリに不具合があって使えないときは、まず修正します。こちらの原因で使えず、直すこともできないときに限り、法律にしたがって返金などの対応をします。上のメールアドレスか、ホームの「お問い合わせ」からご連絡ください。</p>
       </dd></div>
       <div><dt>動作環境</dt><dd>
         <p>インターネットにつながるパソコン・タブレット・スマートフォンと、Googleアカウントが必要です。</p>
-        <p>対応するOSとブラウザ：<span class="todo">記入：実際に動作を確かめた機種・OS・ブラウザ</span></p>
+        <p>OS：Windows・macOS・iOS・iPadOS・Android。ブラウザ：Google Chrome・Microsoft Edge・Safari。いずれも最新版でお使いください。</p>
+        <p>機種や設定によっては、正しく動かないことがあります。お申し込みの前に、無料の範囲で、お使いの端末で動くことをお確かめください。</p>
       </dd></div>
       <div><dt>ご利用の条件</dt><dd>1つのアカウントで同時に使える端末は2台までです。1日に問題を読み込める回数には上限があります（60回）。</dd></div>
     </dl>
