@@ -82,7 +82,7 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
   <section data-view="home">
     <div class="card" id="loginbox" style="display:none"></div>
     <div class="card" id="me" style="display:none"></div>
-    <a class="free" id="hajime" href="hajimete.html" style="margin-bottom:18px" hidden><span style="font-size:26px">🔰</span><span>はじめての方へ<br><span class="small" style="font-weight:500">遊び方と、おうちの方への説明</span></span><span class="tag" style="margin-left:auto">見る ▶</span></a>
+    <div id="hajime" style="margin-bottom:18px" hidden><a class="free" href="hajimete.html"><span style="font-size:26px">🔰</span><span>はじめての方へ<br><span class="small" style="font-weight:500">遊び方と、おうちの方への説明</span></span><span class="tag" style="margin-left:auto">見る ▶</span></a><p style="margin:4px 4px 0;text-align:right"><button class="link" id="hajimeoff" style="padding:6px">隠す</button></p></div>
     <div id="planbar" style="margin-bottom:18px" hidden></div>
     <div class="card">
       <h2>📜 時代をえらぶ</h2>
@@ -174,8 +174,11 @@ function drawEra(){
   });
   el.innerHTML=h;
 }
-/* 「はじめての方へ」は、ログイン前と、まだ相棒をえらんでいない人にだけ大きく出す（いつもは一番下のリンク） */
-function hajime(){ let b=null; try{ b=JSON.parse(localStorage.getItem("hanbai-buddy:"+((HANBAI.user()||{}).email||""))||"null"); }catch(e){} document.getElementById("hajime").hidden=HANBAI.loggedIn()&&!!(b&&b.cur); }
+/* 「はじめての方へ」は、ログイン前と、まだ相棒をえらんでいない人にだけ大きく出す（いつもは一番下のリンク）。
+   一度開いた人と「隠す」を押した人には出さない（2026-12-23 木野さん）。印 hanbai-hajime は端末ごと。開いたときの印は hajimete.html で付ける */
+function hajime(){ let b=null, seen=false; try{ seen=localStorage.getItem("hanbai-hajime")==="1"; b=JSON.parse(localStorage.getItem("hanbai-buddy:"+((HANBAI.user()||{}).email||""))||"null"); }catch(e){} document.getElementById("hajime").hidden=seen||HANBAI.loggedIn()&&!!(b&&b.cur); }
+document.getElementById("hajimeoff").onclick=()=>{ try{ localStorage.setItem("hanbai-hajime","1"); }catch(e){} document.getElementById("hajime").hidden=true; };
+window.addEventListener("pageshow",e=>{ if(e.persisted) hajime(); }); // 「もどる」で帰ってきたとき
 /* ログインできない人の連絡先（config.js の MAIL） */
 /* ログインしていないときのお問い合わせ：返事先のメールアドレスを書く欄を出す（画像は付けられない）。
    hanbai.gs が古くて受け取れないあいだ（GUEST_OK がないとき）は、メールで送ってもらう */
