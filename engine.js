@@ -1,10 +1,17 @@
 /* tools/build_play.py が作る（もとはゲーム館の drills/template.html）。直接直さない */
 const APP = window.APP_DATA;
 
+/* "off":true の地図の問題は出さない（drills/maps.json。2026-12-23 木野さん「新羅がどこかは地図問題にしなくてもいい」）。
+   データには残すので、ほかの問題のIDは変わらない。組（chain）の番号は、出す問題だけの番号に直す */
+APP.stages.forEach(st=>{ if(!(st.qs||[]).some(q=>q.off)) return;
+  const at=st.qs.map((q,i)=>q.off?-1:st.qs.slice(0,i).filter(x=>!x.off).length);
+  st.qs=st.qs.filter(q=>!q.off); if(st.chain) st.chain.forEach(c=>{ c.g=c.g.map(i=>at[i]); }); });
+/* 話の流れ（APP.flow、nagare.js）がある時代は、話の順のステージ一覧にする */
+const NAGARE=!!(window.NAGARE_SETUP&&NAGARE_SETUP(APP));
 /* 分野ごとに分ける：?cat= の分野のステージだけにする。cat がなければ分野をえらぶ画面 */
 const DRILL_CAT=(function(){
   let c=""; try{c=new URLSearchParams(location.search).get("cat")||"";}catch(e){}
-  if(!window.CATS) return "";
+  if(!window.CATS||NAGARE) return "";
   const f=DRILL_FILE;
   const keep=APP.stages.filter(s=>CATS.catOf(f,s.name)===c);
   if(!c||!keep.length) return "";
@@ -26,11 +33,18 @@ function drillPick(){
 
 const ICON={map:"🗾",sort:"🗂",match:"🔗",order:"⏳",pick:"🔍",type:"✍️",flow:"➡️",tf:"⭕"};
 const KIND={map:"地図でえらぶ",sort:"仕分け",match:"組み合わせ（ペア）",order:"ならべかえ",pick:"選択肢でこたえる",type:"記述（書いてこたえる）",flow:"流れをつなげ（ならべかえ）",tf:"〇×（正誤）"};
+/* リレーは🔗、難問は🔥（2026-12-23 木野さん） */
+function icOf(s){ return s.icon||(s.relay?"🔗":/^🔥/.test(s.name)?"🔥":ICON[s.type]); }
+function nmOf(s){ return s.name.replace(/^🔥/,""); }
 const MK=["ア","イ","ウ","エ","オ"];
 const app=document.getElementById("app"), topEl=document.getElementById("top"), pbar=document.getElementById("pbar"), pfill=document.getElementById("pfill");
 let G={best:{}}, S=null;
 try{const b=JSON.parse(localStorage.getItem(HANBAI.bestKey(APP.id))||"{}");G.best=b;}catch(e){}
 function saveBest(){try{localStorage.setItem(HANBAI.bestKey(APP.id),JSON.stringify(G.best));}catch(e){}}
+/* つながる組（st.chain、drills/tsunagi.txt）：組の中は決まった順に続けて出し、あいだに引きの一文を出す。組の順番と、組に入らない問題はまぜる */
+function chainUnits(st){ const C=(st.chain||[]).map(c=>c.g), used=new Set([].concat(...C)); return C.concat(st.qs.map((x,i)=>i).filter(i=>!used.has(i)).map(i=>[i])); }
+function chainOrder(st){ return [].concat(...shuffle(chainUnits(st))); }
+function chainNext(st,order){ const a=order[S.qk], b=order[S.qk+1], c=(st.chain||[]).find(c=>c.g.includes(a)), k=c?c.g.indexOf(a):-1; return c&&b!==undefined&&c.g[k+1]===b?`<div class="rnext"><b>🔗 ${c.n[k]}</b></div>`:""; }
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function toTop(){window.scrollTo({top:0,behavior:"smooth"});}
 /* 表記ゆれをそろえる（別の漢字・旧字・送りがな・「式」「の」・数字。2026-12-18 木野さん） */
@@ -91,9 +105,9 @@ function stageKeys(st){
 }
 function earnBadge(stages,long){ try{ return window.HUBKIT&&HUBKIT.earnBadge?HUBKIT.earnBadge([].concat(...stages.map(stageKeys)),long):""; }catch(e){ return ""; } }
 function header(){
-  if(!S){topEl.innerHTML=`<a class="home" href="index.html" title="時代・分野えらびにもどる" aria-label="時代・分野えらびにもどる" style="text-decoration:none;display:flex;align-items:center;justify-content:center">↩️</a><a class="pill" href="index.html" style="flex:1;text-decoration:none;color:inherit">時代・分野えらびにもどる</a>`;pbar.style.display="none";return;}
+  if(!S){topEl.innerHTML=`<a class="home" href="index.html" title="時代えらびにもどる" aria-label="時代えらびにもどる" style="text-decoration:none;display:flex;align-items:center;justify-content:center">↩️</a><a class="pill" href="index.html" style="flex:1;text-decoration:none;color:inherit">時代えらびにもどる</a>`;pbar.style.display="none";return;}
   const st=APP.stages[S.si];
-  topEl.innerHTML=`<button class="home" onclick="goTitle()" title="ステージ一覧にもどる" aria-label="ステージ一覧にもどる">↩️</button><span class="pill" style="flex:1">${ICON[st.type]} ${st.name}</span>`;
+  topEl.innerHTML=`<button class="home" onclick="goTitle()" title="ステージ一覧にもどる" aria-label="ステージ一覧にもどる">↩️</button><span class="pill" style="flex:1">${icOf(st)} ${nmOf(st)}</span>`;
   pbar.style.display="block"; pfill.style.width=(S.done/S.count*100)+"%";
 }
 
@@ -108,7 +122,7 @@ function goTitle(){
     <button class="btn main" onclick="startRun(APP.stages.map((s,i)=>i))">全ステージに挑戦（${APP.stages.length}ステージ）</button>
     ${earnBadge(APP.stages)?`<div class="small" style="margin-top:6px">${earnBadge(APP.stages)}　<span style="opacity:.8">きょう、1回目で正解するとコインがもらえる問題の数</span></div>`:""}
     <div style="text-align:left;margin-top:16px;font-weight:800">📚 ステージをえらぶ</div>
-    ${APP.stages.map((s,i)=>`<button class="stagebtn" onclick="startRun([${i}])"><span class="ic">${ICON[s.type]}</span><span><span class="small">${KIND[s.type]}</span><br>${PICMAIN(s)?"🖼 ":""}${s.name}</span><span class="st">${G.best[i]!=null?"ベスト "+G.best[i]+"%":""}${earnBadge([s])?"<br>"+earnBadge([s]):""}</span></button>`).join("")}
+    ${APP.stages.map((s,i)=>`<button class="stagebtn" onclick="startRun([${i}])"><span class="ic">${icOf(s)}</span><span><span class="small">${KIND[s.type]}</span><br>${PICMAIN(s)?"🖼 ":""}${nmOf(s)}</span><span class="st">${G.best[i]!=null?"ベスト "+G.best[i]+"%":""}${earnBadge([s])?"<br>"+earnBadge([s]):""}</span></button>`).join("")}
     <p class="small" style="margin-top:14px">1回目で正解した問題の割合が「正答率」だよ。まちがえたところは最後にまとめて復習できるよ。</p>
     ${APP.credits?`<details class="credits"><summary>🖼 画像の出典</summary><ul>${APP.credits.map(c=>`<li>${c}</li>`).join("")}</ul></details>`:""}
   </div>`;
@@ -183,7 +197,7 @@ function pTap(ev){
     p.classList.add("ok"); pLab(B,n,"ok");
     const last=S.qk===st.qs.length-1;
     document.getElementById("fb").innerHTML=`<div class="fb good">⭕ 正解！「${n}」<div class="n">${q.exp||""}</div></div>
-      <button class="btn main" onclick="${last?"stageEnd()":"S.qk++;drawMap(APP.stages[S.si])"}">${last?"ステージ結果へ ▶":"次へ ▶"}</button>`;
+      ${chainNext(st,S.mq)}<button class="btn main" onclick="${last?"stageEnd()":"S.qk++;drawMap(APP.stages[S.si])"}">${last?"ステージ結果へ ▶":"次へ ▶"}</button>`;
     setTimeout(()=>{const f=document.getElementById("fb");if(!f)return;const b=f.querySelector(".btn.main")||(f.nextElementSibling&&f.nextElementSibling.matches(".btn")?f.nextElementSibling:null);(b||f).scrollIntoView({behavior:"smooth",block:b?"end":"center"});},60);
   }else{
     S.mwrong[n]=1; S.mmiss=(S.mmiss||0)+1; p.classList.add("ng"); pLab(B,n,"ng");
@@ -193,7 +207,7 @@ function pTap(ev){
 function playMap(st){
   /* 地図ごとにまとめて、地図の中では順番をまぜる */
   const vs=[]; st.qs.forEach(q=>{ if(!vs.includes(q.v)) vs.push(q.v); });
-  S.mq=[].concat(...vs.map(v=>shuffle(st.qs.map((x,i)=>i).filter(i=>st.qs[i].v===v)))); S.qk=0; drawMap(st);
+  S.mq=(u=>[].concat(...vs.map(v=>[].concat(...u.filter(g=>st.qs[g[0]].v===v)))))(shuffle(chainUnits(st))); S.qk=0; drawMap(st);
 }
 function drawMap(st){
   const q=st.qs[S.mq[S.qk]], M=MAPS[q.v], B=M.base?MAPS[M.base]:M; S.mmiss=false; S.mdone=false; S.mwrong={}; S.mh=0; S.mqr=QR(st,q.q);
@@ -223,7 +237,7 @@ function mTap(id){
     g.classList.add("ok"); document.getElementById("ml_"+id).classList.add("ok","show");
     const last=S.qk===st.qs.length-1;
     document.getElementById("fb").innerHTML=`<div class="fb good">⭕ 正解！「${name}」<div class="n">${q.exp||""}</div></div>
-      <button class="btn main" onclick="${last?"stageEnd()":"S.qk++;drawMap(APP.stages[S.si])"}">${last?"ステージ結果へ ▶":"次へ ▶"}</button>`;
+      ${chainNext(st,S.mq)}<button class="btn main" onclick="${last?"stageEnd()":"S.qk++;drawMap(APP.stages[S.si])"}">${last?"ステージ結果へ ▶":"次へ ▶"}</button>`;
     setTimeout(()=>{const f=document.getElementById("fb");if(!f)return;const b=f.querySelector(".btn.main")||(f.nextElementSibling&&f.nextElementSibling.matches(".btn")?f.nextElementSibling:null);(b||f).scrollIntoView({behavior:"smooth",block:b?"end":"center"});},60);
   }else{
     S.mwrong[id]=1;
@@ -480,13 +494,13 @@ function fPick(i){
 }
 
 /* ---------- さがせ（まちがいさがし・なかまはずれ・4択） ---------- */
-function pickQ(st,q){ return (q.q||st.ask)+(st.qs.filter(x=>(x.q||st.ask)===(q.q||st.ask)).length>1?"（"+q.opts.join("／")+"）":"")+(q.img?"［画像："+q.img+"］":""); }
-function playPick(st){ S.qs=shuffle(st.qs.map((x,i)=>i)); S.qk=0; drawPick(st); }
+function pickQ(st,q){ return (q.q||st.ask)+((st._all||st.qs).filter(x=>(x.q||st.ask)===(q.q||st.ask)).length>1?"（"+q.opts.join("／")+"）":"")+(q.img?"［画像："+q.img+"］":""); }
+function playPick(st){ S.qs=chainOrder(st); S.qk=0; drawPick(st); }
 function drawPick(st){
   const q=st.qs[S.qs[S.qk]]; S.pmiss=0; S.po=shuffle(q.opts.map((x,i)=>i));
   app.innerHTML=`<div class="card">
     <div class="small">${S.qk+1} / ${st.qs.length}</div>
-    <div class="q">${q.q||st.ask}</div>${QR(st,pickQ(st,q))}
+    <div class="q">${QTX(q,q.q||st.ask)}</div>${QR(st,pickQ(st,q))}
     ${pic(q.img,q.cap)}
     ${S.po.map((i,k)=>`<button class="opt" id="p${i}" onclick="pPick(${i})"><span class="mk">${MK[k]}</span><span>${q.opts[i]}</span></button>`).join("")}
     <div id="fb"></div>
@@ -497,24 +511,24 @@ function pPick(i){
   const el=document.getElementById("p"+i);
   HUB.log({sec:st.name, q:pickQ(st,q), ans:q.opts[i], ok:i===q.ans, correct:q.opts[q.ans], kind:"選択"});
   if(i===q.ans){
-    const prec={si:S.si,q:(q.q||st.ask)+"<br><span class='small'>"+q.opts.join("／")+"</span>",a:q.opts[q.ans]+(q.exp?"<br><span class='small'>"+q.exp+"</span>":"")};
+    const prec={si:S.si,q:QTX(q,q.q||st.ask)+"<br><span class='small'>"+q.opts.join("／")+"</span>",a:q.opts[q.ans]+(q.exp?"<br><span class='small'>"+q.exp+"</span>":"")};
     if(!S.pmiss) mark(true); else if(S.pmiss===1) half(prec); else mark(false,prec);
     stepDone();
     document.querySelectorAll(".opt").forEach(b=>b.disabled=true); el.classList.add("ok");
     const last=S.qk===st.qs.length-1;
     document.getElementById("fb").innerHTML=`<div class="fb good">${!S.pmiss?"⭕ 正解！":S.pmiss===1?"⭕ 2回目で正解！":"⭕ 正解！"}<div class="n">${q.exp||""}</div></div>
-      <button class="btn main" onclick="${last?"stageEnd()":"S.qk++;drawPick(APP.stages[S.si])"}">${last?"ステージ結果へ ▶":"次へ ▶"}</button>`;
+      ${chainNext(st,S.qs)}<button class="btn main" onclick="${last?"stageEnd()":"S.qk++;drawPick(APP.stages[S.si])"}">${last?"ステージ結果へ ▶":"次へ ▶"}</button>`;
     setTimeout(()=>{const f=document.getElementById("fb");if(!f)return;const b=f.querySelector(".btn.main")||(f.nextElementSibling&&f.nextElementSibling.matches(".btn")?f.nextElementSibling:null);(b||f).scrollIntoView({behavior:"smooth",block:b?"end":"center"});},60);
   }else{
     S.pmiss=(S.pmiss||0)+1;
     el.classList.add("ng","shake"); el.disabled=true;
     if(q.opts.length===2){
-      mark(false,{si:S.si,q:(q.q||st.ask)+"<br><span class='small'>"+q.opts.join("／")+"</span>",a:q.opts[q.ans]+(q.exp?"<br><span class='small'>"+q.exp+"</span>":"")});
+      mark(false,{si:S.si,q:QTX(q,q.q||st.ask)+"<br><span class='small'>"+q.opts.join("／")+"</span>",a:q.opts[q.ans]+(q.exp?"<br><span class='small'>"+q.exp+"</span>":"")});
       stepDone();
       document.querySelectorAll(".opt").forEach(b=>b.disabled=true); document.getElementById("p"+q.ans).classList.add("ok");
       const last=S.qk===st.qs.length-1;
       document.getElementById("fb").innerHTML=`<div class="fb bad">❌ 先なのは「${q.opts[q.ans]}」<div class="n">${q.exp||""}</div></div>
-        <button class="btn main" onclick="${last?"stageEnd()":"S.qk++;drawPick(APP.stages[S.si])"}">${last?"ステージ結果へ ▶":"次へ ▶"}</button>`;
+        ${chainNext(st,S.qs)}<button class="btn main" onclick="${last?"stageEnd()":"S.qk++;drawPick(APP.stages[S.si])"}">${last?"ステージ結果へ ▶":"次へ ▶"}</button>`;
       return;
     }
     document.getElementById("fb").innerHTML=`<div class="fb bad">❌ ちがうよ。${q.why&&q.why[i]?`<div class="n">${q.why[i]}</div>`:"もう一度！"}</div>`;
@@ -522,13 +536,13 @@ function pPick(i){
 }
 
 /* ---------- 書いてこたえる（ヒント・穴うめ） ---------- */
-function playType(st){ S.qs=shuffle(st.qs.map((x,i)=>i)); S.qk=0; drawType(st); }
+function playType(st){ S.qs=chainOrder(st); S.qk=0; drawType(st); }
 function drawType(st){
   const q=st.qs[S.qs[S.qk]]; S.hn=1; S.tmiss=false; S.tfb=false; S.tpen=false; S.t4=0; S.tqr=QR(st,TQ(st,q),"記述");
   renderType(st,q);
 }
 function renderType(st,q,msg){
-  const clz=q.cloze?`<div class="cloze">${q.cloze.replace("＿＿",'<span class="blank">？</span>')}</div>`:"";
+  const clz=q.cloze&&!q.k?`<div class="cloze">${q.cloze.replace("＿＿",'<span class="blank">？</span>')}</div>`:"";
   const hints=q.hints?`<ul class="hints" id="hintsUL">${q.hints.slice(0,S.hn).map((h,k)=>`<li><span class="hn">ヒント${k+1}</span>${h}</li>`).join("")}</ul>`:"";
   const more=q.hints&&S.hn<q.hints.length?`<button class="btn sub" style="flex:1" onclick="S.hn++;renderType(APP.stages[S.si],APP.stages[S.si].qs[S.qs[S.qk]])">ヒントをもう1つ 💡</button>`:"";
   let body;
@@ -542,7 +556,7 @@ function renderType(st,q,msg){
   }
   app.innerHTML=`<div class="card">
     <div class="small">${S.qk+1} / ${st.qs.length}${q.hints?`　（ヒントが少ないほどすごい！）`:""}</div>
-    <div class="q">${q.q||st.q||st.ask||""}</div>${S.tqr||""}
+    <div class="q">${QTX(q,q.q||st.q||st.ask||"")}</div>${S.tqr||""}
     ${pic(q.img,q.cap)}${clz}${hints}${body}
     <div id="fb">${msg||""}</div>
   </div>`;
@@ -565,7 +579,7 @@ function tSubmit(){
 }
 function TQ(st,q){ return (q.cloze||q.q||st.q||st.ask||"")+(q.hints&&q.hints[0]?"（ヒント1："+q.hints[0]+"）":""); }
 function tGive(){ const st=APP.stages[S.si]; const q=st.qs[S.qs[S.qk]]; HUB.log({sec:st.name, q:TQ(st,q), step:"記述", ans:"（わからない）", ok:false, correct:q.ans[0], kind:"記述"}); tFail(st,q,""); }
-function tRec(q){ return {si:S.si,q:(q.cloze||q.q||"")+(q.hints?"<br>"+q.hints.join("／"):""),a:q.ans[0]}; }
+function tRec(q){ return {si:S.si,q:QTX(q,q.cloze||q.q||"")+(q.hints?"<br>"+q.hints.join("／"):""),a:q.ans[0]}; }
 function tFail(st,q,v){
   S.tpen=true;
   S.tfb=true; S.to=null;
@@ -585,11 +599,11 @@ function tDone(st,q,head){
   const inp=document.getElementById("ansIn"); if(inp) inp.disabled=true;
   document.querySelectorAll(".card .row2, .card .btn.main").forEach(b=>{ if(!b.closest("#fb")) b.style.display="none"; });
   document.getElementById("fb").innerHTML=`<div class="fb good">${head}<div class="n">${q.exp||""}</div></div>
-    <button class="btn main" onclick="${last?"stageEnd()":"S.qk++;drawType(APP.stages[S.si])"}">${last?"ステージ結果へ ▶":"次へ ▶"}</button>`;
+    ${chainNext(st,S.qs)}<button class="btn main" onclick="${last?"stageEnd()":"S.qk++;drawType(APP.stages[S.si])"}">${last?"ステージ結果へ ▶":"次へ ▶"}</button>`;
   setTimeout(()=>{const f=document.getElementById("fb");if(!f)return;const b=f.querySelector(".btn.main")||(f.nextElementSibling&&f.nextElementSibling.matches(".btn")?f.nextElementSibling:null);(b||f).scrollIntoView({behavior:"smooth",block:b?"end":"center"});},60);
 }
 
-if(window.CATS&&!DRILL_CAT) drillPick(); else goTitle();
+if(NAGARE) header(); else if(window.CATS&&!DRILL_CAT) drillPick(); else goTitle();
 /* 再読み込みしても、とちゅうの問題からつづける（2026-12-20 Museの報告）。
    問題を出すたびに S をこのタブの sessionStorage に入れ、ページを開き直したら同じ問題から。ステージ結果・一覧にもどると消す */
 const SNAPK="hub-snap:"+(location.pathname.split("/").pop()||"index.html")+location.search.replace(/[?&]v=[^&]*/,"");

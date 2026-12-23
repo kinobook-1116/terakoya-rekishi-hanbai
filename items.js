@@ -738,7 +738,7 @@ window.ITEMS = (function () {
      ふつう：その日の1回目だけ。1回目でまちがえたら、その日は使い切り。まちがえた問題に正解しても0枚（その日はもう出ない）
      復習　：1問につき1日1回。その日ふつうでまちがえた問題でも、復習ならもらえる（ふつうでもうもらった問題は出ない）
      day.keys[k] … ふつうの記録（1=もらった "x"=使い切り）、day.keys["rv|"+k] … 復習の記録 */
-  var REVIEW_PAGE = /[?&]review=1/.test(location.search) || /[?&]review=1/.test(location.search);
+  var REVIEW_PAGE = /[?&](review=1|mix=nigate)/.test(location.search) || /[?&]review=1/.test(location.search);
   function rule(keys, k, review, prevWrong, ok) {
     var rk = "rv|" + k;
     if (review) {

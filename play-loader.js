@@ -2,9 +2,10 @@
    問題はこのタブを開いているあいだだけ持つ（sessionStorage。タブを閉じると消える） */
 (function () {
   var ERA = "", REVIEW = false; try { var sp = new URLSearchParams(location.search); ERA = sp.get("era") || ""; REVIEW = sp.get("review") === "1"; } catch (e) {}
-  if (REVIEW) { ERA = "review"; }
+  var MIXED = !REVIEW && window.MIX && MIX.on; // まぜて出題（mix.js）
+  if (REVIEW) { ERA = "review"; } else if (MIXED) ERA = "mix";
   window.ERA = ERA;
-  try { if (!REVIEW) { var hb = document.getElementById("hub-back"); hb.href = "index.html#era-" + ERA; hb.textContent = "← 時代のページにもどる"; } } catch (e) {} window.DRILL_FILE = "drill-" + ERA + ".html";
+  try { if (!REVIEW && !MIXED) { var hb = document.getElementById("hub-back"); hb.href = "index.html#era-" + ERA; hb.textContent = "← 時代えらびにもどる"; } } catch (e) {} window.DRILL_FILE = "drill-" + ERA + ".html";
   var app = document.getElementById("app");
   function msg(t) { app.innerHTML = '<div class="card center"><div class="big">📝</div><p class="lead">' + t + '</p><a class="btn sub" href="index.html" style="text-decoration:none">時代えらびにもどる</a></div>'; }
   if (!/^[a-z0-9]+$/.test(ERA)) return msg("時代がえらばれていません。");
@@ -39,8 +40,8 @@
           /* ドリルは分野ごとに id が「hanbai-drill-<時代>-<分野>」になる（engine.js の DRILL_CAT） */
           var cat = window.CATS ? CATS.catOf("drill-" + eras[i] + ".html", st.name) : "", gid = A.id + (cat ? "-" + cat : "");
           var ks = HUBKIT.stageKeys(gid, st), qs = st.qs.filter(function (q, n) { return (ks[n] || []).some(function (k) { return want[k]; }); });
-          if (!qs.length) return;
-          var c = JSON.parse(JSON.stringify(st)); c.qs = qs; c._game = gid; c._sec = st.name; c._title = cat ? A.title.replace("分野別ドリル", CATS.info(cat).name + "ドリル") : A.title;
+          qs = qs.filter(function (q) { return !q.off; }); if (!qs.length) return;
+          var c = JSON.parse(JSON.stringify(st)); c.qs = qs; c._all = st.qs; c.relay = false; c.chain = null; c._game = gid; c._sec = st._sec || st.name; c._title = cat ? A.title.replace("分野別ドリル", CATS.info(cat).name + "ドリル") : A.title;
           c.name = A.title.replace(/ ?分野別ドリル$/, "") + "：" + st.name; stages.push(c);
         });
       });
@@ -54,18 +55,36 @@
   if (!HANBAI.ready()) return msg("ただいま準備中です。");
   if (!HANBAI.loggedIn()) { location.replace("index.html"); return; }
   app.innerHTML = '<div class="card center"><div class="big">⏳</div><p class="lead">問題をよみこんでいます…</p></div>';
-  function getEra(e) {
-    var CK = "hanbai-era-" + e, c = null;
-    try { c = JSON.parse(sessionStorage.getItem(CK) || "null"); } catch (x) {}
-    if (c) return Promise.resolve({ ok: true, app: c });
-    return HANBAI.call("era", { era: e }).then(function (j) { if (j && j.ok) try { sessionStorage.setItem(CK, JSON.stringify(j.app)); } catch (x) {} return j; });
+  /* 受けとった問題をこのタブにとっておく。全時代だと sessionStorage に入りきらない（Safari）ので、ちぢめて入れる */
+  var GZ = typeof CompressionStream !== "undefined" && typeof DecompressionStream !== "undefined", MEM = {};
+  function pack(t) {
+    if (!GZ) return Promise.resolve(t);
+    return new Response(new Blob([t]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer().then(function (b) {
+      var a = new Uint8Array(b), o = ""; for (var i = 0; i < a.length; i += 8192) o += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return "gz:" + btoa(o); });
   }
-  (REVIEW ? buildReview() : getEra(ERA)).then(function (j) {
+  function unpack(t) {
+    if (!t || t.slice(0, 3) !== "gz:") return Promise.resolve(JSON.parse(t || "null"));
+    var b = atob(t.slice(3)), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    return new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+  }
+  function getEra(e) {
+    if (MEM[e]) return Promise.resolve({ ok: true, app: MEM[e] });
+    var CK = "hanbai-era-" + e, t = null; try { t = sessionStorage.getItem(CK); } catch (x) {}
+    return unpack(t).catch(function () { return null; }).then(function (c) {
+      if (c) { MEM[e] = c; return { ok: true, app: c }; }
+      return HANBAI.call("era", { era: e }).then(function (j) {
+        if (!j || !j.ok) return j; MEM[e] = j.app;
+        return pack(JSON.stringify(j.app)).then(function (z) { try { sessionStorage.setItem(CK, z); } catch (x) {} return j; }, function () { return j; });
+      });
+    });
+  }
+  (REVIEW ? buildReview() : MIXED ? MIX.load(getEra) : getEra(ERA)).then(function (j) {
     if (!j || !j.ok) {
       var why = { login: "もう一度ログインしてください。", locked: "この時代を遊ぶには、申し込みがいります。相棒とカードの記録は、消えずに残っています。", soon: "この時代は準備中です。", limit: j && j.err === "limit" ? HANBAI.limitMsg() : "" };
       if (j && j.err === "login") { location.replace("index.html"); return; }
       return msg((j && why[j.err]) || "よみこめませんでした。時間をおいてもう一度ためしてください。");
     }
+    if (j.none) { app.innerHTML = MIX.noneHtml(); return; }
     var sr = REVIEW ? simReview() : "";
     if (j.empty && sr) { app.innerHTML = sr; return; }
     if (j.empty) return msg(j.empty);
@@ -73,11 +92,15 @@
       var f = window.goTitle, put = function () { if (!document.getElementById("simrv")) app.insertAdjacentHTML("afterbegin", simReview()); };
       window.goTitle = function () { var r = f.apply(this, arguments); put(); return r; }; put();
     });
-    if (REVIEW) { try { delete window.CATS; } catch (e) { window.CATS = undefined; } }
+    if (REVIEW || MIXED) { try { delete window.CATS; } catch (e) { window.CATS = undefined; } }
     window.APP_DATA = dropPhotos(j.app);
     document.title = j.app.title;
+    if (MIXED) app.style.visibility = "hidden"; // エンジンの一覧の画面を見せない
     var s = document.createElement("script"); s.src = "engine.js"; s.onload = function () {
-      var t = document.createElement("script"); t.src = "tf.js"; t.onload = function () { window.ENGINE_OK = true; document.dispatchEvent(new Event("engine-ready")); }; document.body.appendChild(t);
+      if (MIXED) MIX.hook();
+      var t = document.createElement("script"); t.src = "tf.js"; t.onload = function () {
+        if (NAGARE) NAGARE_START(); // 話の流れの一覧（nagare.js）。古い問題ファイル（flow なし）なら前の形のまま
+        window.ENGINE_OK = true; document.dispatchEvent(new Event("engine-ready")); app.style.visibility = ""; if (MIXED) MIX.start(); }; document.body.appendChild(t);
     }; document.body.appendChild(s);
   }).catch(function () { msg("通信できませんでした。インターネットにつながっているか確かめてください。"); });
 })();

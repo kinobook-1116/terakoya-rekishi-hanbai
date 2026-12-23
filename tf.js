@@ -4,7 +4,7 @@
   if(typeof ICON==="undefined") return;
   ICON.tf="⭕"; KIND.tf="正誤問題"; if(typeof HOW!=="undefined") HOW.tf="説明文を読んで、正しいもの（または誤っているもの）をえらぼう。いくつえらぶかは、問題文をよく読もう。";
   var css=document.createElement("style");
-  css.textContent=".opt.sel{border-color:#1d3557!important;background:#e8eef5!important}.opt.sel .mk{background:#1d3557;color:#fff}.tfq{font-weight:900;color:#d8452f}.tfx{margin:6px 0 0;padding-left:1.1em;font-size:14px}.rl{margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff7e0;border:2px solid #f0b429;color:#3a2a00;font-weight:700;line-height:1.7}.rnext{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:#eef4fb;border:2px dashed #1d3557;font-size:14px;line-height:1.6}.rnext b{display:block;font-size:15px;margin-top:2px}.opt .tfw{display:block;margin-top:6px;font-size:13px;font-weight:600;line-height:1.5;color:#5a4a36;text-align:left}.fig{background:#fff;border:1px solid #e3dccd;border-radius:10px;padding:6px 4px;margin:6px 0 8px}.rtag{display:inline-block;font-size:12px;font-weight:700;background:#1d3557;color:#fff;border-radius:99px;padding:2px 10px;margin-bottom:6px}";
+  css.textContent=".opt.sel{border-color:#1d3557!important;background:#e8eef5!important}.opt.sel .mk{background:#1d3557;color:#fff}.tfq{font-weight:900;color:#d8452f}.tfx{margin:6px 0 0;padding-left:1.1em;font-size:14px}.rl{margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff7e0;border:2px solid #f0b429;color:#3a2a00;font-weight:700;line-height:1.7}.rnext{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:#eef4fb;border:2px dashed #1d3557;font-size:14px;line-height:1.6}.rnext b{display:block;font-size:15px}.opt .tfw{display:block;margin-top:6px;font-size:13px;font-weight:600;line-height:1.5;color:#5a4a36;text-align:left}.fig{background:#fff;border:1px solid #e3dccd;border-radius:10px;padding:6px 4px;margin:6px 0 8px}.q .ask{display:block;margin-top:8px;color:#8a5a00}.rtag{display:inline-block;font-size:12px;font-weight:700;background:#1d3557;color:#fff;border-radius:99px;padding:2px 10px;margin-bottom:6px}";
   document.head.appendChild(css);
   function tfKey(q){ return q.q+"（"+q.opts.slice().sort().join("／").slice(0,160)+"）"; }
   /* 「誤っているものをえらぶ」問題：正解（緑）の文に ❌、ほかの正しい文に ⭕ がついて、色と印が逆に見えていた（2026-12-22 Museの報告） */
@@ -13,9 +13,9 @@
     var t=w.replace(/^[⭕❌] ?/,"").replace(/^(これがまちがい|これが誤り|正しい組み合わせ|正しい)。/,"");
     return q.ans.indexOf(j)>=0 ? "👉 これが誤り！ "+t : t ? "正しい文："+t : "正しい文。"; }
   function cur(){ var st=APP.stages[S.si]; return {st:st,q:st.qs[S.qs[S.qk]]}; }
-  /* つながりリレー（st.relay）：ドリルでは順番どおりに出し、解説の下に次の問題をチラ見せする。総合テストなどではふつうの正誤問題 */
+  /* つながりリレー（st.relay）：ドリルでは順番どおりに出し、解説の下に次の問題への引きの一文（q.n）を出す。次の問題文や答えは見せない（2026-12-23 木野さん）。総合テストなどではふつうの正誤問題 */
   function relay(st){ return !!(st.relay&&APP.id&&/^(hanbai-)?drill-/.test(APP.id)); }
-  window.playTf=function(st){ S.qs=relay(st)?st.qs.map(function(x,i){return i;}):shuffle(st.qs.map(function(x,i){return i;})); S.qk=0;
+  window.playTf=function(st){ S.qs=relay(st)?st.qs.map(function(x,i){return i;}):st.chain&&window.chainOrder?chainOrder(st):shuffle(st.qs.map(function(x,i){return i;})); S.qk=0;
     /* グラフのステージ：図のある問題を先に出す（図のない問題から始まると、グラフが出ないように見える） */
     if(!relay(st)&&st.qs.some(function(q){return q.fig;})) S.qs=S.qs.filter(function(i){return st.qs[i].fig;}).concat(S.qs.filter(function(i){return !st.qs[i].fig;}));
     drawTf(st); };
@@ -40,7 +40,7 @@
     S.tfDone=true;
     var ok=S.sel.length===q.ans.length&&S.sel.every(function(i){return q.ans.indexOf(i)>=0;});
     var key=tfKey(q);
-    HUB.log({sec:st.name,q:key,ans:S.sel.map(function(i){return q.opts[i];}).join(" ／ "),ok:ok,correct:q.ans.map(function(i){return q.opts[i];}).join(" ／ "),kind:"正誤"});
+    HUB.log({sec:st._sec||st.name,q:key,ans:S.sel.map(function(i){return q.opts[i];}).join(" ／ "),ok:ok,correct:q.ans.map(function(i){return q.opts[i];}).join(" ／ "),kind:"正誤"});
     var rec={si:S.si,q:q.q+"<br><span class='small'>"+q.opts.join("<br>")+"</span>",a:q.ans.map(function(i){return q.opts[i];}).join("<br>")};
     if(!ok&&!S.tfMiss){
       /* 1回目のまちがい：えらんだ中でちがうものだけ赤くして、もう1回えらばせる（正解はまだ見せない） */
@@ -64,7 +64,7 @@
     document.getElementById("tfGo").style.display="none";
     var last=S.qk===st.qs.length-1;
     document.getElementById("fb").innerHTML='<div class="fb '+(ok?'good':'bad')+'">'+(ok?(S.tfMiss?'⭕ 2回目で正解！':'⭕ 正解！'):'❌ 正解は緑のもの')+(q.exp?'<div class="n">'+q.exp+'</div>':'')+'</div>'+
-      (relay(st)&&!last?'<div class="rnext">🔗 次の問題（'+(st.qs[S.qs[S.qk+1]].f||'')+'）<b>'+st.qs[S.qs[S.qk+1]].q+'</b>カギは上の解説の中にあるよ</div>':'')+
+      (relay(st)&&!last&&q.n?'<div class="rnext"><b>🔗 '+q.n+'</b></div>':'')+(st.chain&&window.chainNext?chainNext(st,S.qs):'')+
       '<button class="btn main" onclick="'+(last?'stageEnd()':'S.qk++;drawTf(APP.stages[S.si])')+'">'+(last?'ステージ結果へ ▶':'次へ ▶')+'</button>';
     setTimeout(function(){var f=document.getElementById("fb"),b=f&&f.querySelector(".btn.main"); if(b||f) (b||f).scrollIntoView({behavior:"smooth",block:b?"end":"center"});},60);
   };

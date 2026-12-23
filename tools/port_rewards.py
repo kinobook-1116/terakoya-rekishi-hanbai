@@ -31,7 +31,7 @@ s = sub(s, "  function boostStart() {", "  function boostStart() { boostBadge();
 s = sub(s, "  function boostLeft() {", "  function boostLeft() { return 0; /* 販売版：はじめの2倍はない */")
 # 問題の上に出す額（+10コイン）も、2倍になるのは小づちだけ
 s = sub(s, "if (kl ? !mo : boostLeft() || !s.boost || s.boost.date !== today()) x = 2;", "if (kl) x = 2; /* 販売版：2倍は小づちだけ */")
-s = sub(s, "/sougou\\.html/.test(location.pathname) && /mode=(review|nigate)/.test(location.search)", "/[?&]review=1/.test(location.search)")
+s = sub(s, "/sougou\\.html/.test(location.pathname) && /mode=(review|nigate)/.test(location.search)", "/[?&](review=1|mix=nigate)/.test(location.search)")
 s = sub(s, "var RV_GAMES = /^(drill-[a-z0-9]+|", "var RV_GAMES = /^(hanbai-drill-[a-z0-9]+|hanbai-sim-[a-z0-9]+|hanbai-[a-z0-9]+-soudan|drill-[a-z0-9]+|")
 # 集中ボーナス（15分ごとの+50）はなし。集中ガチャ（10分・1日1回）は残す
 s = sub(s, "    if (now - f.start >= FOCUS_LEN) {", "    if (0) { /* 販売版：15分の+50はない */")
@@ -85,6 +85,8 @@ h = re.sub(r"\(e\.s === \"kokugo\"( \|\| e\.o)? \? \"\" : '<a class=\"hk-go\" hr
 assert "sougou.html?mode=word" not in h, "ことばの問題リンクが消えていない"
 # 教科のえらび：販売版は社会・歴史だけ
 h = re.sub(r"var SUBJ = \[.*?\];", 'var SUBJ = [{ id: "shakai", n: "社会", u: [["rekishi", "歴史"]] }];', h, count=1, flags=re.S)
+# ホームの一覧から入ったステージは、終わったらホームの同じ場所へもどる。販売版はエンジンをあとから読むので、その合図でもう一度
+h = sub(h, 'document.addEventListener("DOMContentLoaded", hook);\n  else hook();', 'document.addEventListener("DOMContentLoaded", hook);\n  else hook();\n  document.addEventListener("engine-ready", function () { setTimeout(hook, 0); }); /* 販売版 */')
 # 元寇の相談役の「時宗」は「ときむね」：販売版ではファイル名でなく sim.html?id=sim-mongol
 h = sub(h, "/sim-mongol/.test(location.pathname)", "/sim-mongol/.test(location.search)")
 h = "/* tools/port_rewards.py が作る（もとはゲーム館の hubkit.js）。直接直さない */\n" + h

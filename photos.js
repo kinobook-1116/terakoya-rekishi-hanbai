@@ -3,6 +3,8 @@
 window.dropPhotos = function (app) {
   var ok = window.PHOTOS || [];
   function no(n) { return !!n && ok.indexOf(n) < 0; }
+  /* 問題を外すと、話の流れ（flow）の番号がずれる。外すものがあるときは、前のステージ一覧で出す */
+  if (app.flow && app.stages.some(function (st) { return (st.qs || []).some(function (q) { return no(q.img); }); })) delete app.flow;
   app.stages = app.stages.filter(function (st) {
     if (st.qs) { st.qs = st.qs.filter(function (q) { return !no(q.img); }); return st.qs.length > 0; }
     if (st.type === "sort") { st.items = st.items.filter(function (x) { return !no(x[4]); }); return st.items.length > 0; }

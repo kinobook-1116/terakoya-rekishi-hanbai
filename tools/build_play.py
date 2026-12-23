@@ -27,6 +27,10 @@ eng = eng.replace('href="?cat=${c}"', 'href="?era=${ERA}&cat=${c}"')
 eng = eng.replace("__ID__", "")
 eng = eng.replace('const GAME_ID="";', 'const GAME_ID=APP.id;')
 eng = late(eng)
+# 1問ずつ出す（復習・まぜて出題）とき、記録の key をもとのステージの問題全部を見て決める（ゲーム館の sougou.html と同じ）
+PQ = "(st.qs.filter(x=>(x.q||st.ask)===(q.q||st.ask)).length>1"
+assert eng.count(PQ) == 1, "pickQ の作りが変わった？"
+eng = eng.replace(PQ, "((st._all||st.qs).filter(x=>(x.q||st.ask)===(q.q||st.ask)).length>1")
 # ステージのベスト：ゲーム館と同じキーを使わず、人ごとに（cloud.js がクラウドに送る）
 assert '"best_"+APP.id' in eng
 eng = eng.replace('"best_"+APP.id', 'HANBAI.bestKey(APP.id)')
@@ -41,22 +45,22 @@ page = head + """<script src="config.js"></script><script src="auth.js"></script
 window.HUB=(function(){
   var tries={}, sid=Date.now().toString(36);
   function strip(s){ if(s===undefined||s===null) return ""; var d=document.createElement("div"); d.innerHTML=String(s); return (d.textContent||"").replace(/\\s+/g," ").trim().slice(0,400); }
-  var REVIEW=/[?&]review=1/.test(location.search);
+  var REVIEW=/[?&]review=1/.test(location.search), NIGATE=/[?&]mix=nigate/.test(location.search);
   /* 復習では、ステージごとにもとのゲームとステージ名（_game・_sec）で記録する（ゲーム館の sougou.html と同じ） */
   function cur(){ try{ return (typeof S!=="undefined"&&S&&APP.stages[S.si])||null; }catch(e){ return null; } }
   function game(){ var st=cur(); return (st&&st._game)||(window.APP_DATA&&APP_DATA.id)||""; }
   function secOf(sec){ var st=cur(); return (st&&st._sec&&strip(sec)===strip(st.name))?st._sec:sec; }
   function log(o){ o=o||{}; var sec=secOf(o.sec); var key=game()+"|"+strip(sec)+"|"+strip(o.q)+"|"+(o.step||""); tries[key]=(tries[key]||0)+1;
     var r={ev:"回答",sid:sid,game:game(),title:(cur()&&cur()._title)||(window.APP_DATA&&APP_DATA.title)||"",sec:strip(sec),q:strip(o.q),step:o.step||"",tryNo:tries[key],ans:strip(o.ans),
-      ok:o.ok===true?"○":o.ok===false?"×":"",correct:strip(o.correct),kind:o.kind||"",note:strip(o.note),mode:o.mode||(REVIEW?"復習":"")};
+      ok:o.ok===true?"○":o.ok===false?"×":"",correct:strip(o.correct),kind:o.kind||"",note:strip(o.note),mode:o.mode||(REVIEW?"復習":NIGATE?"苦手10問":"")};
     try{ if(window.BUDDY) BUDDY.onAnswer(r); }catch(e){} }
   function mark(){}
   return {log:log,mark:mark,flush:function(){}};
 })();
 """ + IMG_JS + """
 </script>
-<script src="buddy.js"></script><script src="hubkit.js"></script><script src="imgsrc.js"></script><script src="photos.js"></script><script src="items.js"></script><script src="maps.js"></script><script src="cats.js"></script>
-""" + wrap + """<script src="nav.js"></script><script src="report.js"></script><script src="play-loader.js"></script>
+<script src="buddy.js"></script><script src="hubkit.js"></script><script src="imgsrc.js"></script><script src="photos.js"></script><script src="items.js"></script><script src="maps.js"></script><script src="cats.js"></script><script src="nagare.js"></script>
+""" + wrap + """<script src="nav.js"></script><script src="report.js"></script><script src="mix.js"></script><script src="play-loader.js"></script>
 </body>
 </html>
 """

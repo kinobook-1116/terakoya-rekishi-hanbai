@@ -10,7 +10,7 @@
 :root{--bg:#fbf5e9;--paper:#fffdf7;--ink:#2b2622;--sub:#6d6259;--line:#e6dccb;--main:#b8862b;--green:#2f8f5b}
 *{box-sizing:border-box}
 body{margin:0;font-family:"M PLUS 1p",sans-serif;color:var(--ink);background:var(--bg);line-height:1.6;font-size:17px}
-.wrap{max-width:720px;margin:0 auto;padding:20px 14px 60px}
+.wrap{max-width:720px;margin:0 auto;padding:20px 14px 60px}.wrap.home,.hero .in{max-width:1040px}
 .card{background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:20px 18px;box-shadow:0 6px 0 #eadfcb;margin-bottom:18px}
 h1{font-size:26px;margin:0 0 6px;font-weight:800}
 h2{font-size:19px;margin:0 0 10px;font-weight:800}
@@ -29,7 +29,7 @@ a.era.lock{opacity:1;cursor:pointer;border-style:dashed}
 button.link{background:none;border:none;color:var(--sub);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px}
 /* 見出しの絵巻（ゲーム館のトップと同じ） */
 .hero{background:#1d3557;color:#fff}
-.hero .in{max-width:720px;margin:0 auto;padding:clamp(22px,4vw,44px) 16px 0}
+.hero .in{margin:0 auto;padding:clamp(22px,4vw,44px) 16px 0}
 .hero h1{font:800 clamp(34px,7vw,52px)/1.08 'Shippori Mincho B1',serif;margin:0 0 8px}
 .hero .kicker{display:block;font:900 clamp(16px,3vw,22px)/1.2 'Zen Maru Gothic',sans-serif;color:#d9a521;letter-spacing:.08em;margin-bottom:4px}
 .hero p{margin:0;font-size:16px;opacity:.92}
@@ -84,12 +84,10 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
     <div class="card" id="me" style="display:none"></div>
     <div id="hajime" style="margin-bottom:18px" hidden><a class="free" href="hajimete.html"><span style="font-size:26px">🔰</span><span>はじめての方へ<br><span class="small" style="font-weight:500">遊び方と、おうちの方への説明</span></span><span class="tag" style="margin-left:auto">見る ▶</span></a><p style="margin:4px 4px 0;text-align:right"><button class="link" id="hajimeoff" style="padding:6px">隠す</button></p></div>
     <div id="planbar" style="margin-bottom:18px" hidden></div>
-    <div class="card">
-      <h2>📜 時代をえらぶ</h2>
-      <p class="small" style="margin:-4px 0 10px">時代ごとに、分野別ドリル・相談役（シミュレーション）・仕分けやならべかえのゲームで遊べます。🆓の安土・桃山「天下統一の相談役」は無料です。</p>
-      <div class="grid" id="eras"></div>
-      <p class="small" id="note" style="margin-top:10px"></p>
-    </div>
+    <h2 style="margin:0 0 4px">📜 時代をえらぶ <span class="small">いくつでもえらべるよ</span></h2>
+    <p class="small" style="margin:0 0 10px">🆓の安土・桃山「天下統一の相談役」は無料です。</p>
+    <div id="eras"></div>
+    <p class="small" id="note" style="margin:10px 0 18px"></p>
     <a class="free" id="adminlink" href="#waribiki" style="margin-bottom:18px;background:#fff8e1;border-color:#f0d58a" hidden><span style="font-size:26px">🔑</span><span>管理人：割引コード<br><span class="small" style="font-weight:500">この欄は、管理人にだけ見えています</span></span><span class="tag" style="margin-left:auto">開く ▶</span></a>
     <div class="card" id="contact">
       <h2>✉️ お問い合わせ</h2>
@@ -104,10 +102,6 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
       <p class="small" id="cmail" style="margin:6px 0 0" hidden></p>
     </div>
     <p class="small" style="text-align:center"><a href="hajimete.html">はじめての方へ</a>　<a href="kiyaku.html">利用規約</a>　<a href="privacy.html">プライバシーポリシー</a>　<a href="tokushoho.html" style="white-space:nowrap">特定商取引法に基づく表記</a></p>
-  </section>
-
-  <section data-view="era" hidden>
-    <div class="card" id="eraview"></div>
   </section>
 
   <section data-view="plan" hidden>
@@ -127,53 +121,20 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
   </section>
 
 </div>
-<script src="nav.js"></script><script src="sims-list.js"></script><script src="apps-list.js"></script><script src="shop.js?v=1223d"></script><script src="waribiki.js?v=1223d"></script>
+<script src="nav.js"></script><script src="sims-list.js"></script><script src="apps-list.js"></script><script src="lists.js"></script><script src="cols.js"></script><script src="shop.js?v=1223d"></script><script src="waribiki.js?v=1223d"></script>
 <script>
 const ERAS=[["genshi","原始・古墳"],["asuka","飛鳥"],["nara","奈良"],["heian","平安"],["kamakura","鎌倉"],["muromachi","室町"],["azuchi","安土・桃山"],["edo1","江戸前期"],["edo2","江戸中期"],["bakumatsu","江戸後期（幕末）"],["meiji","明治"],["taisho","大正"],["showa1","昭和（戦前・戦中）"],["showa2","昭和（戦後）"]];
-const loginEl=document.getElementById("loginbox"), meEl=document.getElementById("me"), erasEl=document.getElementById("eras"), noteEl=document.getElementById("note");
+const loginEl=document.getElementById("loginbox"), meEl=document.getElementById("me"), noteEl=document.getElementById("note");
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function draw(info){
-  const owned=info&&info.owned||[], pub=info&&info.published||[];
-  INFO=info;
-  const sims=info&&info.sims||[], free=info&&info.free||["sim-tenka"];
-  const out=!info&&HANBAI.ready()&&!HANBAI.loggedIn(); // ログイン前：無料の時代と（売り出し中なら）全時代は「準備中」にしない
-  const simsOf=e=>(window.SIMS||[]).filter(x=>x.era.includes(e));
-  /* 時代のカード：ドリルかシミュが1つでも公開中なら、時代のページへ */
-  erasEl.innerHTML=ERAS.map(([id,name])=>{
-    const ss=simsOf(id).concat((window.APPS||[]).filter(x=>x.era.includes(id))).filter(x=>sims.includes(x.id)), hasFree=ss.some(x=>free.includes(x.id));
-    if(out&&(SHOP.open()||simsOf(id).some(x=>free.includes(x.id)))) return `<a class="era lock" href="#era-${id}"><span class="ic">${SHOP.open()?"📜":"🆓"}</span><span>${name}</span><span class="tag">${SHOP.open()?"見る ▶":"無料あり ▶"}</span></a>`;
-    if(!pub.includes(id)&&!ss.length) return `<a class="era lock" href="#era-${id}"><span class="ic">🔒</span><span>${name}</span><span class="tag">もうすぐ公開 ▶</span></a>`; // まだ問題を置いていない時代。中の一覧は見られる
-    if(owned.includes(id)) return `<a class="era" href="#era-${id}"><span class="ic">📜</span><span>${name}</span><span class="tag">あそぶ ▶</span></a>`;
-    return `<a class="era lock" href="#era-${id}"><span class="ic">${hasFree?"🆓":"🔒"}</span><span>${name}</span><span class="tag">${hasFree?"無料あり ▶":"見る ▶"}</span></a>`;
-  }).join("");
-  if(/^#era-/.test(location.hash)) drawEra();
-  const lock=pub.some(id=>!owned.includes(id));
-  noteEl.innerHTML=!info||!info.published?"":lock&&SHOP.open()?'🔒の時代は、申し込むと遊べるようになります。<a href="#plan">申し込みのご案内（おうちの人へ）</a>':"";
-}
-/* 時代のページ：ドリルと、その時代の相談役。買っていない時代は🔒（無料のシミュだけ遊べる） */
+/* 時代のカラム（cols.js）。INFO は GAS の me の返事（遊べる時代・公開中の時代）。ログイン前は null */
 let INFO=null;
-/* 時代の一覧を読みこめなかったとき（通信の失敗）。「もうすぐ公開」とは分けて出す */
-function loadFail(){ erasEl.innerHTML=""; noteEl.innerHTML='読みこめませんでした。電波のよいところで、<a href="">もう一度開いてください</a>。'; if(/^#era-/.test(location.hash)) document.getElementById("eraview").innerHTML='<p class="small">'+noteEl.innerHTML+'</p>'; }
-function drawEra(){
-  const id=(location.hash.match(/^#era-([a-z0-9]+)$/)||[])[1], el=document.getElementById("eraview"); if(!id) return;
-  const name=(ERAS.find(x=>x[0]===id)||[])[1]||"", info=INFO||{}, owned=info.owned||[], pub=info.published||[], sims=info.sims||[], free=info.free||["sim-tenka"];
-  const mine=owned.includes(id), out=!INFO&&HANBAI.ready()&&!HANBAI.loggedIn(), before=f=>out&&(SHOP.open()||f)?"login":"";
-  const row=(ic,t,d,state,href)=>state==="login"?row(ic,t,d,"open","#home").replace("あそぶ ▶","ログインして遊ぶ ▶"):state==="open"?`<a class="era" href="${href}" style="margin-bottom:8px"><span class="ic">${ic}</span><span>${esc(t)}<br><span class="small" style="font-weight:500">${esc(d)}</span></span><span class="tag">あそぶ ▶</span></a>`
-    :`<div class="era lock" style="margin-bottom:8px"><span class="ic">🔒</span><span>${esc(t)}<br><span class="small" style="font-weight:500">${esc(d)}</span></span><span class="tag">${state==="soon"?"もうすぐ公開":"🔒"}</span></div>`;
-  let h=`<p style="margin:0 0 6px"><a href="#home" class="small">← 時代をえらぶ</a></p><h2>📜 ${esc(name)}</h2>`;
-  if(!INFO) h+=`<p class="small">ログインすると遊べます。<a href="#home">ホーム</a>からGoogleでログインしてください。</p>`;
-  else if(!mine&&pub.includes(id)&&SHOP.open()) h+=`<a class="set" href="#plan${SHOP.one(id)?"-"+id:""}">🔓 続きを遊ぶには<br><span class="small">おうちの人へ：申し込みのご案内。${SHOP.one(id)?esc(name)+"だけなら"+SHOP.one(id)[2].price+"円。全時代のセットもあります":"全時代のドリル・相談役・ゲームが使えます"}</span></a>`;
-  if(INFO&&!pub.includes(id)) h+=`<p class="small">「もうすぐ公開」のドリルやゲームは、公開までお待ちください。</p>`;
-  h+=row("📝",name+" 分野別ドリル","言葉を、政治・社会と経済・文化・外交に分けて練習",before()||(!pub.includes(id)?"soon":mine?"open":"lock"),"play.html?era="+id);
-  (window.SIMS||[]).filter(x=>x.era.includes(id)).forEach(x=>{
-    const st=before(free.includes(x.id))||(!sims.includes(x.id)?"soon":(free.includes(x.id)||x.era.some(e=>owned.includes(e)))?"open":"lock");
-    h+=row(free.includes(x.id)?"🆓":'<img class="ei" src="img/soudanyaku.svg" alt="👴">',x.t,x.d,st,"sim.html?id="+x.id);
-  });
-  (window.APPS||[]).filter(x=>x.era.includes(id)).forEach(x=>{
-    h+=row("🎮",x.t,x.d,before()||(!sims.includes(x.id)?"soon":mine?"open":"lock"),"app.html?id="+x.id);
-  });
-  el.innerHTML=h;
+function draw(info){
+  INFO=info; COLS.paint();
+  const lock=info&&(info.published||[]).some(id=>!(info.owned||[]).includes(id));
+  noteEl.innerHTML=lock&&SHOP.open()?'🔒の時代は、申し込むと遊べるようになります。<a href="#plan">申し込みのご案内（おうちの人へ）</a>':"";
 }
+/* 前に開いたときの返事をこのタブに残し、返事を待つあいだも一覧を出す（問題をわたすかどうかは、いつも GAS が決める） */
+function lastInfo(){ try{ const c=JSON.parse(sessionStorage.getItem("hanbai-info")||"null"); return c&&c.email===(HANBAI.user()||{}).email?c:null; }catch(e){ return null; } }
 /* 「はじめての方へ」は、ログイン前と、まだ相棒をえらんでいない人にだけ大きく出す（いつもは一番下のリンク）。
    一度開いた人と「隠す」を押した人には出さない（2026-12-23 木野さん）。印 hanbai-hajime は端末ごと。開いたときの印は hajimete.html で付ける */
 function hajime(){ let b=null, seen=false; try{ seen=localStorage.getItem("hanbai-hajime")==="1"; b=JSON.parse(localStorage.getItem("hanbai-buddy:"+((HANBAI.user()||{}).email||""))||"null"); }catch(e){} document.getElementById("hajime").hidden=seen||HANBAI.loggedIn()&&!!(b&&b.cur); }
@@ -215,7 +176,8 @@ function refresh(){
   /* ログアウトの前に、まだ送っていない分を保存する（長くは待たない。残った分は次にログインしたときに合わせる） */
   document.getElementById("out").onclick=e=>{ e.target.disabled=true; e.target.textContent="保存しています…";
     Promise.race([CLOUD.sync(),new Promise(ok=>setTimeout(ok,8000))]).then(()=>{ try{ sessionStorage.clear(); }catch(x){} return HANBAI.logout(); }).then(refresh); };
-  HANBAI.call("me").then(j=>{ if(!j||!j.ok) return showLogin(j&&j.err); SHOP.set(j); WARIBIKI.set(!!j.admin); draw(j); return CLOUD.wait(8000).then(()=>{ rewards(j); SHOP.render(); }); }).catch(()=>{ if(!INFO) loadFail(); });
+  const c=lastInfo(); if(c) SHOP.set(c); draw(c);
+  HANBAI.call("me").then(j=>{ if(!j||!j.ok) return showLogin(j&&j.err); try{ sessionStorage.setItem("hanbai-info",JSON.stringify(j)); }catch(e){} SHOP.set(j); WARIBIKI.set(!!j.admin); if(!c||JSON.stringify(c)!==JSON.stringify(j)) draw(j); return CLOUD.wait(8000).then(()=>{ rewards(j); SHOP.render(); }); }).catch(()=>{ if(!INFO) COLS.fail(); });
 }
 /* クラウド保存のようす（古いGASのときは何も出さない） */
 const CLOUD_MSG={loading:"☁ 続きを読みこんでいます…",saving:"☁ 保存しています…",saved:"☁ 保存ずみ。同じログインなら、別の端末でも続きから遊べます",error:"☁ いまは保存できていません。この端末には残っていて、あとで自動で送ります",login:"☁ 別の端末でログインしたため、保存が止まっています。このページを開き直して、ログインしてください"};
@@ -254,8 +216,11 @@ document.getElementById("csend").onclick=async()=>{
   }).catch(()=>{ b.disabled=false; m.textContent="通信できませんでした。"; });
 };
 /* 下のメニューで切りかえる画面 */
-function route(){ const v=(location.hash||"#home").slice(1); const ok=/^era-[a-z0-9]+$/.test(v)?"era":/^(plan|thanks)(-|$)/.test(v)?"plan":["home","buddy","item","waribiki"].includes(v)?v:"home"; if(ok==="era") drawEra(); if(/^plan/.test(v)) SHOP.page(); if(/^thanks/.test(v)) SHOP.thanks(); if(v==="waribiki") WARIBIKI.page();
-  document.querySelectorAll("[data-view]").forEach(el=>el.hidden=el.dataset.view!==ok); document.getElementById("hero").hidden=ok!=="home"; if(window.NAV) NAV.active(ok==="era"||ok==="plan"||ok==="waribiki"?"home":ok); window.scrollTo(0,0); }
+function route(){
+  let v=(location.hash||"#home").slice(1); const era=(v.match(/^era-([a-z0-9]+)$/)||[])[1];
+  if(era){ v="home"; history.replaceState(null,"","#home"); } // 時代の一覧はホームのカラムに出す
+  const ok=/^(plan|thanks)(-|$)/.test(v)?"plan":["home","buddy","item","waribiki"].includes(v)?v:"home"; if(/^plan/.test(v)) SHOP.page(); if(/^thanks/.test(v)) SHOP.thanks(); if(v==="waribiki") WARIBIKI.page();
+  document.querySelectorAll("[data-view]").forEach(el=>el.hidden=el.dataset.view!==ok); document.getElementById("hero").hidden=ok!=="home"; document.querySelector(".wrap").classList.toggle("home",ok==="home"); if(window.NAV) NAV.active(ok==="plan"||ok==="waribiki"?"home":ok); window.scrollTo(0,0); if(era) COLS.pick(era); }
 window.addEventListener("hashchange",route); route();
 refresh();
 </script>

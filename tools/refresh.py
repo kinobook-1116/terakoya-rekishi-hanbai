@@ -17,7 +17,7 @@ def ok_set(tool, name):
     m = re.search(name + r" = (\{.*?\}|set\(\))", open(os.path.join(root, "tools", tool), encoding="utf-8").read(), re.S)
     return set(re.findall(r'"([^"]+)"', m.group(1)))
 
-for t in ("build_photos.py", "build_play.py", "build_sim.py", "build_app.py", "port_rewards.py"): run(t)
+for t in ("build_photos.py", "build_play.py", "port_nagare.py", "build_sim.py", "build_app.py", "port_rewards.py"): run(t)
 for f in glob.glob(os.path.join(exp, "*.json")): os.remove(f)
 run("export_sim.py"); run("export_app.py")  # 一覧（sims-list.js・apps-list.js）を先に作る
 def ids(f): return [x["id"] for x in json.loads(open(os.path.join(root, f), encoding="utf-8").read().split(" = ", 1)[1].rstrip().rstrip(";"))]
@@ -34,7 +34,7 @@ for p in sorted(glob.glob(os.path.join(exp, "*.json"))):
     else:
         h = open(os.path.join(src, f"drill-{n}.html"), encoding="utf-8").read()
         a = json.loads(re.search(r"\nconst APP = (\{.*?\});\n", h, re.S).group(1))
-        assert a["stages"] == d["stages"], n + " がゲーム館とちがう"
+        assert a["stages"] == d["stages"] and a.get("flow") == d.get("flow"), n + " がゲーム館とちがう"
 good = {i for i in ok_set("export_sim.py", "OK_SIMS")} | {"app-" + i for i in ok_set("export_app.py", "OK_APPS")}
 sub = os.path.join(dst, "未点検のシミュとゲーム"); os.makedirs(sub, exist_ok=True)
 made = set()

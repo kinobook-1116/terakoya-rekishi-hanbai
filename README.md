@@ -171,6 +171,10 @@ python3 tools/refresh.py ../rekishi-game <出す先のフォルダ>
 
 ## 相談役シミュ（時代ごと。天下統一の相談役は無料）
 - 2026-12-18 木野さん：シミュは別枠にせず、時代の中に入れる。ホームで時代をえらぶ → 時代のページ（#era-<時代>）にドリルとその時代の相談役が並ぶ。時代を買うと全部遊べる。安土・桃山は「天下統一の相談役」だけ最初から遊べる（GAS の FREE_SIMS）
+- 2026-12-23 木野さん「販売版もこれがいい」：時代のページはなくし、ホームをゲーム館と同じカラムの形にした（cols.js）。時代を1つえらぶと右にその時代の一覧、2つ以上で「ランダム／苦手だけ」→ 5・10・15問。#era-<時代> で開くと、その時代をえらんだホームになる
+  - 一覧の中身は lists.js（ステージ名・問題の数・分野だけ。問題文と答えは入れない）。nagare.js（話の流れ）といっしょに `tools/port_nagare.py` が作る
+  - まぜて出題は mix.js（play.html?mix=mix|nigate&era=a,b&n=5|10|15）。遊べる時代だけから出し、要る時代の問題だけを受けとる（1日60回の上限があるので）
+  - ドリルの記録の key は前と同じ「hanbai-drill-<時代>-<分野>|もとのステージ名|問題」。問題ファイルに flow がない（古い）ときは、前の分野えらびの画面になる
 - app系ゲーム（仕分け・ならべかえ・ペアなど、kurofune.html と同じエンジンの13作）も時代のページに並ぶ：app.html?id=app-<id>、画面は tools/build_app.py、問題は tools/export_app.py（export/app-<id>.json、一覧 apps-list.js）。画像入りの江戸の2作・エンジンがちがう azuchi・muromachi-shiwake はまだ入れていない
 - 一覧は sims-list.js（export_sim.py がゲーム館の DATA と SIMERA から作る）。Drive に <名前>.json を置くと公開。中身を木野さんが確かめたものだけ OK_SIMS に入れる
 - sim.html?id=sim-tenka。画面は tools/build_sim.py がゲーム館の sims/template.html から作る（場面は入れない）。場面は tools/export_sim.py が export/sim-tenka.json に書き出し、Drive の問題フォルダに置くと遊べる（ログインだけ、名簿はいらない。GAS の FREE_SIMS）
