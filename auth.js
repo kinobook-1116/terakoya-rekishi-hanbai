@@ -45,7 +45,23 @@
       google.accounts.id.renderButton(el, { type: "standard", size: "large", text: "signin_with", shape: "pill", locale: "ja" });
     });
   }
+  /* 1日の上限（hanbai.gs の DAILY_ERA_LOADS）に来たときのお知らせ。理由と、夜の0時（日本時間）までの残り時間を出す。
+     数字を変えたら、規約（kiyaku.html）と特商法のページ（tokushoho.html）も直す */
+  var LIMIT = 60, limitTimer = 0;
+  function limitLeft() { var d = 864e5, m = Math.ceil((d - (Date.now() + 324e5) % d) / 6e4); return (m >= 60 ? Math.floor(m / 60) + "時間" : "") + (m % 60 ? m % 60 + "分" : ""); }
+  function limitMsg() {
+    var day = Math.floor((Date.now() + 324e5) / 864e5); clearInterval(limitTimer);
+    limitTimer = setInterval(function () {
+      var el = document.getElementById("limit-left"); if (!el) return clearInterval(limitTimer);
+      if (Math.floor((Date.now() + 324e5) / 864e5) === day) { el.textContent = "あと " + limitLeft(); return; }
+      clearInterval(limitTimer); el.innerHTML = '<a href="">また開けるようになりました。ここをおしてください</a>';
+    }, 5000);
+    return 'きょう新しく開ける回数（' + LIMIT + '回）を使い切りました。<br><span id="limit-left" style="display:inline-block;margin:10px 0;font-size:1.3em;font-weight:800">あと ' + limitLeft() + '</span><br>夜の0時になると、また開けます。' +
+      '<span style="display:block;margin-top:14px;text-align:left;font-size:15px;font-weight:500;line-height:1.7">こわれたのではありません。問題をまとめて持ち出されるのを防ぐために、ドリル・相談役・ゲームを新しく開ける回数を、1日' + LIMIT + '回までにしています。<br>相棒・コイン・お宝カードの記録は、消えていません。' +
+      '<br><a href="kiyaku.html">利用規約</a>にも書いてあります。たくさん開いた覚えがないときは、ホームの「お問い合わせ」から教えてください。</span>';
+  }
   window.HANBAI = {
+    limitMsg: limitMsg,
     ready: function () { return !!(cfg().EXEC && cfg().CLIENT_ID); },
     loggedIn: function () { return !!ls(KEY); },
     user: function () { try { return JSON.parse(ls(USER) || "null"); } catch (e) { return null; } },

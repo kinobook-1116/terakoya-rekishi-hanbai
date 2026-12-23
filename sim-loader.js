@@ -13,7 +13,7 @@
   try { c = JSON.parse(sessionStorage.getItem(CK) || "null"); } catch (x) {}
   (c ? Promise.resolve({ ok: true, sim: c }) : HANBAI.call("sim", { id: ID })).then(function (j) {
     if (!j || !j.ok) {
-      var why = { locked: "このゲームを遊ぶには、申し込みがいります。相棒とカードの記録は、消えずに残っています。", soon: "このゲームは準備中です。", limit: "きょうはたくさん遊びました。また明日！" };
+      var why = { locked: "このゲームを遊ぶには、申し込みがいります。相棒とカードの記録は、消えずに残っています。", soon: "このゲームは準備中です。", limit: j && j.err === "limit" ? HANBAI.limitMsg() : "" };
       if (j && j.err === "login") { location.replace("index.html"); return; }
       return msg((j && why[j.err]) || "よみこめませんでした。時間をおいてもう一度ためしてください。");
     }

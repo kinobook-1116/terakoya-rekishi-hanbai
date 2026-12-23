@@ -29,6 +29,7 @@
           c.name = A.title.replace(/ ?分野別ドリル$/, "") + "：" + st.name; stages.push(c);
         });
       });
+      var over = rs.filter(function (j) { return j && j.err === "limit"; })[0]; if (!stages.length && over) return over; // 上限で読めなかった時代があるときは「ありません」と言わない
       if (!stages.length) return { ok: true, empty: "まちがえた問題はありません。ドリルで1回目にまちがえた問題が、ここに集まります。" };
       var n = stages.reduce(function (a, s) { return a + s.qs.length; }, 0);
       return { ok: true, app: { id: "hanbai-review", icon: "🔁", title: "復習", sub: "1回目でまちがえた問題 " + n + "問<br>復習で1回目に正解すると、コインがもらえるよ",
@@ -46,7 +47,7 @@
   }
   (REVIEW ? buildReview() : getEra(ERA)).then(function (j) {
     if (!j || !j.ok) {
-      var why = { login: "もう一度ログインしてください。", locked: "この時代を遊ぶには、申し込みがいります。相棒とカードの記録は、消えずに残っています。", soon: "この時代は準備中です。", limit: "きょうはたくさん遊びました。また明日！" };
+      var why = { login: "もう一度ログインしてください。", locked: "この時代を遊ぶには、申し込みがいります。相棒とカードの記録は、消えずに残っています。", soon: "この時代は準備中です。", limit: j && j.err === "limit" ? HANBAI.limitMsg() : "" };
       if (j && j.err === "login") { location.replace("index.html"); return; }
       return msg((j && why[j.err]) || "よみこめませんでした。時間をおいてもう一度ためしてください。");
     }
