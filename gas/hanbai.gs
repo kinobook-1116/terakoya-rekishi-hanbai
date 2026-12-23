@@ -8,7 +8,7 @@
        FOLDER_ID … 問題ファイルを入れるDriveフォルダのID
        STRIPE_KEY … Stripe の制限付きキー（rk_…。許可するものは README）。支払いを始めるときに入れる
    名簿の列：A メール（「@school.ed.jp」と書くとそのドメイン全員） / B 時代（all か genshi,azuchi のように） / C 期限（空ならなし） / D メモ / E 状態（月額の人だけ。自動で書く）
-   値段は「商品」、売り出す日・無料の日数は「設定」、無料でためした人は「お試し」のシート（どれも setup が作る） */
+   値段は「商品」、売り出す日・支払い失敗の猶予などは「設定」のシート（setup が作る）。無料お試しは「無料の日数」が0ならなし（2026-12-24 から） */
 var SESSION_DAYS = 180;
 var MAX_DEVICES = 2;      // 1アカウントで同時に使える端末
 var DAILY_ERA_LOADS = 60; // 1日に問題を受け取れる回数（ふつうに遊ぶ量の数倍。同じタブの中では2回目から受け取らない）
@@ -126,7 +126,7 @@ function rowsFor(email) {
 function alive(r) { return !r.until || r.until >= today(); }
 function isAll(r) { return r.eras.indexOf("all") >= 0; }
 
-/* 遊べる時代：名簿（買った人・配った人）と、2週間の無料お試し */
+/* 遊べる時代：名簿（買った人・配った人）と、無料お試し（「無料の日数」が0ならなし） */
 function owned(s) {
   var set = {};
   rowsFor(s.email).filter(alive).forEach(function (r) { r.eras.forEach(function (e) { set[e] = 1; }); });
@@ -139,11 +139,11 @@ function owned(s) {
    シート「商品」：A 種類（買い切り／月額／1時代） / B 値段（税込・円） / C この日から / D この日まで / E 支払いリンクのID / F 支払いリンクのURL / G 時代（1時代のときだけ） / H ドリルの問題数（E・F・H は makeStripe が書く）
    シート「設定」：A 項目 / B 値 / C 説明 */
 var SETTINGS = [
-  ["売り出す日", "", "この日から、2週間無料と申し込みの画面が始まる。空のあいだは何も売らず、お試しの日数もへらない"],
-  ["無料の日数", 14, "はじめて開いた日のあと、何日無料で使えるか"],
+  ["売り出す日", "", "この日から、申し込みの画面が始まる。空のあいだは何も売らない"],
+  ["無料の日数", 0, "0なら無料お試しなし。数を入れると、はじめて開いた日のあと、その日数だけ全時代が無料になる"],
   ["支払い失敗の猶予", 7, "月額の引き落としに失敗したあと、何日は使えるままにするか（そのあいだに Stripe が引き落としをやり直す）"],
   ["解約ページのURL", "", "makeStripe が書く"],
-  ["ためす人", "", "売り出す前に、申し込みをためす人のGoogleメール（何人かなら , で区切る）。この人にだけ、お試しと申し込みの画面が出る"],
+  ["ためす人", "", "売り出す前に、申し込みをためす人のGoogleメール（何人かなら , で区切る）。この人にだけ、申し込みの画面が出る"],
   ["管理人", "", "アプリのホームで割引コードを作れる人のGoogleメール（何人かなら , で区切る）。空ならだれも作れない"]
 ];
 var PRODUCT_COLS = ["種類", "値段（税込・円）", "この日から", "この日まで", "支払いリンクのID", "支払いリンクのURL", "時代", "ドリルの問題数"];
@@ -163,7 +163,7 @@ function shop() {
   var pr = rowsOf("商品");
   function num(k, d) { var n = m[k] === "" || m[k] == null ? NaN : Number(m[k]); return isNaN(n) ? d : n; }
   var o = {
-    from: cellDay(m["売り出す日"], st.tz) || "", trialDays: num("無料の日数", 14), grace: num("支払い失敗の猶予", 7), portal: String(m["解約ページのURL"] || "").trim(),
+    from: cellDay(m["売り出す日"], st.tz) || "", trialDays: num("無料の日数", 0), grace: num("支払い失敗の猶予", 7), portal: String(m["解約ページのURL"] || "").trim(),
     testers: mails(m["ためす人"]), admins: mails(m["管理人"]),
     items: pr.rows.map(function (r, i) {
       return { row: i + 2, kind: KIND[String(r[0]).trim()] || "", price: Number(r[1]) || 0, from: cellDay(r[2], pr.tz), to: cellDay(r[3], pr.tz), link: String(r[4] || "").trim(), url: String(r[5] || "").trim(), era: String(r[6] || "").trim().toLowerCase(), count: Number(r[7]) || 0 };
@@ -207,12 +207,13 @@ function refEmail(ref) {
   } catch (x) { return ""; }
 }
 
-/* ---------- 2週間の無料お試し ----------
+/* ---------- 無料お試し（「無料の日数」が1以上のときだけ。いまは0＝なし） ----------
    売り出す日からあとに、はじめて開いたときに始まる。シート「お試し」に1人1行（A メール / B 始めた日 / C 終わる日 / D GoogleのID番号）。
    C を書きかえれば、その人だけ延ばせる。カードの登録はなく、期限が来れば自動で止まる。
    ID番号で見分けるので、ブラウザの記録を消しても、メールアドレスの書き方を変えても、始めからにはならない */
 var TRIAL_COLS = ["メール", "始めた日", "終わる日", "GoogleのID番号"];
 function trialOf(s) {
+  if (!(shop().trialDays > 0)) return null;
   var c = CacheService.getScriptCache(), k = "tr:" + s.sub, v = c.get(k);
   if (v) return JSON.parse(v);
   function find() {
@@ -468,7 +469,7 @@ function setup() {
   setupTrigger();
   clearCache();
   Logger.log("準備OK");
-  Logger.log("売り出す日：" + (shop().from || "まだ決めていません（「設定」のシートに入れるまで、2週間無料も申し込みも始まりません）"));
+  Logger.log("売り出す日：" + (shop().from || "まだ決めていません（「設定」のシートに入れるまで、申し込みは始まりません）"));
   Logger.log("公開中のファイル：" + (Object.keys(files()).join("、") || "まだありません"));
   Logger.log("保存のフォルダ：" + cloudFolder().getUrl());
   Logger.log("お知らせメール（NOTIFY）：" + (cfg("NOTIFY") || "なし（メールは送りません）") + "／きょう送れる数 " + MailApp.getRemainingDailyQuota());
@@ -534,7 +535,7 @@ function payText(p) {
     "お支払いの確認後すぐ（長くて10分ほど）に使え、サービスを提供しているあいだは期限がありません。" + RETURN_TEXT;
   return "【月額】" + yen(p.price) + "（税込）で、1か月ごとに自動で更新されます。解約するまで続く、期間の定めのない契約です（12か月続けた場合の目安は" + yen(p.price * 12) + "）。" +
     "割引コードを使った場合は、この画面に表示される割引後の金額と期間になり、割引の期間が終わると、もとの金額で更新されます。" +
-    "1回目のお支払いはお申し込みのとき、2回目からは1か月ごとの更新日です。お支払いの確認後すぐ（長くて10分ほど）に使えます。" +
+    "1回目のお支払いはお申し込みのとき、2回目からは、月初からではなく、お申し込みの日から1か月ごとです（1月15日にお申し込みの場合、次は2月15日）。お支払いの確認後すぐ（長くて10分ほど）に使えます。" +
     "解約は、アプリのホームにある「月額の解約・カードの変更」から、いつでもできます。次の更新日の前に解約すれば、次のお支払いはありません。解約のあとも、お支払いずみの期間の終わりまで使えます。日割りの返金はありません。" + RETURN_TEXT;
 }
 /* 値段のシートのとおりに、支払いリンクと解約ページを作る。何回実行してもよい（シートと同じものがあれば、何もしない） */

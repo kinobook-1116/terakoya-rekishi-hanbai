@@ -89,7 +89,7 @@ window.COLS = (function () {
   function plan(id) {
     if (!SHOP.open()) return "<p>🔒の時代は、いまのログインでは遊べません。</p>";
     var one = id && SHOP.one(id);
-    return '<a class="cnote" href="#plan' + (one ? "-" + id : "") + '">🔓 続きを遊ぶには<small>おうちの人へ：申し込みのご案内。' + (one ? esc(name(id)) + "だけなら" + one[2].price + "円。全時代のセットもあります" : "全時代のドリル・相談役・ゲームが使えます") + "</small></a>";
+    return '<a class="cnote" href="#plan' + (one ? "-" + id : "") + '">🔓 この時代を遊ぶには<small>おうちの人へ：申し込みのご案内。' + (one ? esc(name(id)) + "だけなら" + one[2].price + "円。全時代のセットもあります" : "全時代のドリル・相談役・ゲームが使えます") + "</small></a>";
   }
   function login(only) { return '<button type="button" class="cnote" data-login>🔑 ログインすると、' + (only ? "無料の相談役が" : "") + '遊べます<small>Googleのアカウントでログイン</small></button>'; }
   function counts(k, eras) {

@@ -1,6 +1,7 @@
-/* 2週間無料・申し込みの画面（ホームの帯、#plan、支払いのあとの #thanks）。
+/* 申し込みの画面（ホームの帯、#plan、支払いのあとの #thanks）。
    値段・日付・支払いページのURLは、すべて GAS（スプレッドシートの「商品」「設定」）から来る。ここには書かない。
-   売り出す前（shop が来ないとき）と、古い GAS のときは、何も出さない */
+   売り出す前（shop が来ないとき）と、古い GAS のときは、何も出さない。
+   無料お試しは 2026-12-24 にやめた（「設定」の「無料の日数」が0）。日数を入れれば、お試しの案内ももどる */
 (function () {
   var info = null, asked = false;
   function $(id) { return document.getElementById(id); }
@@ -47,8 +48,10 @@
     var el = $("planbar"); if (!el) return;
     var p = state(), h = "", soon = false, more = '<a class="sp-btn sub" href="#plan">おうちの人へ：申し込みのご案内</a>';
     if (!info || !info.shop) { el.hidden = true; return; }
-    if (!HANBAI.loggedIn()) {
+    if (!HANBAI.loggedIn() && weeks()) {
       h = "<p><b>🎁 はじめの" + weeks() + "は、全時代が無料</b></p><p class=\"small\">Googleでログインした日から使えます。カードの登録はいりません。期限が来ると自動で止まり、料金はかかりません。</p><p class=\"small\"><a href=\"#plan\">そのあとの料金（おうちの人へ）</a></p>";
+    } else if (!HANBAI.loggedIn() || p.kind === "none") {
+      h = '<p><b>全時代で遊ぶには</b></p><p class="small">まずは、無料の「天下統一の相談役」でためしてみてください。</p><p class="small"><a href="#plan">申し込みのご案内（おうちの人へ）</a></p>';
     } else if (p.kind === "trial") {
       soon = p.left <= 3;
       h = "<p><b>🎁 無料でお試し中：" + (p.left ? "あと" + p.left + "日" : "きょうまで") + "</b>（" + day(p.until) + "まで）</p><p class=\"small\">全時代で遊べます。期限が来ると自動で止まり、料金はかかりません。" + (soon ? "相棒とカードの記録は、そのあとも残ります。" : "") + "</p>" + (soon ? more : "<p class=\"small\"><a href=\"#plan\">続けて使うには（おうちの人へ）</a></p>");
@@ -66,7 +69,8 @@
     else { el.hidden = true; return; } // 買い切り・期限なし
     el.hidden = false; el.innerHTML = '<div class="sp-bar' + (soon ? " soon" : "") + '">' + h + "</div>";
   }
-  function weeks() { var n = info.shop.trialDays; return n % 7 ? n + "日間" : n / 7 + "週間"; }
+  /* 無料お試しの長さ。お試しがないときは空 */
+  function weeks() { var n = info.shop.trialDays; return !n ? "" : n % 7 ? n + "日間" : n / 7 + "週間"; }
 
   /* 申し込みの画面 */
   function page() {
@@ -79,14 +83,14 @@
     if (p.kind === "life" || (p.kind === "pass" && !p.until)) { el.innerHTML = h + "<p>全時代を使えるようになっています。申し込みはいりません。</p>"; return; }
     if (p.kind === "month") M = null; // 二重に申し込まない
     if (p.kind === "trial") h += '<p class="small">無料のお試しは' + fullDay(p.until) + "までです。申し込まなければ自動で止まり、料金はかかりません。いま申し込むと、お試しの残りを待たずに、有料の利用が始まります。</p>";
-    else if (!login) h += '<p class="small">はじめの' + weeks() + "は、カードの登録なしで全時代を無料で使えます。まずはお試しください。申し込みは、お子さんが使うGoogleアカウントでログインしてからできます。</p>";
+    else if (!login) h += '<p class="small">' + (weeks() ? "はじめの" + weeks() + "は、カードの登録なしで全時代を無料で使えます。まずはお試しください。" : "") + "申し込みは、お子さんが使うGoogleアカウントでログインしてからできます。</p>";
     else if (p.kind === "ended") h += '<p class="small">相棒・コイン・お宝カード・復習の記録は、そのまま残っています。申し込むと、続きから使えます。</p>';
     if (p.kind === "month") h += '<p class="small">いまは月額で利用中です。買い切りにすると、月額は自動で解約され、次の引き落としはありません（すでにお支払いずみの分は、返金がありません）。</p>';
     var kinen = L && L.next && L.next.price > L.price;
     if (L) h += '<div class="sp-plan best"><h3>全時代の買い切り ' + (M ? '<span class="sp-tag">おすすめ</span>' : "") + (kinen ? '<span class="sp-tag kinen">公開記念</span>' : "") + '</h3><p class="sp-price">' + yen(L.price) + "<small>（税込・1回だけ）</small></p>" +
       (kinen ? '<p style="margin:0;font-weight:700">' + fullDay(L.until) + "まで。" + day(L.next.from) + "からは" + yen(L.next.price) + "になります。</p>" : "") +
       "<ul><li>" + (info.shop.eras >= 14 ? "原始から昭和まで、全14時代" : "いま公開中の時代と、これから増える時代の全部") + "を、期限なしで使えます</li><li>自動の引き落としはありません</li>" + (M ? "<li>月額を1年続けると" + yen(M.price * 12) + "。" + (Math.floor(L.price / M.price) + 1) + "か月以上使うなら、買い切りの方が安くなります</li>" : "") + "<li>育てた相棒と集めたカードも、そのまま続きから</li></ul>" + btn("life", L, "買い切り " + yen(L.price) + "の支払い画面へ") + "</div>";
-    if (M) h += '<div class="sp-plan sub"><h3>月額（全時代）</h3><p class="sp-price">' + yen(M.price) + "<small>（税込・1か月ごと）</small></p><ul><li>入試やテストの前など、短い間だけ使いたい方に</li><li>解約するまで、1か月ごとに自動で更新されます</li><li>解約は、ホームの「月額の解約・カードの変更」から、いつでもできます</li></ul>" + btn("month", M, "月額 " + yen(M.price) + "の支払い画面へ") + "</div>";
+    if (M) h += '<div class="sp-plan sub"><h3>月額（全時代）</h3><p class="sp-price">' + yen(M.price) + "<small>（税込・1か月ごと）</small></p><ul><li>入試やテストの前など、短い間だけ使いたい方に</li><li>月初からではなく、申し込んだ日から1か月ごとです（1月15日に申し込むと、次は2月15日）</li><li>解約するまで、自動で更新されます</li><li>解約は、ホームの「月額の解約・カードの変更」から、いつでもできます</li></ul>" + btn("month", M, "月額 " + yen(M.price) + "の支払い画面へ") + "</div>";
     if (O.length) h += '<details class="sp-plan sub sp-ones"' + (pick ? " open" : "") + "><summary>1つの時代だけ買う（" + range(O) + "・買い切り）</summary><p class=\"small\" style=\"margin:4px 0 8px\">苦手な時代だけを、期限なしで使えます。値段は、ドリルの問題数でちがいます。" +
       (L ? many(L.price) + "あとから全時代を申し込んでも、ばら売りで払った分は引かれません。" : "") + "</p>" + O.map(function (x) {
         return '<div class="sp-one' + (x[0] === pick ? " on" : "") + '" id="one-' + x[0] + '"><b>' + esc(x[1]) + (x[2].count ? '<br><span class="small" style="font-weight:500">ドリル約' + Math.floor(x[2].count / 10) * 10 + "問</span>" : "") + "</b>" +
@@ -96,10 +100,10 @@
     h += '<h2 style="margin-top:22px">お申し込みの前に</h2><dl class="sp-law">' +
       row("使えるもの", "公開中の全時代のドリル・相談役・ゲームと、単語帳。" + (O.length ? "1つの時代だけ買う場合は、その時代の分。" : "") + "1つのGoogleアカウントで、同時に2台の端末まで。") +
       row("使えるようになる時期", "お支払いの確認後すぐ（長くて10分ほど）。" + (login ? "いまログインしている " + esc((HANBAI.user() || {}).email || "") + " で使えるようになります。" : "")) +
-      row("お支払いの時期", [L || O.length ? "買い切り：お申し込みのとき1回だけ。" : "", M ? "月額：1回目はお申し込みのとき、2回目からは1か月ごとの更新日に自動で。" : ""].filter(String).join("<br>")) +
+      row("お支払いの時期", [L || O.length ? "買い切り：お申し込みのとき1回だけ。" : "", M ? "月額：1回目はお申し込みのとき、2回目からは、申し込んだ日から1か月ごとに自動で（1月15日に申し込むと、次は2月15日。31日など、その日がない月は月末）。" : ""].filter(String).join("<br>")) +
       (M ? row("月額の期間と解約", "解約するまで続きます（12か月続けた場合の目安は" + yen(M.price * 12) + "）。次の更新日の前に解約すれば、次のお支払いはありません。解約のあとも、お支払いずみの期間の終わりまで使えます。日割りの返金はありません。") : "") +
       (L || O.length ? row("買い切りの期限", "サービスを提供しているあいだは、ずっと使えます。") : "") +
-      row("返金", (login && p.kind !== "trial" && p.kind !== "ended" ? "" : weeks() + "の無料期間で十分にお試しの上、お申し込みください。") + "お客様のご都合による返金は、理由にかかわらずお受けしません。アプリに不具合があって使えないときは、まず修正します。こちらの原因で使えず、直すこともできないときに限り、法律にしたがって返金などの対応をします。") +
+      row("返金", (!weeks() ? "無料の「天下統一の相談役」で、お使いの端末で動くことを確かめてから、お申し込みください。" : login && p.kind !== "trial" && p.kind !== "ended" ? "" : weeks() + "の無料期間で十分にお試しの上、お申し込みください。") + "お客様のご都合による返金は、理由にかかわらずお受けしません。アプリに不具合があって使えないときは、まず修正します。こちらの原因で使えず、直すこともできないときに限り、法律にしたがって返金などの対応をします。") +
       row("未成年の方", "保護者の方がお申し込みください。") + "</dl>" + '<p class="small"><a href="tokushoho.html">特定商取引法に基づく表記</a></p>';
     el.innerHTML = h;
     el.querySelectorAll("[data-checkout]").forEach(function (a) { a.onclick = function (e) {
@@ -117,7 +121,7 @@
     return "";
   }
   function btn(k, x, label) {
-    if (!HANBAI.loggedIn()) return '<a class="sp-btn sub" href="#home">ログインして' + weeks() + "ためす</a>";
+    if (!HANBAI.loggedIn()) return '<a class="sp-btn sub" href="#home">' + (weeks() ? "ログインして" + weeks() + "ためす" : "ログインへ") + "</a>";
     return x.url ? '<a class="sp-btn' + (k === "month" ? " sub" : "") + '" data-checkout="' + k + '" href="' + esc(x.url) + '">' + label + "</a>" : '<p class="small">申し込みは、ただいま準備中です。</p>';
   }
   function row(t, d) { return "<div><dt>" + t + "</dt><dd>" + d + "</dd></div>"; }
