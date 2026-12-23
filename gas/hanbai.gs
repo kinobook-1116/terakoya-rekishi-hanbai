@@ -28,7 +28,11 @@ function doPost(e) {
     var s = session(req.token);
     if (!s && req.op === "contact" && req.guest) return out(guestContact(req));
     if (!s) return out({ ok: false, err: "login" });
-    if (req.op === "me") return out({ ok: true, email: s.email, owned: owned(s), published: published(), sims: simsOpen(), free: FREE_SIMS, plan: plan(s), shop: shopInfo(s) });
+    if (req.op === "me") return out({ ok: true, email: s.email, owned: owned(s), published: published(), sims: simsOpen(), free: FREE_SIMS, plan: plan(s), shop: shopInfo(s), admin: isAdmin(s) });
+    if (/^code/.test(req.op) && !isAdmin(s)) return out({ ok: false, err: "admin" });
+    if (req.op === "codes") return out(codeList());
+    if (req.op === "codeadd") return out(codeAdd(req));
+    if (req.op === "codestop") return out(codeStop(req));
     if (req.op === "paid") return out(paid(s));
     if (req.op === "era") return out(era(s, String(req.era || "")));
     if (req.op === "glossary") return out(glossary(s));
@@ -139,7 +143,8 @@ var SETTINGS = [
   ["無料の日数", 14, "はじめて開いた日のあと、何日無料で使えるか"],
   ["支払い失敗の猶予", 7, "月額の引き落としに失敗したあと、何日は使えるままにするか（そのあいだに Stripe が引き落としをやり直す）"],
   ["解約ページのURL", "", "makeStripe が書く"],
-  ["ためす人", "", "売り出す前に、申し込みをためす人のGoogleメール（何人かなら , で区切る）。この人にだけ、お試しと申し込みの画面が出る"]
+  ["ためす人", "", "売り出す前に、申し込みをためす人のGoogleメール（何人かなら , で区切る）。この人にだけ、お試しと申し込みの画面が出る"],
+  ["管理人", "", "アプリのホームで割引コードを作れる人のGoogleメール（何人かなら , で区切る）。空ならだれも作れない"]
 ];
 var PRODUCT_COLS = ["種類", "値段（税込・円）", "この日から", "この日まで", "支払いリンクのID", "支払いリンクのURL", "時代", "ドリルの問題数"];
 /* 1時代のばら売りは、ドリルの問題数で3段階（2026-12-22 木野さん）：100問より少ない 280円／130問より少ない 380円／それより多い 480円 */
@@ -149,6 +154,8 @@ var PRODUCTS = [["買い切り", 2000, "", "2027/03/31", "", "", "", ""], ["買�
   .concat(Object.keys(ERA_NAME).map(function (e) { return ["1時代", ERA_PRICE[e], "", "", "", "", e, ""]; }));
 var KIND = { "買い切り": "life", "月額": "month", "1時代": "one" };
 
+function mails(v) { return String(v || "").toLowerCase().split(/[,、\s]+/).filter(String); }
+function isAdmin(s) { return shop().admins.indexOf(s.email.toLowerCase()) >= 0; }
 function shop() {
   var c = CacheService.getScriptCache(), v = c.get("shop");
   if (v) return JSON.parse(v);
@@ -157,7 +164,7 @@ function shop() {
   function num(k, d) { var n = m[k] === "" || m[k] == null ? NaN : Number(m[k]); return isNaN(n) ? d : n; }
   var o = {
     from: cellDay(m["売り出す日"], st.tz) || "", trialDays: num("無料の日数", 14), grace: num("支払い失敗の猶予", 7), portal: String(m["解約ページのURL"] || "").trim(),
-    testers: String(m["ためす人"] || "").toLowerCase().split(/[,、\s]+/).filter(String),
+    testers: mails(m["ためす人"]), admins: mails(m["管理人"]),
     items: pr.rows.map(function (r, i) {
       return { row: i + 2, kind: KIND[String(r[0]).trim()] || "", price: Number(r[1]) || 0, from: cellDay(r[2], pr.tz), to: cellDay(r[3], pr.tz), link: String(r[4] || "").trim(), url: String(r[5] || "").trim(), era: String(r[6] || "").trim().toLowerCase(), count: Number(r[7]) || 0 };
     }).filter(function (p) { return p.kind && (p.kind !== "one" || ERA_NAME[p.era]) && p.price > 0 && p.from !== null && p.to !== null; }) // 日付が読めない行は売らない
@@ -473,6 +480,8 @@ function setupSheets(ss) {
   if (old && String(old.getRange(1, 1).getValue()).trim() !== PRODUCT_COLS[0]) old.setName("商品（前の形）" + Utilities.formatDate(new Date(), "Asia/Tokyo", "MMdd-HHmmss")); // 時代ごとに売る形だったころのシート
   if (!ss.getSheetByName("商品")) { var p = sheetOf("商品", PRODUCT_COLS); p.getRange(2, 1, PRODUCTS.length, PRODUCT_COLS.length).setValues(PRODUCTS); }
   if (!ss.getSheetByName("設定")) { var c = sheetOf("設定", ["項目", "値", "説明"]); c.getRange(2, 1, SETTINGS.length, 3).setValues(SETTINGS); }
+  var st = rowsOf("設定"), have = st.rows.map(function (r) { return String(r[0]).trim(); });
+  SETTINGS.forEach(function (x) { if (have.indexOf(x[0]) < 0) st.sh.appendRow(x); }); // あとから増えた項目
   sheetOf("お試し", TRIAL_COLS);
   var r = ss.getSheetByName("名簿"); if (!r.getRange(1, 5).getValue()) r.getRange(1, 5).setValue("状態");
 }
@@ -494,17 +503,18 @@ function form(o, pre) { // {a:{b:1}} → a[b]=1
     return v !== null && typeof v === "object" ? form(v, key) : encodeURIComponent(key) + "=" + encodeURIComponent(v);
   }).join("&");
 }
-function stripe(path, data, method) {
+function stripe(path, data, method, ver) {
   var opt = { method: method || (data ? "post" : "get"), headers: { Authorization: "Bearer " + cfg("STRIPE_KEY") }, muteHttpExceptions: true };
+  if (ver) opt.headers["Stripe-Version"] = ver;
   if (data) { opt.payload = form(data); opt.contentType = "application/x-www-form-urlencoded"; }
   var r = UrlFetchApp.fetch("https://api.stripe.com/v1/" + path, opt);
   if (r.getResponseCode() !== 200) { var e = new Error("stripe " + r.getResponseCode() + " " + path.split("?")[0] + " " + r.getContentText().slice(0, 300)); e.code = r.getResponseCode(); throw e; }
   return JSON.parse(r.getContentText());
 }
-function stripeAll(path) {
+function stripeAll(path, ver) {
   var all = [], after = "";
   for (var page = 0; page < 50; page++) {
-    var j = stripe(path + (after ? "&starting_after=" + after : "")); all = all.concat(j.data);
+    var j = stripe(path + (after ? "&starting_after=" + after : ""), null, null, ver); all = all.concat(j.data);
     if (!j.has_more || !j.data.length) return all;
     after = j.data[j.data.length - 1].id;
   }
@@ -514,14 +524,16 @@ function yen(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, ",") + "円"; }
 function jday(d) { var a = d.split("-"); return +a[0] + "年" + +a[1] + "月" + +a[2] + "日"; }
 
 /* 支払いページ（最終確認画面）に出す文。特定商取引法で要る、期間・値段・支払いの時期・提供の時期・申込みの期限・解約のことを書く */
+var CODE_TEXT = "割引コードを使った場合のお支払いは、この画面に表示される割引後の金額です。";
 function payText(p) {
-  if (p.kind === "one") return "【1時代の買い切り】「" + ERA_NAME[p.era] + "」のドリル・相談役・ゲームを、" + yen(p.price) + "（税込）の1回払いで使えます。他の時代は含みません。自動の引き落としはありません。" +
+  if (p.kind === "one") return "【1時代の買い切り】「" + ERA_NAME[p.era] + "」のドリル・相談役・ゲームを、" + yen(p.price) + "（税込）の1回払いで使えます。他の時代は含みません。自動の引き落としはありません。" + CODE_TEXT +
     (p.to ? "この値段でのお申し込みは" + jday(p.to) + "までです。" : "") +
     "お支払いの確認後すぐ（長くて10分ほど）に使え、サービスを提供しているあいだは期限がありません。あとから全時代を申し込む場合も、このお支払い分は差し引かれません。" + RETURN_TEXT;
-  if (p.kind === "life") return "【買い切り】全時代を、" + yen(p.price) + "（税込）の1回払いで使えます。自動の引き落としはありません。" +
+  if (p.kind === "life") return "【買い切り】全時代を、" + yen(p.price) + "（税込）の1回払いで使えます。自動の引き落としはありません。" + CODE_TEXT +
     (p.to ? "この値段でのお申し込みは" + jday(p.to) + "までです。" : "") +
     "お支払いの確認後すぐ（長くて10分ほど）に使え、サービスを提供しているあいだは期限がありません。" + RETURN_TEXT;
   return "【月額】" + yen(p.price) + "（税込）で、1か月ごとに自動で更新されます。解約するまで続く、期間の定めのない契約です（12か月続けた場合の目安は" + yen(p.price * 12) + "）。" +
+    "割引コードを使った場合は、この画面に表示される割引後の金額と期間になり、割引の期間が終わると、もとの金額で更新されます。" +
     "1回目のお支払いはお申し込みのとき、2回目からは1か月ごとの更新日です。お支払いの確認後すぐ（長くて10分ほど）に使えます。" +
     "解約は、アプリのホームにある「月額の解約・カードの変更」から、いつでもできます。次の更新日の前に解約すれば、次のお支払いはありません。解約のあとも、お支払いずみの期間の終わりまで使えます。日割りの返金はありません。" + RETURN_TEXT;
 }
@@ -529,7 +541,14 @@ function payText(p) {
 function makeStripe() {
   if (!cfg("STRIPE_KEY")) throw new Error("スクリプト プロパティに STRIPE_KEY がありません");
   setupSheets(book()); clearCache();
-  var live = /_live_/.test(cfg("STRIPE_KEY")), sh = book().getSheetByName("商品"), sp = shop();
+  var live = /_live_/.test(cfg("STRIPE_KEY")), sh = book().getSheetByName("商品"), sp = shop(), prods = null;
+  /* 同じ種類の商品が Stripe にあれば、それを使う（商品が変わると、前に作った割引コードが使えなくなるため） */
+  function product(name, meta) {
+    prods = prods || stripeAll("products?limit=100&active=true");
+    var hit = prods.filter(function (x) { var m = x.metadata || {}; return m.terakoya === meta.terakoya && (m.era || "") === (meta.era || ""); })[0];
+    if (!hit) { hit = stripe("products", { name: name, metadata: meta }); prods.push(hit); }
+    return hit;
+  }
   sp.items.forEach(function (p) {
     if (p.kind === "one" && files()[p.era]) { // 画面に「約◯問」と出す
       var n = 0; JSON.parse(DriveApp.getFileById(files()[p.era]).getBlob().getDataAsString("UTF-8")).stages.forEach(function (st) { n += (st.qs || []).length; });
@@ -540,13 +559,13 @@ function makeStripe() {
     if (p.link) try {
       old = stripe("payment_links/" + p.link + "?expand[]=line_items");
       var pr = old.line_items.data[0].price;
-      if (old.active && old.livemode === live && pr.currency === "jpy" && pr.unit_amount === p.price && !!pr.recurring === (p.kind === "month") && old.custom_text.submit && old.custom_text.submit.message === payText(p)) return;
+      if (old.active && old.allow_promotion_codes && old.livemode === live && pr.currency === "jpy" && pr.unit_amount === p.price && !!pr.recurring === (p.kind === "month") && old.custom_text.submit && old.custom_text.submit.message === payText(p)) return;
     } catch (x) { if (x.code !== 404) throw x; } // 404：テスト用と本番用のキーを替えたとき
     var name = p.kind === "life" ? "寺子屋クエスト 全時代（買い切り）" : p.kind === "one" ? "寺子屋クエスト " + ERA_NAME[p.era] + "（1時代の買い切り）" : "寺子屋クエスト 全時代（月額）", meta = p.kind === "one" ? { terakoya: "one", era: p.era } : { terakoya: p.kind };
-    var prod = stripe("products", { name: name, metadata: meta });
+    var prod = product(name, meta);
     var price = stripe("prices", Object.assign({ product: prod.id, currency: "jpy", unit_amount: p.price, tax_behavior: "inclusive" }, p.kind === "month" ? { recurring: { interval: "month" } } : {}));
     var link = stripe("payment_links", Object.assign({
-      line_items: { 0: { price: price.id, quantity: 1 } }, metadata: meta, custom_text: { submit: { message: payText(p) } },
+      line_items: { 0: { price: price.id, quantity: 1 } }, allow_promotion_codes: true, metadata: meta, custom_text: { submit: { message: payText(p) } },
       after_completion: { type: "redirect", redirect: { url: SITE + "index.html#thanks" + (p.kind === "one" ? "-" + p.era : "") } },
       inactive_message: "この値段でのお申し込みは終わりました。アプリのホームから、いまの値段をごらんください。"
     }, p.kind === "month" ? { subscription_data: { metadata: meta } } : {}));
@@ -607,7 +626,7 @@ function syncRoster() {
   var found = [];
   css.forEach(function (cs) {
     newest = Math.max(newest, cs.created);
-    var md = cs.metadata || {}, l = links[cs.payment_link] || {}, kind = md.terakoya || l.kind, era = kind === "one" ? md.era || l.era : "all"; if (!kind || known[cs.id] || cs.payment_status !== "paid") return;
+    var md = cs.metadata || {}, l = links[cs.payment_link] || {}, kind = md.terakoya || l.kind, era = kind === "one" ? md.era || l.era : "all"; if (!kind || known[cs.id] || (cs.payment_status !== "paid" && cs.payment_status !== "no_payment_required")) return; // no_payment_required：割引コードで0円
     var pay = String((cs.customer_details && cs.customer_details.email) || "").trim().toLowerCase(), email = refEmail(cs.client_reference_id) || pay; if (!email) return;
     var sid = cs.subscription ? (cs.subscription.id || cs.subscription) : ""; if (kind === "month" && !(sid && subOf(sid))) return;
     found.push({ id: cs.id, sid: sid, row: [safe(email), era, "", "Stripe " + cs.id + (sid ? " " + sid : "") + " " + Utilities.formatDate(new Date(cs.created * 1000), "Asia/Tokyo", "yyyy-MM-dd HH:mm") + (pay && pay !== email ? " 支払った人 " + pay : ""), ""], b: sid ? subOf(sid) : null });
@@ -648,6 +667,56 @@ function closeOldLinks() {
     try { stripe("payment_links/" + p.link, { active: false }); } catch (x) { if (x.code !== 404) throw x; }
     P().setProperty("closed:" + p.link, "1");
   });
+}
+/* ---------- 割引コード（画面は waribiki.js。シート「設定」の「管理人」の人だけ） ----------
+   Stripe のクーポンとプロモーションコードを作る。お客さんは、Stripe の支払いページで入れる。コードの正本は Stripe（シートには書かない）。
+   kind：life 全時代の買い切り / month 月額 / one 1時代。off：pct（％）/ yen（円）。months：月額の割引が続く月数（0 はずっと） */
+var CODE_VER = "2026-09-30.endive"; // プロモーションコードは、Stripe の版によって項目の形がちがうので決めておく
+function codeList() {
+  if (!cfg("STRIPE_KEY")) return { ok: false, err: "nokey" };
+  try {
+    var now = Date.now() / 1000, list = stripeAll("promotion_codes?limit=100", CODE_VER).map(function (c) {
+      var m = c.metadata || {};
+      return { id: c.id, code: c.code, kind: m.kind || "", off: m.off || "", n: +m.n || 0, months: +m.months || 0, memo: m.memo || "", used: c.times_redeemed || 0, max: c.max_redemptions || 0, until: c.expires_at ? dayOf(c.expires_at * 1000) : "",
+        state: c.expires_at && c.expires_at <= now ? "期限切れ" : c.max_redemptions && c.times_redeemed >= c.max_redemptions ? "回数終わり" : c.active ? "使える" : "停止" };
+    });
+    return { ok: true, test: /_test_/.test(cfg("STRIPE_KEY")), codes: list, items: codeItems() };
+  } catch (x) { return codeErr(x); }
+}
+/* 割引のもとになる値段（終わった値段はのぞく） */
+function codeItems() { return shop().items.filter(function (p) { return !p.to || p.to >= today(); }).map(function (p) { return { kind: p.kind, era: p.era, price: p.price, from: p.from, to: p.to }; }); }
+function codeErr(x) { Logger.log(x); return { ok: false, err: x.code === 401 || x.code === 403 ? "perm" : "stripe", detail: String(x.message || x).slice(0, 300) }; }
+function codeAdd(req) {
+  if (!cfg("STRIPE_KEY")) return { ok: false, err: "nokey" };
+  function whole(v) { return /^\d+$/.test(String(v)) ? +v : NaN; }
+  var code = String(req.code || "").trim().toUpperCase(), kind = String(req.kind || ""), pct = req.off === "pct", n = whole(req.n), months = kind === "month" ? whole(req.months) : 1, max = whole(req.max || 0), until = String(req.until || "");
+  if (!/^[A-Z0-9-]{4,20}$/.test(code)) return { ok: false, err: "code" }; // _ は使わない（名簿のメモの cs_・sub_ とまぎれないように）
+  if (["life", "month", "one"].indexOf(kind) < 0 || (!pct && req.off !== "yen")) return { ok: false, err: "input" };
+  if (!(n >= 1) || (pct && n > 100)) return { ok: false, err: "n" };
+  if (!(months >= 0 && months <= 36) || !(max >= 0 && max <= 100000)) return { ok: false, err: "input" };
+  if (until && (!/^\d{4}-\d\d-\d\d$/.test(until) || isNaN(Date.parse(until + "T23:59:59+09:00")) || until < today())) return { ok: false, err: "until" };
+  /* Stripe は、0円か50円以上でないと支払いを受け付けない */
+  var low = codeItems().filter(function (p) { return p.kind === kind; }).some(function (p) { var x = pct ? Math.round(p.price * (100 - n) / 100) : p.price - n; return x > 0 && x < 50; });
+  if (low) return { ok: false, err: "low" };
+  try {
+    if (stripeAll("promotion_codes?limit=100&active=true", CODE_VER).some(function (c) { return c.code.toUpperCase() === code; })) return { ok: false, err: "same" };
+    var ids = stripeAll("products?limit=100").filter(function (x) { return (x.metadata || {}).terakoya === kind; }).map(function (x) { return x.id; });
+    if (!ids.length) return { ok: false, err: "nolink" };
+    var label = pct ? n + "%引き" : yen(n) + "引き";
+    var cp = stripe("coupons", Object.assign({ name: label, applies_to: { products: ids } }, pct ? { percent_off: n } : { amount_off: n, currency: "jpy" },
+      months === 0 ? { duration: "forever" } : months === 1 ? { duration: "once" } : { duration: "repeating", duration_in_months: months }), null, CODE_VER);
+    try {
+      stripe("promotion_codes", Object.assign({ promotion: { type: "coupon", coupon: cp.id }, code: code, metadata: { terakoya: "code", kind: kind, off: pct ? "pct" : "yen", n: n, months: months, memo: String(req.memo || "").slice(0, 100) } },
+        until ? { expires_at: Math.floor(Date.parse(until + "T23:59:59+09:00") / 1000) } : {}, max ? { max_redemptions: max } : {}), null, CODE_VER);
+    } catch (x) { try { stripe("coupons/" + cp.id, null, "delete", CODE_VER); } catch (y) { } throw x; }
+  } catch (x) { return codeErr(x); }
+  return codeList();
+}
+/* 止める：これからの申し込みで使えなくなる。もう使った人の割引は変わらない */
+function codeStop(req) {
+  var id = String(req.id || ""); if (!/^promo_[A-Za-z0-9]+$/.test(id)) return { ok: false, err: "input" };
+  try { stripe("promotion_codes/" + id, { active: false }, null, CODE_VER); } catch (x) { return codeErr(x); }
+  return codeList();
 }
 /* 木野さんへのメール（NOTIFY があるとき）。同じ件名は6時間に1通まで */
 function tell(title, text) {

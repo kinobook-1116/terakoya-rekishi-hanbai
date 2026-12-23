@@ -91,6 +91,7 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
       <div class="grid" id="eras"></div>
       <p class="small" id="note" style="margin-top:10px"></p>
     </div>
+    <a class="free" id="adminlink" href="#waribiki" style="margin-bottom:18px;background:#fff8e1;border-color:#f0d58a" hidden><span style="font-size:26px">🔑</span><span>管理人：割引コード<br><span class="small" style="font-weight:500">この欄は、管理人にだけ見えています</span></span><span class="tag" style="margin-left:auto">開く ▶</span></a>
     <div class="card" id="contact">
       <h2>✉️ お問い合わせ</h2>
       <p class="small" style="margin:0 0 8px">使い方・購入・ログインのことはこちらから。問題や解説のまちがいは、解説の下の「🚨 この問題を通報」から送ると、どの問題かがすぐわかります。</p>
@@ -114,6 +115,10 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
     <div class="card" id="planview"></div>
   </section>
 
+  <section data-view="waribiki" hidden>
+    <div class="card" id="wariview"></div>
+  </section>
+
   <section data-view="buddy" hidden>
     <div class="card" id="buddybox"><h2>🐾 相棒</h2><div id="buddy"></div></div>
   </section>
@@ -123,7 +128,7 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
   </section>
 
 </div>
-<script src="nav.js"></script><script src="sims-list.js"></script><script src="apps-list.js"></script><script src="shop.js"></script>
+<script src="nav.js"></script><script src="sims-list.js"></script><script src="apps-list.js"></script><script src="shop.js"></script><script src="waribiki.js"></script>
 <script>
 const ERAS=[["genshi","原始・古墳"],["asuka","飛鳥"],["nara","奈良"],["heian","平安"],["kamakura","鎌倉"],["muromachi","室町"],["azuchi","安土・桃山"],["edo1","江戸前期"],["edo2","江戸中期"],["bakumatsu","江戸後期（幕末）"],["meiji","明治"],["taisho","大正"],["showa1","昭和（戦前・戦中）"],["showa2","昭和（戦後）"]];
 const loginEl=document.getElementById("loginbox"), meEl=document.getElementById("me"), erasEl=document.getElementById("eras"), noteEl=document.getElementById("note");
@@ -182,7 +187,7 @@ function showLogin(err){
   const box=`<h2>🔑 ログイン</h2><p class="small">Googleアカウントでログインしてください。申し込みずみの人は、申し込んだときのアカウントで。</p><div class="gbtn"></div><p class="small" style="margin:10px 0 0">ログインすると、<a href="kiyaku.html">利用規約</a>と<a href="privacy.html">プライバシーポリシー</a>に同意したことになります。小・中学生は、おうちの人に読んでもらい、「いいよ」と言われてからログインしてね。</p>${err&&why[err]?`<p class="small" style="color:#c8463a">${why[err]}</p>`:""}`;
   meEl.style.display="none"; loginEl.innerHTML=box; loginEl.style.display="";
   document.querySelectorAll(".gbtn").forEach(el=>HANBAI.button(el,j=>{ if(j&&j.ok){ CLOUD.start(); refresh(); } else showLogin(j&&j.err); }));
-  hajime(); SHOP.set(null); draw(null);
+  hajime(); SHOP.set(null); WARIBIKI.set(false); draw(null);
 }
 /* 相棒とカード集め（どちらも無料。2026-12-20 木野さん：売るのは時代だけ） */
 let mounted=false;
@@ -205,7 +210,7 @@ function refresh(){
   /* ログアウトの前に、まだ送っていない分を保存する（長くは待たない。残った分は次にログインしたときに合わせる） */
   document.getElementById("out").onclick=e=>{ e.target.disabled=true; e.target.textContent="保存しています…";
     Promise.race([CLOUD.sync(),new Promise(ok=>setTimeout(ok,8000))]).then(()=>{ try{ sessionStorage.clear(); }catch(x){} return HANBAI.logout(); }).then(refresh); };
-  HANBAI.call("me").then(j=>{ if(!j||!j.ok) return showLogin(j&&j.err); SHOP.set(j); draw(j); return CLOUD.wait(8000).then(()=>{ rewards(j); SHOP.render(); }); }).catch(()=>draw(null));
+  HANBAI.call("me").then(j=>{ if(!j||!j.ok) return showLogin(j&&j.err); SHOP.set(j); WARIBIKI.set(!!j.admin); draw(j); return CLOUD.wait(8000).then(()=>{ rewards(j); SHOP.render(); }); }).catch(()=>draw(null));
 }
 /* クラウド保存のようす（古いGASのときは何も出さない） */
 const CLOUD_MSG={loading:"☁ 続きを読みこんでいます…",saving:"☁ 保存しています…",saved:"☁ 保存ずみ。同じログインなら、別の端末でも続きから遊べます",error:"☁ いまは保存できていません。この端末には残っていて、あとで自動で送ります",login:"☁ 別の端末でログインしたため、保存が止まっています。このページを開き直して、ログインしてください"};
@@ -244,8 +249,8 @@ document.getElementById("csend").onclick=async()=>{
   }).catch(()=>{ b.disabled=false; m.textContent="通信できませんでした。"; });
 };
 /* 下のメニューで切りかえる画面 */
-function route(){ const v=(location.hash||"#home").slice(1); const ok=/^era-[a-z0-9]+$/.test(v)?"era":/^(plan|thanks)(-|$)/.test(v)?"plan":["home","buddy","item"].includes(v)?v:"home"; if(ok==="era") drawEra(); if(/^plan/.test(v)) SHOP.page(); if(/^thanks/.test(v)) SHOP.thanks();
-  document.querySelectorAll("[data-view]").forEach(el=>el.hidden=el.dataset.view!==ok); document.getElementById("hero").hidden=ok!=="home"; if(window.NAV) NAV.active(ok==="era"||ok==="plan"?"home":ok); window.scrollTo(0,0); }
+function route(){ const v=(location.hash||"#home").slice(1); const ok=/^era-[a-z0-9]+$/.test(v)?"era":/^(plan|thanks)(-|$)/.test(v)?"plan":["home","buddy","item","waribiki"].includes(v)?v:"home"; if(ok==="era") drawEra(); if(/^plan/.test(v)) SHOP.page(); if(/^thanks/.test(v)) SHOP.thanks(); if(v==="waribiki") WARIBIKI.page();
+  document.querySelectorAll("[data-view]").forEach(el=>el.hidden=el.dataset.view!==ok); document.getElementById("hero").hidden=ok!=="home"; if(window.NAV) NAV.active(ok==="era"||ok==="plan"||ok==="waribiki"?"home":ok); window.scrollTo(0,0); }
 window.addEventListener("hashchange",route); route();
 refresh();
 </script>
