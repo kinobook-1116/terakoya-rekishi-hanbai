@@ -12,7 +12,7 @@ table = json.loads(m.group(1))
 # 全部：出典の表にある写真と、問題に使っている img/ の写真
 used = set()
 for f in os.listdir(src):
-    if f.endswith(".html"): used |= set(re.findall(r'"([\w-]+\.jpg)"', open(os.path.join(src, f), encoding="utf-8").read()))
+    if f.endswith(".html"): used |= set(re.findall(r'(?:"|\bimg/)([\w-]+\.jpg)\b', open(os.path.join(src, f), encoding="utf-8").read()))
 have = {n for n in used | set(table) if os.path.exists(os.path.join(src, "img", n))}
 names = sorted(have) if OK_PHOTOS == "all" else sorted(OK_PHOTOS)
 out = os.path.join(root, "img", "q")

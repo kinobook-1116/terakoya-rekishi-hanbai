@@ -33,6 +33,7 @@ for i in ids:
     if i not in OK_SIMS and "--force" not in os.environ.get("HANBAI_EXPORT", ""):
         print(f"× {i}：OK_SIMS に入っていないので書き出しません"); continue
     d = open(os.path.join(src, "sims", i + ".js"), encoding="utf-8").read()
+    d = re.sub(r"(?<![\w/])img/([\w-]+\.jpg)", r"img/q/\1", d)  # 解説に直接書いた写真。販売版の写真は img/q/ にある
     m = re.search(r'title:"([^"]+)",\s*sub:"([^"]+)"', d)
     out = {"id": "hanbai-" + i, "era": SIMERA[i], "title": m.group(1) + " ～" + m.group(2) + "～", "js": SC + d}
     p = os.path.join(root, "export", i + ".json")

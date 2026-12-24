@@ -622,6 +622,7 @@ window.HUBKIT = (function () {
   }
   window.HUBNEAR = function (ans, v, norm, kana) {
     window.HUBNEARMSG = NEARMSG;
+    if ((ans || [])[0] === "平等院鳳凰堂" && /^(平等院|びょうどういん)$/.test(v)) { window.HUBNEARMSG = "👀 おしい！ それは<b>お寺の名前</b>だよ。<b>建物の名前</b>まで書いてみよう<span class='small'>（まちがいには数えないよ）</span>"; return true; }
     var old = (ans || []).filter(function (a) { return OLDNAME[a] && OLDNAME[a].test(v); })[0];
     if (old) { window.HUBNEARMSG = "📜 よく知っているね！ それは<b>昔のよび名</b>だよ。<b>今の教科書</b>では何とよぶ？ もう一度書いてみよう<span class='small'>（まちがいには数えないよ）</span>"; return true; }
     /* 小さい字と大きい字だけのちがい（ポッダム宣言）。入試では×なので、正解にはせず、まちがいにも数えない（2026-12-24 木野さん） */
