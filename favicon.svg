@@ -5,6 +5,8 @@
 <rect x="33" y="31" width="34" height="13" fill="#fffdf7"/>
 <path d="M10 60 L27 43 H73 L90 60Z" fill="#17523a"/>
 <path d="M20 33 L33 14 H67 L80 33Z" fill="#17523a"/>
+<path d="M50 17 L39 32 H61Z" fill="#fffdf7"/>
+<path d="M50 22.5 L44.5 30 H55.5Z" fill="#17523a"/>
 <path d="M50 43 L34 59 H66Z" fill="#fffdf7"/>
 <path d="M50 48.5 L41.5 57 H58.5Z" fill="#17523a"/>
 <path d="M31 14 V8 L37 14Z M69 14 V8 L63 14Z" fill="#e0a526"/>

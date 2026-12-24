@@ -19,7 +19,7 @@ ICON_HEAD = """<link rel="icon" href="favicon.ico" sizes="48x48">
 <meta property="og:title" content="寺子屋クエスト">
 <meta property="og:description" content="「なぜ？」から学ぶ、中学受験の歴史アプリ">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://terakoya-quest.com/ogp.png">
+<meta property="og:image" content="https://terakoya-quest.com/ogp.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">"""
