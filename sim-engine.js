@@ -121,13 +121,13 @@ function sceneHTML(){
   const rewound = tried.length ? `<div class="rewind">⏪ 時をまきもどした！ もう一度、こたえなおそう</div>` : "";
   const fbNote = state.fb[step] && !tried.length ? `<div class="rewind" style="background:var(--gold);color:#3b2a05">🔁 選択肢から再チャレンジ！</div>` : "";
   const mp = stepMap(s, step);
-  const body = useInput ? inputHTML() : (mp ? mapHTML(list, mp, tried, step===1?"pick":"pickWhy") : `<div>${choicesHTML(list, order, tried, step===1?"pick":"pickWhy")}</div>`);
+  const body = step===1&&s.match1 ? `<div id="mpArea">${matchHTML(s)}</div>` : useInput ? inputHTML() : (mp ? mapHTML(list, mp, tried, step===1?"pick":"pickWhy") : `<div>${choicesHTML(list, order, tried, step===1?"pick":"pickWhy")}</div>`);
   let top;
   if(step===1){
-    top = `<div class="q">${s.q}${selN(s,1)>1&&!useInput?` <span class="tag">${selN(s,1)}つえらぶ</span>`:""}${useInput?' <span class="tag">✍️ 書いてこたえる</span>':''}</div>`;
+    top = `<div class="q">${s.q}${selN(s,1)>1&&!useInput&&!s.match1?` <span class="tag">${selN(s,1)}つえらぶ</span>`:""}${useInput?' <span class="tag">✍️ 書いてこたえる</span>':''}</div>`;
   }else{
     const oks = s.choices.filter(x=>x.ok).map(x=>x.t), okc = {t:oks.join(oks.every(t=>t.length<7)?"と":"」と「")};   /* 複数えらぶ場面は「広島と長崎」のように全部出す（2026-12-24 木野さん） */
-    top = `<div class="adopted">${s.cq?`✅ 正解は「${okc.t}」！`:`✅ あなたのこたえ「${okc.t}」が${adp(s)}た！`}</div>
+    top = `<div class="adopted">${s.match1?`✅ 正解は「${okMatch(s)}」！`:s.cq?`✅ 正解は「${okc.t}」！`:`✅ あなたのこたえ「${okc.t}」が${adp(s)}た！`}</div>
       <div class="who" style="margin-top:12px"><div class="face">${w2.face}</div><div class="name">${w2.name}</div></div>
       <div class="bubble why">${stripName(s.why.q)}</div>
       <div class="q">${useInput?'書いてこたえよう <span class="tag">✍️</span>':(selN(s,2)>1?`<b>${selN(s,2)}つ</b>えらんで、こたえよう`:(stepMap(s,2)?'地図でこたえよう':'こたえて、説明しよう'))}</div>`;
@@ -169,7 +169,7 @@ function render(){ app.innerHTML = sceneHTML(); renderTop(); toTop(); }
 
 function scene(){
   state.mode="scene"; state.answered=false; state.step=1; state.tried1=[]; state.tried2=[];
-  state.fb={1:false,2:false}; state.tallied={1:false,2:false}; state.hint={1:false,2:false};
+  state.mt=null; state.fb={1:false,2:false}; state.tallied={1:false,2:false}; state.hint={1:false,2:false};
   const {s,c} = cur();
   /* 一度でもまちがえた問題に、その問題の正答率を出す（hubkit.js）。HUB.log と同じ sec・q・step */
   state.qr={1:"",2:""};
@@ -320,6 +320,58 @@ function reveal(idx){
   showRes(`<div class="result bad">${head}</div>
       <button class="btn main" onclick="rewind()">⏪ 時をまきもどして、こたえなおす</button>`);
 }
+/* 組み合わせ（SC の m1）：左をえらんで右の名前をタップすると結ばれる。右は余る（2026-12-24 木野さん、将門と純友） */
+function okMatch(s){ return s.match1.map(m=>m[0]+"＝"+m[1]).join("・"); }
+function matchHTML(s){
+  if(!state.mt||state.mt.k!==cur().ci+"-"+cur().si) state.mt={k:cur().ci+"-"+cur().si,a:s.match1.map(()=>-1),on:0};
+  const M=state.mt;
+  return `<div class="small" style="margin-top:12px;font-weight:700">左をえらんで、右の人物をタップしよう（右は余るよ）</div>
+    <div class="mpair"><div>${s.match1.map((m,k)=>`<button class="mpb mpl ${M.a[k]>=0?"p"+k:""} ${M.on===k?"sel":""}" aria-pressed="${M.on===k}" data-k="${k}" onclick="mpLeft(${k})">${m[0]}<span class="ans">${M.a[k]>=0?"＝ "+s.choices[M.a[k]].t:""}</span></button>`).join("")}</div>
+    <div>${state.order1.map(i=>{ const k=M.a.indexOf(i); return `<button class="mpb mpr ${k>=0?"p"+k:""}" aria-pressed="${k>=0}" data-i="${i}" onclick="mpRight(${i})">${s.choices[i].t}</button>`; }).join("")}</div></div>
+    <button class="btn main" id="mpGo" style="${M.a.every(x=>x>=0)?"":"display:none"}" onclick="submitMatch()">この組み合わせでこたえる ▶</button>`;
+}
+/* ボタンは作り直さず、色と「＝名前」だけ変える（続けてタップしても取りこぼさない） */
+function mpDraw(){
+  const s=cur().s, M=state.mt;
+  document.querySelectorAll(".mpl").forEach(b=>{ const k=+b.dataset.k, a=M.a[k]; b.classList.toggle("p"+k,a>=0); b.classList.toggle("sel",M.on===k); b.setAttribute("aria-pressed",M.on===k);
+    const v=b.querySelector(".ans"); v.textContent=a>=0?"＝ "+s.choices[a].t:""; });
+  document.querySelectorAll(".mpr").forEach(b=>{ const k=M.a.indexOf(+b.dataset.i); s.match1.forEach((m,j)=>b.classList.toggle("p"+j,j===k)); b.setAttribute("aria-pressed",k>=0); });
+  document.getElementById("mpGo").style.display=M.a.every(x=>x>=0)?"":"none";
+}
+function mpLeft(k){ if(state.answered) return; state.mt.on=k; mpDraw(); }
+function mpRight(i){
+  if(state.answered) return;
+  const M=state.mt, was=M.a.indexOf(i);
+  if(M.on<0){ if(was>=0){ M.a[was]=-1; M.on=was; mpDraw(); } return; }
+  if(was>=0) M.a[was]=-1;
+  M.a[M.on]=i; M.on=M.a.indexOf(-1); mpDraw();
+}
+function submitMatch(){
+  const {s,c}=cur(), M=state.mt; if(state.answered||M.a.some(x=>x<0)) return;
+  state.answered=true;
+  const good=s.match1.map((m,k)=>s.choices[M.a[k]].t===m[1]), ok=good.every(x=>x);
+  const ans=s.match1.map((m,k)=>m[0]+"＝"+s.choices[M.a[k]].t).join("・");
+  HUB.log({sec:c.no+" "+c.title, q:SCQ(1), step:"判断", ans:ans, ok:ok, correct:okMatch(s), kind:"組み合わせ", mode:state.review?"復習":"本番", note:hintNote(1)});
+  const first=!state.tallied[1];
+  tally(ok,1,ans,"");
+  renderTop();
+  document.querySelectorAll(".mpb").forEach(b=>b.disabled=true);
+  document.querySelectorAll(".mpl").forEach(b=>b.classList.add(good[+b.dataset.k]?"good":"ng"));
+  const go=document.getElementById("mpGo"); if(go) go.remove();
+  if(ok){
+    const head=first?"⭐ 正解！":"✅ こんどは正解！<span class='small'>（正答率に数えるのは1回目で当てたときだけ）</span>";
+    if(s.why) showRes(`<div class="result good"><div class="head">${head}</div><div>…でも、まだ終わりじゃない。つぎの質問が来るぞ！</div></div><button class="btn main" onclick="toWhy()">つぎへ ▶</button>`);
+    else finishScene(first, head);
+    return;
+  }
+  const nOk=good.filter(x=>x).length;
+  showRes(`<div class="result bad">${s.match1.map((m,k)=>{ if(good[k]) return ""; const ch=s.choices[M.a[k]];
+      return `<div class="head">🤔 ${m[0]}＝${ch.t}？<br>${ch.back||m[2]||""}</div>${ch.later?`<div class="later">📜 のちの話：${ch.later}</div>`:""}`; }).join("")}
+    ${nOk?`<div style="margin-top:8px;font-weight:700">もう一方は合っているぞ。</div>`:""}</div>
+    <button class="btn main" onclick="mpRetry()">⏪ こたえなおす</button>`);
+}
+/* 合っていた組はのこして、まちがえた組だけやり直す */
+function mpRetry(){ const {s}=cur(), M=state.mt; M.a=M.a.map((x,k)=>s.choices[x].t===s.match1[k][1]?x:-1); M.on=M.a.indexOf(-1); rewind(); }
 function toWhy(){ state.step=2; state.answered=false; state.sel=[]; render(); }
 function rewind2(){ state.sel=[]; rewind(); }
 
@@ -472,7 +524,7 @@ function missHTML(){
   const g=[]; state.missed.forEach(m=>{ const x=g.find(y=>y.ci===m.ci&&y.si===m.si); if(x) x.ms.push(m); else g.push({ci:m.ci,si:m.si,ms:[m]}); });
   return g.map(x=>{ const c=CHAPTERS[x.ci], s=c.scenes[x.si];
     return `<div class="miss"><div class="t">${c.no} ${c.title}・${s.year}</div>${x.ms.map(m=>{
-      const ok=stepList(s,m.step).filter(y=>y.ok).map(y=>y.t).join("・");
+      const ok=m.step===1&&s.match1?okMatch(s):stepList(s,m.step).filter(y=>y.ok).map(y=>y.t).join("・");
       return `<div style="margin-top:6px"><div style="font-weight:700">${m.step===1?s.text+"<br>→ "+s.q:stripName(s.why.q)}</div><div class="small">あなたの答え：${esc(plain(m.wrong))}</div><div class="ans">正解：${ok}</div>${m.note?`<div class="small" style="color:#5a3a33">${m.note}</div>`:""}</div>`; }).join("")}
       <div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--green-l);font-weight:500"><b>📖 解説</b><br>${s.exp}</div><span class="key">🔑 ${s.key}</span></div>`; }).join("");
 }
