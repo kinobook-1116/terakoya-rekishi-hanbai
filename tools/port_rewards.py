@@ -92,9 +92,9 @@ h = sub(h, 'document.addEventListener("DOMContentLoaded", hook);\n  else hook();
 # 元寇の相談役の「時宗」は「ときむね」：販売版ではファイル名でなく sim.html?id=sim-mongol
 h = sub(h, "/sim-mongol/.test(location.pathname)", "/sim-mongol/.test(location.search)")
 # 相談役の場面が移ったときの、記録の引きつぎ（MOVED）：販売版の記録の名前は hanbai- で始まる
-h = sub(h, "  function loadRev() {\n", '  MOVED = MOVED.map(function (m) { return ["hanbai-" + m[0], "hanbai-" + m[1]]; }); /* 販売版 */\n  function loadRev() {\n')
+h = sub(h, "  function loadRev() {\n", '  MOVED = MOVED.map(function (m) { var h = function (k) { return (/^(sim-|drill-|[a-z0-9]+-soudan\\|)/.test(k) ? "hanbai-" : "hanbai-app-") + k; }; return [h(m[0]), h(m[1])]; }); /* 販売版 */\n  function loadRev() {\n')
 i = h.index("  function loadRev() {"); j = h.index("  function retire(", i); lr = h[i:j]
-lr = sub(lr, "if (!/^(sim-|", "if (!/^hanbai-(sim-|")
+lr = sub(lr, "if (!/^(sim-|", "if (!/^hanbai-(sim-|app-|")
 lr = sub(lr, "if (MOVEDT[p[0]]) x.t = MOVEDT[p[0]];", 'var mt = MOVEDT[p[0].replace("hanbai-", "")]; if (mt) x.t = mt;')
 h = h[:i] + lr + h[j:]
 h = "/* tools/port_rewards.py が作る（もとはゲーム館の hubkit.js）。直接直さない */\n" + h
