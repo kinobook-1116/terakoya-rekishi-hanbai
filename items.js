@@ -510,7 +510,7 @@ window.ITEMS = (function () {
   var COIN = 10;
   var SIM_ERA = { "sim-genshi": "genshi", "sim-asuka": "asuka", "sim-nara": "nara", "sim-heian": "heian", "sim-genpei": "kamakura", "sim-mongol": "kamakura",
     "sim-nanboku": "muromachi", "muromachi-soudan": "muromachi", "sim-tenka": "azuchi", "hiyoshimaru": "azuchi", "sim-ieyasu": "edo1", "sim-sakoku": "edo1",
-    "sim-yoshimune": "edo2", "sim-tanuma": "edo2", "edo2-soudan": "edo2", "bakumatsu-soudan": "bakumatsu", "sim-ito": "meiji", "sim-nisshin": "meiji", "sim-taisen": "taisho", "sim-war2": "showa1", "sim-sengo": "showa2" };
+    "sim-yoshimune": "edo2", "sim-tanuma": "edo2", "edo2-soudan": "edo2", "sim-edomachi": "edo2", "sim-edobunka": "edo2", "sim-tenpo": "edo2", "bakumatsu-soudan": "bakumatsu", "sim-ito": "meiji", "sim-nisshin": "meiji", "sim-taisen": "taisho", "sim-war2": "showa1", "sim-sengo": "showa2" };
   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function toast(t, ms) {
     addCss();

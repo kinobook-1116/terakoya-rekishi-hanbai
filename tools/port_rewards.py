@@ -95,7 +95,7 @@ h = sub(h, "/sim-mongol/.test(location.pathname)", "/sim-mongol/.test(location.s
 h = sub(h, "  function loadRev() {\n", '  MOVED = MOVED.map(function (m) { return ["hanbai-" + m[0], "hanbai-" + m[1]]; }); /* 販売版 */\n  function loadRev() {\n')
 i = h.index("  function loadRev() {"); j = h.index("  function retire(", i); lr = h[i:j]
 lr = sub(lr, "if (!/^(sim-|", "if (!/^hanbai-(sim-|")
-lr = lr.replace('p[0] === "', 'p[0] === "hanbai-')
+lr = sub(lr, "if (MOVEDT[p[0]]) x.t = MOVEDT[p[0]];", 'var mt = MOVEDT[p[0].replace("hanbai-", "")]; if (mt) x.t = mt;')
 h = h[:i] + lr + h[j:]
 h = "/* tools/port_rewards.py が作る（もとはゲーム館の hubkit.js）。直接直さない */\n" + h
 open(os.path.join(root, "hubkit.js"), "w", encoding="utf-8").write(h)
