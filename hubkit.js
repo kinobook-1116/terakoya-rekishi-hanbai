@@ -54,7 +54,15 @@ window.HUBKIT = (function () {
     ["sim-genpei|第1章 平清盛の栄華|", "sim-heian|第4章 平清盛の栄華|"],
     ["sim-genpei|第2章 源頼朝と鎌倉幕府|", "sim-genpei|第1章 源頼朝と鎌倉幕府|"],
     ["sim-genpei|第3章 北条氏の執権政治|", "sim-genpei|第2章 北条氏の執権政治|"],
-    ["sim-heian|第2章 藤原氏の栄華|[場面4] 1053年", "sim-heian|第2章 藤原氏の栄華|[場面5] 1053年"]
+    ["sim-heian|第2章 藤原氏の栄華|[場面4] 1053年", "sim-heian|第2章 藤原氏の栄華|[場面5] 1053年"],
+    /* 元寇の相談役のはじめに「北条時宗」の問題を足した（2026-12-24）。年まで書いて、くり返し付けかえないようにする */
+    ["sim-mongol|第2章 ゆらぐ幕府|[場面3] 1333年「幕府をたおそうとして失敗し、隠岐に流されてしまった。だが、御家人たちの不満は高まっている。…」", "sim-mongol|第2章 ゆらぐ幕府|[場面4] 1333年「徳政令からというもの、御家人たちの幕府への不満は、いっそうつのっておる。わしは幕府をたおそ…」"],
+    ["sim-mongol|第2章 ゆらぐ幕府|[場面4] 1333年「幕府をたおそうとして失敗し、隠岐に流されてしまった。だが、御家人たちの不満は高まっている。…」", "sim-mongol|第2章 ゆらぐ幕府|[場面4] 1333年「徳政令からというもの、御家人たちの幕府への不満は、いっそうつのっておる。わしは幕府をたおそ…」"],
+    ["sim-mongol|第2章 ゆらぐ幕府|[場面4] 1333年「天皇のよびかけ", "sim-mongol|第2章 ゆらぐ幕府|[場面5] 1333年「天皇のよびかけ"],
+    ["sim-mongol|第1章 モンゴルの襲来|[場面1] 1268年「中国", "sim-mongol|第1章 モンゴルの襲来|[場面2] 1268年「中国"],
+    ["sim-mongol|第1章 モンゴルの襲来|[場面2] 1274年「", "sim-mongol|第1章 モンゴルの襲来|[場面3] 1274年「"],
+    ["sim-mongol|第1章 モンゴルの襲来|[場面3] 1276年「", "sim-mongol|第1章 モンゴルの襲来|[場面4] 1276年「"],
+    ["sim-mongol|第1章 モンゴルの襲来|[場面4] 1281年「", "sim-mongol|第1章 モンゴルの襲来|[場面5] 1281年「"]
   ];
   function loadRev() {
     var o = jget(revKey(), {}), hit = false;
@@ -63,7 +71,7 @@ window.HUBKIT = (function () {
       for (var i = 0; i < MOVED.length; i++) if (k.indexOf(MOVED[i][0]) === 0) {
         var nk = MOVED[i][1] + k.slice(MOVED[i][0].length), x = o[k], p = nk.split("|");
         delete o[k]; hit = true;
-        if (x && typeof x === "object") { x.g = p[0]; x.sec = p[1]; x.q = p[2]; if (p[0] === "sim-heian") x.t = "平安の相談役 ～桓武天皇から平清盛へ～"; else x.t = "鎌倉幕府の相談役 ～源頼朝から北条泰時へ～"; }
+        if (x && typeof x === "object") { x.g = p[0]; x.sec = p[1]; x.q = p[2]; if (p[0] === "sim-heian") x.t = "平安の相談役 ～桓武天皇から平清盛へ～"; else if (p[0] === "sim-genpei") x.t = "鎌倉幕府の相談役 ～源頼朝から北条泰時へ～"; }
         if (!o[nk] || (o[nk].at || 0) < ((x || {}).at || 0)) o[nk] = x;
         return;
       }
@@ -650,6 +658,8 @@ window.HUBKIT = (function () {
     if ((ans || [])[0] === "平等院鳳凰堂" && /^(平等院|びょうどういん)$/.test(v)) { window.HUBNEARMSG = "👀 おしい！ それは<b>お寺の名前</b>だよ。<b>建物の名前</b>まで書いてみよう<span class='small'>（まちがいには数えないよ）</span>"; return true; }
     /* 封建制度は、御恩と奉公で結ばれた社会のしくみの名前。知っていて書いた答えなので、まちがいに数えない（2026-12-24 木野さん） */
     if ((ans || [])[0] === "御恩と奉公" && /^(封建(制度?|社会|関係|的?主従関係)?|ほうけん(せいど|せい|しゃかい)?)$/.test(v)) { window.HUBNEARMSG = "📜 よく知っていますね！ 土地をなかだちにした主従関係の<b>社会のしくみ</b>を、封建制度といいます。では、その中で<b>将軍があたえるもの</b>と、<b>御家人がつくすこと</b>は？ 『○○と○○』と書いてみよう<span class='small'>（まちがいには数えないよ）</span>"; return true; }
+    /* 「時宗」だけだと、宗派の時宗と同じ字になって辞書の言葉としてまちがいになる。名字から書き直してもらう */
+    if ((ans || [])[0] === "北条時宗" && /^(時宗|ときむね)$/.test(v)) { window.HUBNEARMSG = "👍 おしい！ そこまでは合っているよ。<b>名字から全部</b>書いてみよう<span class='small'>（まちがいには数えないよ）</span>"; return true; }
     /* 御恩・奉公を1つずつ聞く問題で「御恩と奉公」と書いたとき */
     if (/^(御恩|奉公)$/.test((ans || [])[0]) && /^(御?恩と?奉公|ご恩と?奉公|ごおんと?ほうこう)$/.test(v)) { window.HUBNEARMSG = "👀 2つとも知っているね！ ここで聞いているのは、そのうちの<b>どちらか1つ</b>だよ<span class='small'>（まちがいには数えないよ）</span>"; return true; }
     var old = (ans || []).filter(function (a) { return OLDNAME[a] && OLDNAME[a].test(v); })[0];
@@ -720,7 +730,7 @@ window.HUBKIT = (function () {
     sc.onload = setFuri; document.head.appendChild(sc);
   }
   function setFuri() {
-    FU = window.FURIGANA || {}; if (/sim-mongol/.test(location.search)) FU["時宗"] = "ときむね";   /* 元寇の相談役の「時宗」は北条時宗のこと（宗派の時宗ではない） */
+    FU = window.FURIGANA || {}; if (/sim-mongol/.test(location.search)) { FU["時宗"] = "ときむね"; FU["元の土地"] = "げんのとち"; }   /* 元寇の相談役の「時宗」は北条時宗のこと（宗派の時宗ではない） */
     var ks = Object.keys(FU).sort(function (a, b) { return b.length - a.length; });
     if (!ks.length) return;
     FRE = new RegExp(ks.map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|"), "g");
@@ -749,7 +759,7 @@ window.HUBKIT = (function () {
   }
   /* 「御恩と奉公」「壇ノ浦の戦い」のように、間にひらがなが入る言葉は、漢字のところだけに分けてふりがなをつける（2026-12-24 木野さん「『と』はいらないよ」）。
      戦・法・制など、だれでも読める部分にはつけない。返すのは [文字, よみ] の並び */
-  var EASYSEG = /^(戦|法|制|航路|教科書)$/, segMemo = {};
+  var EASYSEG = /^(土地|戦|法|制|航路|教科書)$/, segMemo = {};
   function hira(t) { return t.replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); }
   function rubySegs(w, y) {
     if (segMemo[w]) return segMemo[w];
