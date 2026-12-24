@@ -15,7 +15,7 @@ assert "__DATA__" not in head
 
 wrap = re.search(r'<div class="wrap">.*?\n</div>\n', body, re.S).group(0)
 m = re.search(r'<script>\n__DATA__\n(.*)</script>\s*</body>', body, re.S)
-eng = m.group(1)
+eng = m.group(1).replace('KAO("__ID__",', 'KAO(String(window.SIM_GAME||"").replace("hanbai-",""),')  # 人物の顔（kao.js）
 assert "__DATA__" not in eng and "__ID__" not in eng
 eng = "/* tools/build_sim.py が作る（もとはゲーム館の sims/template.html）。直接直さない。\n   場面の中身（META・SUMMARY・CHAPTERS）は sim-loader.js が先に読みこむ */\n" + eng
 eng = late(eng)
@@ -37,7 +37,7 @@ window.HUB=(function(){
   return {log:log,mark:function(){},flush:function(){}};
 })();
 </script>
-<script src="buddy.js"></script><script src="hubkit.js"></script><script src="items.js"></script><script src="cats.js"></script><script src="maps.js"></script>
+<script src="buddy.js"></script><script src="hubkit.js"></script><script src="items.js"></script><script src="cats.js"></script><script src="maps.js"></script><script src="kao.js"></script>
 """ + wrap + """<script src="nav.js"></script><script src="report.js"></script><script src="sim-loader.js"></script>
 </body>
 </html>
@@ -47,4 +47,9 @@ open(os.path.join(root, "sim.html"), "w", encoding="utf-8").write(page)
 t = os.path.join(root, "simmaps")
 if os.path.exists(t): shutil.rmtree(t)
 shutil.copytree(os.path.join(src, "simmaps"), t)
+# 相談役の人物の顔の絵（ゲーム館の tools/kao/kao.py が作る）
+shutil.copyfile(os.path.join(src, "kao.js"), os.path.join(root, "kao.js"))
+k = os.path.join(root, "img", "kao")
+if os.path.exists(k): shutil.rmtree(k)
+shutil.copytree(os.path.join(src, "img", "kao"), k)
 print("sim.html / sim-engine.js を作りました")

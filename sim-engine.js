@@ -62,7 +62,7 @@ function chapterIntro(){
       <div class="ttl">${c.title}</div>
       <div class="yr">${c.years}</div>
     </div>
-    <div class="who"><div class="face">${c.leader.face}</div><div><div class="name">${c.leader.name}</div><div class="role">${c.leader.role}</div></div></div>
+    <div class="who"><div class="face">${window.KAO?KAO(String(window.SIM_GAME||"").replace("hanbai-",""),c.leader):c.leader.face}</div><div><div class="name">${c.leader.name}</div><div class="role">${c.leader.role}</div></div></div>
     <p style="font-weight:500">${c.intro}</p>
     <button class="btn main" onclick="scene()">はじめる（${c.scenes.length}場面）</button>
   </div>`;
@@ -133,7 +133,7 @@ function sceneHTML(){
   }else{
     const oks = s.choices.filter(x=>x.ok).map(x=>x.t), okc = {t:oks.join(oks.every(t=>t.length<7)?"と":"」と「")};   /* 複数えらぶ場面は「広島と長崎」のように全部出す（2026-12-24 木野さん） */
     top = `<div class="adopted">${s.match1?`✅ 正解は「${okMatch(s)}」！`:s.cq?`✅ 正解は「${okc.t}」！`:`✅ あなたのこたえ「${okc.t}」が${adp(s)}た！`}</div>
-      <div class="who" style="margin-top:12px"><div class="face">${w2.face}</div><div class="name">${w2.name}</div></div>
+      <div class="who" style="margin-top:12px"><div class="face">${window.KAO?KAO(String(window.SIM_GAME||"").replace("hanbai-",""),w2):w2.face}</div><div class="name">${w2.name}</div></div>
       <div class="bubble why">${stripName(s.why.q)}</div>
       <div class="q">${useInput?'書いてこたえよう <span class="tag">✍️</span>':(selN(s,2)>1?`<b>${selN(s,2)}つ</b>えらんで、こたえよう`:(stepMap(s,2)?'地図でこたえよう':'こたえて、説明しよう'))}</div>`;
   }
@@ -141,7 +141,7 @@ function sceneHTML(){
   <div class="card">
     ${rewound}${fbNote}
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="year">${s.year}</span><span class="small">${sub}</span></div>
-    <div class="who"><div class="face">${w.face}</div><div class="name">${w.name}</div></div>
+    <div class="who"><div class="face">${window.KAO?KAO(String(window.SIM_GAME||"").replace("hanbai-",""),w):w.face}</div><div class="name">${w.name}</div></div>
     <div class="bubble">${s.text}</div>
     ${top}${(state.qr&&state.qr[step])||""}
     <div id="hintArea">${hintHTML(step)}</div>
