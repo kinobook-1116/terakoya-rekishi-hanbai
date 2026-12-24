@@ -33,6 +33,8 @@ function doPost(e) {
     if (req.op === "codes") return out(codeList());
     if (req.op === "codeadd") return out(codeAdd(req));
     if (req.op === "codestop") return out(codeStop(req));
+    if (req.op === "stats") return out(isAdmin(s) ? statView() : { ok: false, err: "admin" });
+    if (req.op === "stat") return out(statAdd(s, req));
     if (req.op === "paid") return out(paid(s));
     if (req.op === "era") return out(era(s, String(req.era || "")));
     if (req.op === "glossary") return out(glossary(s));
@@ -536,7 +538,7 @@ function payText(p) {
   return "【月額】" + yen(p.price) + "（税込）で、1か月ごとに自動で更新されます。解約するまで続く、期間の定めのない契約です（12か月続けた場合の目安は" + yen(p.price * 12) + "）。" +
     "割引コードを使った場合は、この画面に表示される割引後の金額と期間になり、割引の期間が終わると、もとの金額で更新されます。" +
     "1回目のお支払いはお申し込みのとき、2回目からは、月初からではなく、お申し込みの日から1か月ごとです（1月15日にお申し込みの場合、次は2月15日）。お支払いの確認後すぐ（長くて10分ほど）に使えます。" +
-    "解約は、アプリのホームにある「月額の解約・カードの変更」から、いつでもできます。次の更新日の前に解約すれば、次のお支払いはありません。解約のあとも、お支払いずみの期間の終わりまで使えます。日割りの返金はありません。" + RETURN_TEXT;
+    "解約は、アプリのホームにある「月額の解約・カードの変更」から、いつでもできます。次の更新日の前に解約すれば、次のお支払いはありません。解約のあとも、お支払い済みの期間の終わりまで使えます。日割りの返金はありません。" + RETURN_TEXT;
 }
 /* 値段のシートのとおりに、支払いリンクと解約ページを作る。何回実行してもよい（シートと同じものがあれば、何もしない） */
 function makeStripe() {
@@ -731,6 +733,112 @@ function paid(s) {
   var c = CacheService.getScriptCache();
   if (!c.get("paidsync")) { c.put("paidsync", "1", 15); try { syncStripe(); } catch (x) { Logger.log(x); } }
   return { ok: true, plan: plan(s) };
+}
+
+/* ---------- 利用状況の集計（送るのは stat.js、見るのは管理人の画面 riyou.js） ----------
+   だれの記録かは残さない：ログインしているかだけを確かめ、メールアドレス・GoogleのID番号・時刻・答えの文は書かない。残すのは日付と数だけ。
+   名簿とは別のスプレッドシート（STAT_SHEET。setupStats が作る）に置く。
+   届いた分は「集計まち」に1行ずつ足し、rollStats が1時間ごと（と、管理人が開いたとき）に数を足し合わせて、もとの行を消す。
+   ここで失敗しても、ログイン・問題・保存・支払いには関係しない */
+var STAT_COLS = {
+  "集計まち": ["日付", "だれが（free 無料／paid 申し込み済み）", "中身"],
+  "日ごと": ["日付", "だれが", "人数", "ドリル（回）", "相談役（回）", "ゲーム（回）", "答えた数", "正解した数"],
+  "相談役": ["相談役", "だれが", "場面の番号", "題名", "場面", "いまここにいる人数"],
+  "問題": ["ゲーム", "ステージ・章", "問題", "段階", "はじめて答えた数", "正解した数", "正答率（%）", "「わからない」の数", "ヒントを見た数"]
+};
+var STAT_MAX_Q = 10000;  // 「問題」の行の上限（いたずらでふくらまないように）
+var STAT_PER_USER = 300; // 1人が6時間に送れる回数（数えるのはキャッシュの中だけで、残さない）
+
+function statAdd(s, req) {
+  if (!cfg("STAT_SHEET")) return { ok: false, err: "nostat" };
+  if (isAdmin(s)) return { ok: true }; // 管理人が確かめた分は数えない
+  var c = CacheService.getScriptCache(), k = "st:" + s.sub, n = +(c.get(k) || 0);
+  if (n >= STAT_PER_USER) return { ok: false, err: "limit" };
+  c.put(k, String(n + 1), 21600);
+  var d = statClean(req.d); if (!d) return { ok: false, err: "data" };
+  SpreadsheetApp.openById(cfg("STAT_SHEET")).getSheetByName("集計まち").appendRow([statText(today()), req.k === "paid" ? "paid" : "free", statText(JSON.stringify(d))]);
+  return { ok: true };
+}
+/* 文字のまま入れる（日付や式に変わらないように） */
+function statText(v) { return "'" + v; }
+/* 決まった形のものだけを通す。n その日はじめての端末か / p 遊んだ回数 / q 問題ごとの、はじめて解いたときの○×・わからない・ヒント / s 相談役で進んだところ */
+function statClean(d) {
+  if (!d || typeof d !== "object") return null;
+  function t(v, max) { return String(v == null ? "" : v).slice(0, max); }
+  function id(v) { return /^[a-z0-9-]{1,40}$/.test(String(v)); }
+  function pos(v) { return v === "done" || v === "" || (typeof v === "number" && v >= 0 && v <= 200 && v % 1 === 0); }
+  var p = d.p || {}, o = { n: d.n ? 1 : 0, p: {}, q: [], s: [] };
+  ["drill", "sim", "game"].forEach(function (x) { o.p[x] = Math.max(0, Math.min(20, Math.floor(+p[x]) || 0)); });
+  (Array.isArray(d.q) ? d.q : []).slice(0, 40).forEach(function (x) { if (Array.isArray(x) && id(x[0]) && x[2]) o.q.push([x[0], t(x[1], 80), t(x[2], 170), t(x[3], 20), x[4] ? 1 : 0, x[5] ? 1 : 0, x[6] ? 1 : 0]); });
+  (Array.isArray(d.s) ? d.s : []).slice(0, 5).forEach(function (x) { if (Array.isArray(x) && id(x[0]) && pos(x[2]) && pos(x[4]) && x[4] !== "") o.s.push([x[0], t(x[1], 60), x[2], t(x[3], 100), x[4], t(x[5], 100)]); });
+  return o.n || o.q.length || o.s.length || o.p.drill || o.p.sim || o.p.game ? o : null;
+}
+function statRows(ss, name) { return ss.getSheetByName(name).getDataRange().getValues().slice(1); }
+
+function rollStats() {
+  if (!cfg("STAT_SHEET")) return;
+  var c = CacheService.getScriptCache(), lock = LockService.getScriptLock(), me = Utilities.getUuid();
+  if (!lock.tryLock(5000)) return;
+  try { if (c.get("rolling")) return; c.put("rolling", me, 360); } finally { lock.releaseLock(); } // ロックは一瞬だけ（ログインを待たせない）
+  try { rollStats_(); } finally { if (c.get("rolling") === me) c.remove("rolling"); }
+}
+function rollStats_() {
+  var ss = SpreadsheetApp.openById(cfg("STAT_SHEET")), tz = ss.getSpreadsheetTimeZone(), wait = ss.getSheetByName("集計まち"), rows = statRows(ss, "集計まち").slice(0, 3000);
+  if (!rows.length) return;
+  function load(name, keys, fix) {
+    var m = {}, list = statRows(ss, name).map(function (r) { if (fix) fix(r); m[JSON.stringify(r.slice(0, keys).map(String))] = r; return r; });
+    return { list: list, at: function (key, rest, max) { var k = JSON.stringify(key.map(String)), r = m[k]; if (!r) { if (max && list.length >= max) return null; r = key.concat(rest); m[k] = r; list.push(r); } return r; } };
+  }
+  var days = load("日ごと", 2, function (r) { r[0] = cellDay(r[0], tz); }), sims = load("相談役", 3), qs = load("問題", 4);
+  rows.forEach(function (w) {
+    var d; try { d = JSON.parse(w[2]); } catch (x) { return; }
+    var r = days.at([cellDay(w[0], tz), w[1]], [0, 0, 0, 0, 0, 0]);
+    r[2] += d.n; r[3] += d.p.drill; r[4] += d.p.sim; r[5] += d.p.game;
+    d.q.forEach(function (x) {
+      r[6]++; r[7] += x[4];
+      var q = qs.at(x.slice(0, 4), [0, 0, 0, 0, 0], STAT_MAX_Q); if (q) { q[4]++; q[5] += x[4]; q[7] += x[5]; q[8] += x[6]; q[6] = Math.round(q[5] / q[4] * 100); }
+    });
+    /* 前にいた場面から1人へらし、いまの場面に1人足す → やめた人は、最後にいた場面に残る */
+    d.s.forEach(function (x) {
+      if (x[2] !== "") { var a = sims.at([x[0], w[1], x[2]], [x[1], x[3], 0]); a[5]--; }
+      var b = sims.at([x[0], w[1], x[4]], [x[1], x[5], 0]); b[3] = x[1]; b[4] = x[5]; b[5]++;
+    });
+  });
+  function save(name, list) {
+    if (!list.length) return;
+    var sh = ss.getSheetByName(name), need = list.length + 1 - sh.getMaxRows(); if (need > 0) sh.insertRowsAfter(sh.getMaxRows(), need);
+    sh.getRange(2, 1, list.length, STAT_COLS[name].length).setValues(list.map(function (r) { return r.map(function (v) { return typeof v === "number" ? v : statText(v); }); }));
+  }
+  save("日ごと", days.list); save("相談役", sims.list); save("問題", qs.list);
+  if (wait.getMaxRows() <= rows.length + 1) wait.insertRowsAfter(wait.getMaxRows(), 10); // 見出しだけを残して全部は消せないため
+  wait.deleteRows(2, rows.length);
+  SpreadsheetApp.flush();
+}
+
+/* 管理人の画面に返す：30日分の日ごと・相談役・正答率の低い問題・解きにくそうな問題（「わからない」とヒントが多い）（STAT_MIN 回より少ない問題は、まだ何とも言えないので出さない） */
+var STAT_MIN = 5;
+function statView() {
+  if (!cfg("STAT_SHEET")) return { ok: false, err: "nostat" };
+  try { rollStats(); } catch (x) { Logger.log(x); }
+  var ss = SpreadsheetApp.openById(cfg("STAT_SHEET")), tz = ss.getSpreadsheetTimeZone(), from = addDays(today(), -29), qs = statRows(ss, "問題"), many = qs.filter(function (r) { return r[4] >= STAT_MIN; });
+  function hard(r) { return (r[7] + r[8]) / r[4]; }
+  return {
+    ok: true, today: today(), url: ss.getUrl(), min: STAT_MIN, total: qs.length,
+    days: statRows(ss, "日ごと").map(function (r) { r[0] = cellDay(r[0], tz); return r; }).filter(function (r) { return r[0] >= from; }),
+    sims: statRows(ss, "相談役").filter(function (r) { return r[5] > 0; }),
+    qs: many.slice().sort(function (a, b) { return a[5] / a[4] - b[5] / b[4] || b[4] - a[4]; }).slice(0, 100),
+    hard: many.filter(hard).sort(function (a, b) { return hard(b) - hard(a) || b[4] - a[4]; }).slice(0, 100)
+  };
+}
+/* はじめに1回だけ手で実行する：集計のスプレッドシート（共有しない）と、1時間ごとの rollStats を用意する。何回実行してもよい */
+function setupStats() {
+  var ss = cfg("STAT_SHEET") ? SpreadsheetApp.openById(cfg("STAT_SHEET")) : SpreadsheetApp.create("寺子屋クエスト 利用状況の集計");
+  ss.setSpreadsheetTimeZone("Asia/Tokyo");
+  Object.keys(STAT_COLS).forEach(function (n) { if (!ss.getSheetByName(n)) { var sh = ss.insertSheet(n); sh.appendRow(STAT_COLS[n]); sh.setFrozenRows(1); } });
+  P().setProperty("STAT_SHEET", ss.getId());
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "rollStats") ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger("rollStats").timeBased().everyHours(1).create();
+  Logger.log("集計のシート：" + ss.getUrl());
 }
 
 /* syncStripe を10分ごとに動かす（setup が呼ぶ。STRIPE_KEY がないあいだは何もしない） */
