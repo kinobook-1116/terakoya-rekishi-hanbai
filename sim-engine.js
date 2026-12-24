@@ -92,7 +92,7 @@ function mapHTML(list, mp, tried, handler){
   /* 線で囲んだ島のまとまりを押す地図（SIMMAPS の area。2026-12-24 木野さん） */
   const areas=!B.area?"":list.map((x,i)=>{ const pts=B.area[x.t], p=mp.p[x.t]; if(!pts||!p) return ""; const [X,Y]=XY[i], d=areaPath(mp.b,pts), R=X>620;
     return `<g class="mdot marea${tried.includes(i)?" ng":""}" data-idx="${i}" onclick="${handler}(${i})"><path d="${d}" class="ahit"/><path d="${d}" class="aline"/><text class="mlab" x="${X}" y="${Y+9}" text-anchor="${R?"end":X<200?"start":"middle"}">${x.t}</text></g>`; }).join("");
-  return `<div class="mapbox"><svg viewBox="0 0 ${B.w} ${B.h}" xmlns="http://www.w3.org/2000/svg">${B.svg}${B.area?areas:dots}</svg></div><div class="small" style="text-align:center">${B.area?"線で囲んだ島":"●"}をタップしてこたえよう</div>`;
+  return `<div class="mapbox"><svg viewBox="0 0 ${B.w} ${B.h}" xmlns="http://www.w3.org/2000/svg">${B.svg}${B.area?areas:dots}</svg></div><div class="small" style="text-align:center">${B.area?"線で囲んだ島":"●"}を${selN(cur().s,state.step)>1?selN(cur().s,state.step)+"つ":""}タップしてこたえよう</div>`;
 }
 /* 点をなめらかにつないだ、閉じた線 */
 function areaPath(b,pts){
@@ -299,8 +299,18 @@ function wrongInput(v){
   if(!v){ state.answered=false; render(); return; }  /* わからない：すぐ選択肢を出す（2026-12-18 木野さん） */
   /* まちがえても、入力欄はそのまま使える（書き直して「こたえる」を押せば判定する。2026-12-20 Museの報告） */
   const el=document.getElementById("ansIn"); if(el){ el.select(); }
-  showRes(`<div class="result bad"><div class="head">${(window.HUBKANJI&&HUBKANJI(inpAns(s,step),v))||`💦 「${esc(v)}」はちがうみたい…`}</div><div>上の欄に書き直してもう一度こたえるか、選択肢から選んで再チャレンジ！</div></div>
+  const say=whyWrong(s,step,v);
+  showRes(`<div class="result bad"><div class="head">${(window.HUBKANJI&&HUBKANJI(inpAns(s,step),v))||`💦 「${esc(v)}」はちがうみたい…`}</div>${say?`<div style="margin:4px 0 8px;font-weight:700">${say}</div>`:""}<div>上の欄に書き直してもう一度こたえるか、選択肢から選んで再チャレンジ！</div></div>
     <button class="btn main" onclick="rewind()">🔁 選択肢から再チャレンジ</button>`);
+}
+/* 記述でまちがえたときのひとこと：①惜しい答え（iikata.txt の「?」）②選択肢にある誤答なら、その説明のせりふ ③何を答える問題か */
+function whyWrong(s,step,v){
+  const m=window.HUBWHY&&HUBWHY(inpAns(s,step),v,norm); if(m) return m;
+  const c=((step===1?s.choices:s.why.choices)||[]).find(o=>!o.ok&&(o.back||o.then)&&norm(o.t)===norm(v)); if(c) return c.back||`📜 ${adp(s)}ていたら… ${c.then}`;
+  const q=String(step===1?s.q:s.why.q).replace(/<[^>]*>/g,""), a=inpAns(s,step)[0]||"";
+  const K="文化|法律|法令|条約|役所|役職|地位|制度|しくみ|一揆|戦い|争い|戦争|震災|大震災|事件|出来事|できごと|貿易|建物|お堂|倉|寺|神社|都|組合|村|むら|道具|武器|石器|器|人形|住まい|学問|宗派|教え|考え|絵|物語|劇|芸能|権利|税|改革|政治|政策|方針|制度|運動|宣言|要求|命令|組織|使節|書物|本|国|証明書|好景気|ききん|称号|古墳|街道";
+  const k=/だれ|誰|人物/.test(q)?"人の名前":(new RegExp("("+K+")(?:(?:のこと)?(?:を|は)[、]?(?:今の教科書では|日本では|一般的に|漢字で)?何と|の名(?:前)?は)").exec(q)||[])[1];
+  return k&&!a.includes(k)?`ここで聞いているのは、<b>${k==="人の名前"?k:k+"のよび名"}</b>だよ。`:"";
 }
 function esc(t){ return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
@@ -400,9 +410,10 @@ function rewind2(){ state.sel=[]; rewind(); }
 /* いくつかえらぶ問題（SC の cn・wn） */
 function toggleSel(idx){
   const n=selN(cur().s,state.step); state.sel=state.sel||[];
+  if((state.step===1?state.tried1:state.tried2).includes(idx)) return;  /* 地図の、まちがえた●は押せない */
   const k=state.sel.indexOf(idx);
   if(k>=0) state.sel.splice(k,1); else { if(state.sel.length>=n) return; state.sel.push(idx); }
-  document.querySelectorAll(".choice").forEach(b=>b.classList.toggle("picked", state.sel.includes(+b.dataset.idx)));
+  document.querySelectorAll(".choice,.mdot").forEach(b=>b.classList.toggle("picked", state.sel.includes(+b.dataset.idx)));
   const r=document.getElementById("res");
   r.innerHTML = state.sel.length===n ? `<button class="btn main" onclick="submitSel()">この${n}つでこたえる ▶</button>` : `<div class="small" style="margin-top:10px">あと${n-state.sel.length}つえらんでね</div>`;
 }
@@ -419,6 +430,7 @@ function submitSel(){
   tally(ok, step, ans, wrong.map(i=>list[i].note).filter(Boolean).join(" "));
   renderTop();
   document.querySelectorAll(".choice").forEach(b=>{ b.disabled=true; const i=+b.dataset.idx; if(sel.includes(i)){ b.classList.remove("picked"); b.classList.add(list[i].ok?(ok?"ok":"picked"):"ng"); } });
+  document.querySelectorAll(".mdot").forEach(b=>{ const i=+b.dataset.idx; if(sel.includes(i)){ b.classList.remove("picked"); b.classList.add(list[i].ok?(ok?"ok":"picked"):"ng"); } });
   if(ok){
     if(step===1 && s.why){ showRes(`<div class="result good"><div class="head">${first?"⭐ 正解！":"✅ こんどは正解！"}</div><div>…でも、まだ終わりじゃない。つぎの質問が来るぞ！</div></div><button class="btn main" onclick="toWhy()">つぎへ ▶</button>`); return; }
     finishScene(first, first ? "⭐ 見事！" : "✅ こんどは正解！"); return;
