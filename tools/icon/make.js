@@ -25,7 +25,13 @@ const root = path.resolve(__dirname, "../.."), at = f => path.join(root, f);
   head.writeUInt16LE(1, 10); head.writeUInt16LE(32, 12); head.writeUInt32LE(png.length, 14); head.writeUInt32LE(22, 18);
   fs.writeFileSync(at("favicon.ico"), Buffer.concat([head, png]));
   const emaki = fs.readFileSync(at("index.html"), "utf8").match(/<svg class="emaki"[\s\S]*?<\/svg>/)[0];
-  const ogp = fs.readFileSync(path.join(__dirname, "ogp.html"), "utf8").replace("<!--EMAKI-->", emaki);
+  // 絵巻のお城を、アイコンと同じお城に替える（夜空に深緑の屋根がしずまないよう、白いふちを付ける）
+  const shiro = svg.replace(/^[\s\S]*?<rect width="100"[^>]*>/, "").replace("</svg>", "");
+  const roofs = shiro.match(/<path d="[^"]*" fill="#17523a"\/>/g).slice(0, 2).join("").replace(/fill="#17523a"/g, 'fill="none" stroke="#fffdf7" stroke-width="3" stroke-linejoin="round"');
+  const oshiro = /<g transform="translate\(420 58\)">[\s\S]*?<\/g>/;
+  if (!oshiro.test(emaki)) throw new Error("絵巻のお城の書き方が変わった？");
+  const ogp = fs.readFileSync(path.join(__dirname, "ogp.html"), "utf8")
+    .replace("<!--EMAKI-->", emaki.replace(oshiro, `<g transform="translate(436 37) scale(1.15)">${roofs}${shiro}</g>`));
   fs.writeFileSync(at("ogp.png"), await shot(ogp, 1200, 630));
   await b.close();
 })().catch(e => { console.error(e); process.exit(1); });
