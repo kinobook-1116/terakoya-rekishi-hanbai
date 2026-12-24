@@ -2,7 +2,7 @@
 販売版の app.html と app-engine.js を作る。問題（const APP = {…}）は入れない（tools/export_app.py で書き出し、GAS が渡す）。
   python3 tools/build_app.py ../rekishi-game"""
 import os, re, sys
-from common import IMG_JS, late
+from common import IMG_JS, icons, late
 src = sys.argv[1] if len(sys.argv) > 1 else "../rekishi-game"
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 tpl = open(os.path.join(src, "kurofune.html"), encoding="utf-8").read()
@@ -12,6 +12,7 @@ head = re.sub(r'<script src="(cloud|admin)\.js[^"]*"></script>', "", head)
 # ならべかえの長い年代は折り返す（roju-junban.html にだけある直し。販売版は全ゲームで同じ画面を使う）
 head = head.replace("</style>", ".ordlist li .y{white-space:normal;flex:0 1 auto;max-width:60%;min-width:0;overflow-wrap:anywhere}\n</style>", 1)
 head = re.sub(r"<title>[^<]*</title>", "<title>寺子屋クエスト</title>", head)
+head = icons(head)
 wrap = re.search(r'<div class="wrap">.*?\n</div>\n', body, re.S).group(0)
 e = tpl.index("</script>", b)
 eng = "/* tools/build_app.py が作る（もとはゲーム館の kurofune.html）。直接直さない。問題（APP）は sim-loader.js が先に読みこむ */\n" + late(tpl[b:e])

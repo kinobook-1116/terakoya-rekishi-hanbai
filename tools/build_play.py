@@ -3,7 +3,7 @@
   python3 tools/build_play.py ../rekishi-game
 ゲーム館の drills/template.html を直したら、これをもう一度実行する。"""
 import os, re, shutil, sys
-from common import IMG_JS, late
+from common import IMG_JS, icons, late
 src = sys.argv[1] if len(sys.argv) > 1 else "../rekishi-game"
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 tpl = open(os.path.join(src, "drills", "template.html"), encoding="utf-8").read()
@@ -11,7 +11,7 @@ tpl = open(os.path.join(src, "drills", "template.html"), encoding="utf-8").read(
 head, body = tpl.split("</head>", 1)
 # <head>：ゲーム館のクラウド保存・管理画面は読まない
 head = re.sub(r'<script src="(cloud|admin)\.js[^"]*"></script>', "", head)
-head = head.replace("__TITLE__", "歴史ドリル")
+head = icons(head.replace("__TITLE__", "歴史ドリル"))
 style = head  # CSS はそのまま
 
 # 画面の本体（<div class="wrap">…）とエンジン（const APP = … から tf.js の前まで）を取り出す
@@ -68,7 +68,7 @@ window.HUB=(function(){
 """
 open(os.path.join(root, "play.html"), "w", encoding="utf-8").write(page)
 # 問題の入っていない部品をコピー（地図の形・分野の表・正誤問題の動き）
-for f in ("maps.js", "cats.js", "tf.js", "favicon.svg"):
+for f in ("maps.js", "cats.js", "tf.js"):
     shutil.copy(os.path.join(src, f), os.path.join(root, f))
 # つながりリレー（順番どおりに出す）は id が drill- で始まるときだけ動く。販売版の id は hanbai-drill-…
 tf = open(os.path.join(root, "tf.js"), encoding="utf-8").read()

@@ -3,14 +3,14 @@
   python3 tools/build_sim.py ../rekishi-game
 ゲーム館の sims/template.html を直したら、これをもう一度実行する。"""
 import os, re, shutil, sys
-from common import late
+from common import icons, late
 src = sys.argv[1] if len(sys.argv) > 1 else "../rekishi-game"
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 tpl = open(os.path.join(src, "sims", "template.html"), encoding="utf-8").read()
 
 head, body = tpl.split("</head>", 1)
 head = re.sub(r'<script src="(cloud|admin)\.js[^"]*"></script>', "", head)
-head = head.replace("__TITLE__", "相談役シミュレーション")
+head = icons(head.replace("__TITLE__", "相談役シミュレーション"))
 assert "__DATA__" not in head
 
 wrap = re.search(r'<div class="wrap">.*?\n</div>\n', body, re.S).group(0)
