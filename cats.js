@@ -149,7 +149,8 @@ window.CATS = {
       ["写真で見よう　明治", "sougou"],
       ["まちがいさがし・なかまはずれ", "sougou"],
       ["わたしはだれ？", "sougou"],
-      ["書いて覚えよう", "sougou"]
+      ["書いて覚えよう", "sougou"],
+      ["お雇い外国人", "bunka"]
     ],
     "taisho-demo.html": [
       ["大戦の前？中？あと？", "sougou"],

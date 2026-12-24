@@ -602,12 +602,36 @@ window.HUBKIT = (function () {
   /* 正解の一部だけ・名字だけ・名前だけで書いたとき（「東条」「総動員法」「秀吉」）。まちがいにも正解にも数えず、最後まで書いてもらう。
      「天皇」「条約」のようにどの答えにもつく言葉と、それだけで別の用語になる言葉はふつうに判定する（2026-12-22 Museの報告） */
   var GENERIC = /^(天皇|上皇|皇子|皇后|太子|将軍|大将軍|大名|幕府|朝廷|貴族|武士|農民|百姓|戦争|戦い|条約|改革|事件|運動|貿易|文化|時代|土器|石器|古墳|遺跡|貝塚|憲法|法律|法令|宣言|革命|一揆|仏教|物語|日記|政治|内閣|会議|同盟|連盟|制度|工業|工場|銀行|学校|航路|街道|城|寺|都|銅山|製鉄所|景気|特需|裁判|日本|中国|朝鮮|アメリカ|ロシア|ソ連|イギリス|フランス|経済|社会|世界|第一次|第二次|国際|大戦|世界大戦|平和|独立|使節団|藤原|源|平|北条|徳川|足利)$/;
-  window.HUBNEAR = function (ans, v, norm) {
+  /* 昔のよび名を書いたときは、まちがいにせず「今の教科書では？」と書き直してもらう（2026-12-24 木野さん「北支事変」）。答え→昔のよび名 */
+  var OLDNAME = { "日中戦争": /^(北支|支那|日支|日華)事変$|^日華戦争$/, "太平洋戦争": /^大東亜戦争$/ };
+  var NEARMSG = "👍 おしい！ そこまでは合っているよ。<b>とちゅうを略さず、全部</b>書いてみよう<span class='small'>（まちがいには数えないよ）</span>";
+  var SMALL = "ぁぃぅぇぉっゃゅょゎ", BIG = "あいうえおつやゆよわ";
+  function big(t) { return t.replace(/[ぁぃぅぇぉっゃゅょゎ]/g, function (c) { return BIG[SMALL.indexOf(c)]; }); }
+  function kata(c) { return String.fromCharCode(c.charCodeAt(0) + 0x60); }
+  function sizeMiss(list, v, norm) {
+    list = list || []; var bv = big(v);
+    if (list.some(function (a) { return norm(a) === v; })) return "";
+    for (var i = 0; i < list.length; i++) {
+      var n = norm(list[i]); if (n === v || big(n) !== bv) continue;
+      for (var k = 0; k < n.length && n[k] === v[k];) k++;
+      var now = v[k], ok = n[k]; if (String(list[i]).indexOf(kata(ok)) >= 0) { now = kata(now); ok = kata(ok); }
+      return SMALL.indexOf(v[k]) >= 0 ? "👍 おしい！ 小さい「" + now + "」ではなく、<b>大きい「" + ok + "」</b>だよ。もう一度書いてみよう<span class='small'>（まちがいには数えないよ）</span>"
+        : "👍 おしい！ 大きい「" + now + "」ではなく、<b>小さい「" + ok + "」</b>だよ。もう一度書いてみよう<span class='small'>（まちがいには数えないよ）</span>";
+    }
+    return "";
+  }
+  window.HUBNEAR = function (ans, v, norm, kana) {
+    window.HUBNEARMSG = NEARMSG;
+    var old = (ans || []).filter(function (a) { return OLDNAME[a] && OLDNAME[a].test(v); })[0];
+    if (old) { window.HUBNEARMSG = "📜 よく知っているね！ それは<b>昔のよび名</b>だよ。<b>今の教科書</b>では何とよぶ？ もう一度書いてみよう<span class='small'>（まちがいには数えないよ）</span>"; return true; }
+    /* 小さい字と大きい字だけのちがい（ポッダム宣言）。入試では×なので、正解にはせず、まちがいにも数えない（2026-12-24 木野さん） */
+    var sz = v ? sizeMiss(ans, v, norm) || sizeMiss(kana, v, norm) : "";
+    if (sz) { window.HUBNEARMSG = sz; return true; }
     if (!v || v.length < 2 || GENERIC.test(v) || !/[ァ-ヶ㐀-鿿]/.test(v)) return false;
     if (GL && GL.some(function (g) { return norm(String(g.w).replace(/（.*?）/g, "")) === v; })) return false;
     return (ans || []).some(function (a) { var n = norm(a); return n.length > v.length && n.indexOf(v) >= 0 && v.length * 4 >= n.length; });
   };
-  window.HUBNEARMSG = "👍 おしい！ そこまでは合っているよ。<b>とちゅうを略さず、全部</b>書いてみよう<span class='small'>（まちがいには数えないよ）</span>";
+  window.HUBNEARMSG = NEARMSG;
   window.NOHIT = function (a, v) { return NOHITS.some(function (p) { return p[0].test(a) && p[1].test(v); }); };
 
   /* ---------- 「次へ」などをダブルタップしたとき、2回目のタップで次の問題の選択肢をえらんでしまわないようにする（2026-12-22） ---------- */

@@ -8,8 +8,8 @@
 import json, os, re, sys
 src = sys.argv[1] if len(sys.argv) > 1 else "../rekishi-game"
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# 中身を木野さんが確かめたシミュ（2026-12-18 天下統一の相談役をローンチOK）
-OK_SIMS = {"sim-tenka"}
+# 中身を木野さんが確かめたシミュ（2026-12-18 天下統一の相談役をローンチOK、2026-12-24 飛鳥・奈良）
+OK_SIMS = {"sim-tenka", "sim-asuka", "sim-nara"}
 
 idx = open(os.path.join(src, "index.html"), encoding="utf-8").read()
 DATA = json.loads(re.search(r"const DATA=(\{.*?\});\n", idx).group(1))
