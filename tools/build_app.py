@@ -24,7 +24,7 @@ page = head + """<script src="config.js"></script><script src="auth.js"></script
 <body>
 <a href="index.html" id="hub-back" style="display:block;background:#1d3557;color:#fff;font:700 15px/1 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;padding:12px 16px;text-decoration:none">← ホームにもどる</a>
 <script>
-/* 販売版では回答をどこにも送らない。ゲーム館の HUB と同じ形の記録を作って、相棒とコインにだけわたす */
+/* 販売版では、ここから回答を送らない（ゲーム館の HUB と同じ形の記録を作って、相棒とコインにわたすだけ）。だれの分か残さない、数だけの集計は stat.js */
 window.HUB=(function(){
   var tries={}, sid=Date.now().toString(36);
   function strip(s){ if(s===undefined||s===null) return ""; var d=document.createElement("div"); d.innerHTML=String(s); return (d.textContent||"").replace(/\\s+/g," ").trim().slice(0,400); }
@@ -38,7 +38,7 @@ window.HUB=(function(){
 window.GAME_ENGINE="app-engine.js";
 </script>
 <script src="buddy.js"></script><script src="hubkit.js"></script><script src="imgsrc.js"></script><script src="photos.js"></script><script src="items.js"></script><script src="cats.js"></script><script src="maps.js"></script>
-""" + wrap + """<script src="nav.js"></script><script src="report.js"></script><script src="sim-loader.js"></script>
+""" + wrap + """<script src="nav.js"></script><script src="report.js"></script><script src="stat.js"></script><script src="sim-loader.js"></script>
 </body>
 </html>
 """
