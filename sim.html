@@ -119,7 +119,11 @@ th{background:#f6ecda;font-weight:800}
 .mapbox svg{display:block;width:100%;height:auto;max-height:max(300px,calc(100vh - 260px));overflow:visible}
 .mapbox .sea{fill:#cfe6f2}.mapbox .land path{fill:#f6efdf;stroke:#b9ad95;stroke-width:1.2}.mapbox .lake{fill:#cfe6f2;stroke:#9cc3d8;stroke-width:1.2}.mapbox .pf path,.mapbox path.pf{fill:#f6efdf;stroke:#b9ad95;stroke-width:1.2}
 .mdot{cursor:pointer}.mdot .hit{fill:transparent}.mdot .dot{fill:#e3a72f;stroke:#fff;stroke-width:5}
-.marea .ahit{fill:transparent;stroke:transparent;stroke-width:44;pointer-events:all}.marea .aline{fill:rgba(227,167,47,.18);stroke:#d18f14;stroke-width:6;stroke-dasharray:14 9;pointer-events:none}.marea.ok .aline{fill:rgba(47,143,91,.25);stroke:#2f8f5b}.marea.ng .aline{fill:rgba(200,70,58,.2);stroke:#c8463a}
+.marea path{transition:fill .12s,stroke .12s}.marea .aline{fill:rgba(110,116,128,.16);stroke:#8b919c;stroke-width:4;stroke-linejoin:round;pointer-events:all}.marea .aland{fill:#c9ccd2;stroke:#8b919c;stroke-width:1.2;pointer-events:none}
+@media(hover:hover){.marea:not(.ng):not(.ok):hover .aline{fill:rgba(74,139,200,.25);stroke:#3f7fbd}.marea:not(.ng):not(.ok):hover .aland{fill:#a9cdec}}
+.marea.hov:not(.ng):not(.ok) .aline{fill:rgba(74,139,200,.25);stroke:#3f7fbd}.marea.hov:not(.ng):not(.ok) .aland{fill:#a9cdec}
+.marea.picked:not(.ng):not(.ok) .aline{fill:rgba(255,204,0,.38);stroke:#c98a00;stroke-width:7}.marea.picked:not(.ng):not(.ok) .aland{fill:#ffd21f;stroke:#a87400}
+.marea.ok .aline{fill:rgba(47,143,91,.25);stroke:#2f8f5b;stroke-width:6}.marea.ok .aland{fill:#8fd0a8}.marea.ng .aline{fill:rgba(200,70,58,.2);stroke:#c8463a}.marea.ng .aland{fill:#eeb0a9}.marea .mlab{font-size:32px}
 .mdot:hover .dot{fill:#c98a14}.mlab{font:800 26px "M PLUS 1p",sans-serif;fill:#2b2622;paint-order:stroke;stroke:#fff;stroke-width:7;display:none;pointer-events:none}
 .mdot.picked .dot{fill:var(--navy);stroke:#ffd45e;stroke-width:8}.mdot.ok .dot{fill:#2f8f5b}.mdot.ng .dot{fill:#c8463a}.mdot.ng{cursor:default}.mdot.ok .mlab,.mdot.ng .mlab{display:block}.mdot.ok .mlab{fill:#2f8f5b}.mdot.ng .mlab{fill:#c8463a}
 .hintbtn{display:inline-block;margin:6px 0 2px;background:#fff;border:2px solid var(--gold);color:#7a5a12;border-radius:999px;padding:5px 14px;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer}
