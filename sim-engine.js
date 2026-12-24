@@ -89,7 +89,15 @@ function mapHTML(list, mp, tried, handler){
   const hitR=i=>XY.reduce((r,q,j)=>(j===i||!q)?r:Math.min(r,Math.hypot(q[0]-XY[i][0],q[1]-XY[i][1])/2),36);
   const dots=list.map((x,i)=>{ const p=mp.p[x.t]; if(!p) return ""; const [X,Y]=XY[i]; const t=tried.includes(i);
     return `<g class="mdot${t?" ng":""}" data-idx="${i}" onclick="${handler}(${i})"><circle cx="${X}" cy="${Y}" r="${Math.max(16,hitR(i))}" class="hit"/><circle cx="${X}" cy="${Y}" r="16" class="dot"/><text class="mlab" x="${X+(X>620?-24:24)}" y="${Y+9}" text-anchor="${X>620?"end":"start"}">${x.t}</text></g>`; }).join("");
-  return `<div class="mapbox"><svg viewBox="0 0 ${B.w} ${B.h}" xmlns="http://www.w3.org/2000/svg">${B.svg}${dots}</svg></div><div class="small" style="text-align:center">●をタップしてこたえよう</div>`;
+  /* 線で囲んだ島のまとまりを押す地図（SIMMAPS の area。2026-12-24 木野さん） */
+  const areas=!B.area?"":list.map((x,i)=>{ const pts=B.area[x.t], p=mp.p[x.t]; if(!pts||!p) return ""; const [X,Y]=XY[i], d=areaPath(mp.b,pts), R=X>620;
+    return `<g class="mdot marea${tried.includes(i)?" ng":""}" data-idx="${i}" onclick="${handler}(${i})"><path d="${d}" class="ahit"/><path d="${d}" class="aline"/><text class="mlab" x="${X}" y="${Y+9}" text-anchor="${R?"end":X<200?"start":"middle"}">${x.t}</text></g>`; }).join("");
+  return `<div class="mapbox"><svg viewBox="0 0 ${B.w} ${B.h}" xmlns="http://www.w3.org/2000/svg">${B.svg}${B.area?areas:dots}</svg></div><div class="small" style="text-align:center">${B.area?"線で囲んだ島":"●"}をタップしてこたえよう</div>`;
+}
+/* 点をなめらかにつないだ、閉じた線 */
+function areaPath(b,pts){
+  const P=pts.map(p=>mapXY(b,p[0],p[1])), n=P.length, at=i=>P[(i+n)%n], f=v=>Math.round(v);
+  return "M"+f(P[0][0])+","+f(P[0][1])+P.map((p,i)=>{ const a=at(i-1),c=at(i+1),d=at(i+2); return "C"+f(p[0]+(c[0]-a[0])/6)+","+f(p[1]+(c[1]-a[1])/6)+" "+f(c[0]-(d[0]-p[0])/6)+","+f(c[1]-(d[1]-p[1])/6)+" "+f(c[0])+","+f(c[1]); }).join("")+"Z";
 }
 /* 見せるだけの地図（SC の smap） */
 function showMap(mp){
