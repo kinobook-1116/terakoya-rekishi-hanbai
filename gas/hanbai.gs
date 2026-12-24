@@ -741,10 +741,10 @@ function paid(s) {
    届いた分は「集計まち」に1行ずつ足し、rollStats が1時間ごと（と、管理人が開いたとき）に数を足し合わせて、もとの行を消す。
    ここで失敗しても、ログイン・問題・保存・支払いには関係しない */
 var STAT_COLS = {
-  "集計まち": ["日付", "だれが（free 無料／paid 申し込みずみ）", "中身"],
+  "集計まち": ["日付", "だれが（free 無料／paid 申し込み済み）", "中身"],
   "日ごと": ["日付", "だれが", "人数", "ドリル（回）", "相談役（回）", "ゲーム（回）", "答えた数", "正解した数"],
   "相談役": ["相談役", "だれが", "場面の番号", "題名", "場面", "いまここにいる人数"],
-  "問題": ["ゲーム", "ステージ・章", "問題", "段階", "1回目に答えた数", "正解した数", "正答率（%）"]
+  "問題": ["ゲーム", "ステージ・章", "問題", "段階", "はじめて答えた数", "正解した数", "正答率（%）", "「わからない」の数", "ヒントを見た数"]
 };
 var STAT_MAX_Q = 10000;  // 「問題」の行の上限（いたずらでふくらまないように）
 var STAT_PER_USER = 300; // 1人が6時間に送れる回数（数えるのはキャッシュの中だけで、残さない）
@@ -761,7 +761,7 @@ function statAdd(s, req) {
 }
 /* 文字のまま入れる（日付や式に変わらないように） */
 function statText(v) { return "'" + v; }
-/* 決まった形のものだけを通す。n その日はじめての端末か / p 遊んだ回数 / q 問題ごとの1回目 / s 相談役で進んだところ */
+/* 決まった形のものだけを通す。n その日はじめての端末か / p 遊んだ回数 / q 問題ごとの、はじめて解いたときの○×・わからない・ヒント / s 相談役で進んだところ */
 function statClean(d) {
   if (!d || typeof d !== "object") return null;
   function t(v, max) { return String(v == null ? "" : v).slice(0, max); }
@@ -769,7 +769,7 @@ function statClean(d) {
   function pos(v) { return v === "done" || v === "" || (typeof v === "number" && v >= 0 && v <= 200 && v % 1 === 0); }
   var p = d.p || {}, o = { n: d.n ? 1 : 0, p: {}, q: [], s: [] };
   ["drill", "sim", "game"].forEach(function (x) { o.p[x] = Math.max(0, Math.min(20, Math.floor(+p[x]) || 0)); });
-  (Array.isArray(d.q) ? d.q : []).slice(0, 40).forEach(function (x) { if (Array.isArray(x) && id(x[0]) && x[2]) o.q.push([x[0], t(x[1], 80), t(x[2], 170), t(x[3], 20), x[4] ? 1 : 0]); });
+  (Array.isArray(d.q) ? d.q : []).slice(0, 40).forEach(function (x) { if (Array.isArray(x) && id(x[0]) && x[2]) o.q.push([x[0], t(x[1], 80), t(x[2], 170), t(x[3], 20), x[4] ? 1 : 0, x[5] ? 1 : 0, x[6] ? 1 : 0]); });
   (Array.isArray(d.s) ? d.s : []).slice(0, 5).forEach(function (x) { if (Array.isArray(x) && id(x[0]) && pos(x[2]) && pos(x[4]) && x[4] !== "") o.s.push([x[0], t(x[1], 60), x[2], t(x[3], 100), x[4], t(x[5], 100)]); });
   return o.n || o.q.length || o.s.length || o.p.drill || o.p.sim || o.p.game ? o : null;
 }
@@ -796,7 +796,7 @@ function rollStats_() {
     r[2] += d.n; r[3] += d.p.drill; r[4] += d.p.sim; r[5] += d.p.game;
     d.q.forEach(function (x) {
       r[6]++; r[7] += x[4];
-      var q = qs.at(x.slice(0, 4), [0, 0, 0], STAT_MAX_Q); if (q) { q[4]++; q[5] += x[4]; q[6] = Math.round(q[5] / q[4] * 100); }
+      var q = qs.at(x.slice(0, 4), [0, 0, 0, 0, 0], STAT_MAX_Q); if (q) { q[4]++; q[5] += x[4]; q[7] += x[5]; q[8] += x[6]; q[6] = Math.round(q[5] / q[4] * 100); }
     });
     /* 前にいた場面から1人へらし、いまの場面に1人足す → やめた人は、最後にいた場面に残る */
     d.s.forEach(function (x) {
@@ -815,17 +815,19 @@ function rollStats_() {
   SpreadsheetApp.flush();
 }
 
-/* 管理人の画面に返す：30日分の日ごと・相談役・正答率の低い問題（STAT_MIN 回より少ない問題は、まだ何とも言えないので出さない） */
+/* 管理人の画面に返す：30日分の日ごと・相談役・正答率の低い問題・解きにくそうな問題（「わからない」とヒントが多い）（STAT_MIN 回より少ない問題は、まだ何とも言えないので出さない） */
 var STAT_MIN = 5;
 function statView() {
   if (!cfg("STAT_SHEET")) return { ok: false, err: "nostat" };
   try { rollStats(); } catch (x) { Logger.log(x); }
-  var ss = SpreadsheetApp.openById(cfg("STAT_SHEET")), tz = ss.getSpreadsheetTimeZone(), from = addDays(today(), -29), qs = statRows(ss, "問題");
+  var ss = SpreadsheetApp.openById(cfg("STAT_SHEET")), tz = ss.getSpreadsheetTimeZone(), from = addDays(today(), -29), qs = statRows(ss, "問題"), many = qs.filter(function (r) { return r[4] >= STAT_MIN; });
+  function hard(r) { return (r[7] + r[8]) / r[4]; }
   return {
     ok: true, today: today(), url: ss.getUrl(), min: STAT_MIN, total: qs.length,
     days: statRows(ss, "日ごと").map(function (r) { r[0] = cellDay(r[0], tz); return r; }).filter(function (r) { return r[0] >= from; }),
     sims: statRows(ss, "相談役").filter(function (r) { return r[5] > 0; }),
-    qs: qs.filter(function (r) { return r[4] >= STAT_MIN; }).sort(function (a, b) { return a[5] / a[4] - b[5] / b[4] || b[4] - a[4]; }).slice(0, 100)
+    qs: many.slice().sort(function (a, b) { return a[5] / a[4] - b[5] / b[4] || b[4] - a[4]; }).slice(0, 100),
+    hard: many.filter(hard).sort(function (a, b) { return hard(b) - hard(a) || b[4] - a[4]; }).slice(0, 100)
   };
 }
 /* はじめに1回だけ手で実行する：集計のスプレッドシート（共有しない）と、1時間ごとの rollStats を用意する。何回実行してもよい */

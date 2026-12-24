@@ -1,5 +1,5 @@
 /* 利用状況の集計を送る（play.html・sim.html・app.html で読む。2026-12-25 木野さん）。
-   送るのは数だけ：その日はじめての端末か、遊んだ回数、問題ごとの1回目の○×、相談役でいまいる場面。
+   送るのは数だけ：その日はじめての端末か、遊んだ回数、はじめて解いたときの問題ごとの○×・「わからない」・ヒント、相談役でいまいる場面。
    答えの文・メールアドレス・名前は送らない。GAS（hanbai.gs の stat）も、だれの分かを書かずに足し合わせる。
    うまく送れなくても何もしない（遊ぶこと・クラウド保存のじゃまをしない）。古い GAS のあいだは、捨てるだけ。
    端末に残す印 hanbai-stat:<メール> は、同じ人を二重に数えないため（day 最後に数えた日、k 無料か、s 相談役ごとの場面） */
@@ -14,7 +14,7 @@
   function jst() { return new Date(Date.now() + 324e5).toISOString().slice(0, 10); }
   function cut(t, n) { t = String(t || "").replace(/\s+/g, " ").trim(); if (t.length <= n) return t; for (var h = 0, i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return t.slice(0, n) + "…" + h.toString(36).slice(0, 5); } // 長い問題は頭だけ。後ろがちがう問題とまざらない印を付ける
   function plain(h) { var d = document.createElement("div"); d.innerHTML = String(h || ""); [].forEach.call(d.querySelectorAll("rt,rp"), function (x) { x.remove(); }); return d.textContent || ""; }
-  /* 無料の人か、申し込みずみ（名簿で配った人も）か。ホームが GAS から受け取った返事を見る */
+  /* 無料の人か、申し込み済み（名簿で配った人も）か。ホームが GAS から受け取った返事を見る */
   function kind(m) {
     try { var i = JSON.parse(sessionStorage.getItem("hanbai-info") || "null"); if (i && i.email === email() && i.plan) m.k = /^(life|month|pass|some)$/.test(i.plan.kind) ? "paid" : "free"; } catch (e) { }
     return m.k || "free";
@@ -29,10 +29,15 @@
     var m = mark();
     if (m.day !== jst()) { m.day = jst(); if (save(m)) wait.n = 1; } // 印を残せない端末は、毎回「はじめて」になるので数えない
     if (!played) { played = true; if (!reloaded()) wait.p[type] = (wait.p[type] || 0) + 1; }
-    /* 正答率は、ふつうに遊んだときの1回目だけ（復習と苦手だけは、まちがえた問題ばかりなので入れない） */
-    if (r.first && !r.review && o.step !== "4択で再挑戦" && r.game && (o.ok === true || o.ok === false)) wait.q.push([r.game.replace(/^hanbai-/, ""), cut(plain(o.sec), 70), cut(plain(o.q), 160), o.step || "", o.ok ? 1 : 0]);
+    /* 正答率は、その人がはじめて解いたときの1回だけ（くり返し解くと高くなるため）。復習と苦手だけは、まちがえた問題ばかりなので入れない */
+    if (r.first && !r.review && o.step !== "4択で再挑戦" && r.game && (o.ok === true || o.ok === false)) wait.q.push([r.game.replace(/^hanbai-/, ""), cut(plain(o.sec), 70), cut(plain(o.q), 160), o.step || "", o.ok ? 1 : 0, /^（わからない）$/.test(o.ans || "") ? 1 : 0, hinted(o.note) ? 1 : 0]);
     if (wait.q.length >= EACH) send(false);
   }
+  /* ヒントを開いたか。ドリルの記述は、1個目のヒントがはじめから出ているので、2個目から数える */
+  function hinted(n) { n = String(n || ""); return /ヒントを見た|ヒント[1-9]まで見た|ヒント([2-9]|\d\d)個目/.test(n); }
+  /* はじめて解いた問題か：復習の記録（hubkit.js。別の端末の分もクラウドから入る）が、いまの1回だけなら、はじめて */
+  function strip(s) { var d = document.createElement("div"); d.innerHTML = String(s == null ? "" : s); return (d.textContent || "").replace(/\s+/g, " ").trim().slice(0, 400); }
+  function firstEver(g, o) { var x = null; try { x = JSON.parse(localStorage.getItem("hanbai-review:" + email()) || "{}")[[g, strip(o.sec), strip(o.q), o.step || ""].join("|")]; } catch (e) { } return !x || !(x.n > 1); }
   /* 読みこみ直しただけのときは、遊んだ回数に入れない */
   function reloaded() { try { return performance.getEntriesByType("navigation")[0].type === "reload"; } catch (e) { return false; } }
 
@@ -44,7 +49,7 @@
       o = o || {}; var g = window.SIM_GAME || "", rv = /[?&](review=1|mix=nigate)/.test(location.search) || o.mode === "復習";
       if (type === "drill") { var st = typeof S !== "undefined" && S && APP.stages[S.si]; g = (st && st._game) || (window.APP_DATA && APP_DATA.id) || ""; if (st && st._sec && o.sec === st.name) o = Object.assign({}, o, { sec: st._sec }); }
       var key = [g, o.sec, o.q, o.step || ""].join("|"), first = !seen[key]; seen[key] = 1;
-      answered(o, { game: g, first: first, review: rv });
+      answered(o, { game: g, first: first && firstEver(g, o), review: rv });
       if (type === "sim" && !rv) simDone();
     } catch (e) { }
     return out;

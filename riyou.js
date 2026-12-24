@@ -1,7 +1,7 @@
 /* 管理人の「利用状況」の画面（#riyou）。見えるのは、シート「設定」の「管理人」に書いた人だけ（GAS がそのつど確かめる）。
    出るのは足し合わせた数だけで、だれの記録かはわからない。数えるのは stat.js、足し合わせるのは hanbai.gs の rollStats */
 (function () {
-  var admin = false, known = false, data = null, who = "free";
+  var admin = false, known = false, data = null, who = "free", order = "qs";
   var GAME = { drill: "ドリル", sim: "相談役", game: "ゲーム" };
   function $(id) { return document.getElementById(id); }
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -33,13 +33,14 @@
     var max = Math.max.apply(null, days.map(plays).concat([1]));
     $("riyouview").innerHTML = '<div class="ry"><p style="margin:0 0 6px"><a href="#home" class="small">← ホーム</a></p><h2>📊 利用状況</h2>' +
       '<p class="small" style="margin:0">だれの記録かは残していません。人数は端末の数なので、2台で遊ぶ人は2人に数えます。管理人の分は入りません。</p>' +
-      '<div class="ry-t"><button type="button" data-w="free" aria-pressed="' + (who === "free") + '">無料の人</button><button type="button" data-w="paid" aria-pressed="' + (who === "paid") + '">申し込みずみの人</button></div>' +
+      '<div class="ry-t"><button type="button" data-w="free" aria-pressed="' + (who === "free") + '">無料の人</button><button type="button" data-w="paid" aria-pressed="' + (who === "paid") + '">申し込み済みの人</button></div>' +
       '<h3 style="margin-top:14px">きょう</h3><div class="ry-n"><div>人数<b>' + t[2] + '人</b></div><div>遊んだ回数<b>' + plays(t) + '回</b></div><div>正答率<b>' + pct(t[7], t[6]) + "</b></div></div>" +
       "<h3>1日ごと（30日分）</h3>" + (days.length ? '<div class="ry-w"><table><tr><th>日</th><th>遊んだ回数</th><th class="num">回</th><th class="num">人数</th><th class="num">正答率</th></tr>' + days.map(function (r) {
         return "<tr title=\"" + Object.keys(GAME).map(function (k, i) { return GAME[k] + r[3 + i] + "回"; }).join("・") + '"><td>' + md(r[0]) + "</td>" + bar(plays(r), max) + '<td class="num">' + plays(r) + '</td><td class="num">' + r[2] + '</td><td class="num">' + pct(r[7], r[6]) + "</td></tr>";
       }).join("") + "</table></div>" : '<p class="small">まだ記録がありません。</p>') +
-      "<h3>相談役：どこでやめたか</h3>" + sims() + "<h3>正答率の低い問題（全員）</h3>" + qs() +
+      "<h3>相談役：どこでやめたか</h3>" + sims() + "<h3>みんなが苦手な問題（無料の人も申し込み済みの人も）</h3>" + qs() +
       '<p class="small" style="margin-top:16px">全部の数は<a href="' + esc(data.url) + '" target="_blank" rel="noopener">集計のシート</a>にあります。</p></div>';
+    $("riyouview").querySelectorAll("[data-o]").forEach(function (b) { b.onclick = function () { order = b.dataset.o; var y = window.scrollY; draw(); window.scrollTo(0, y); }; });
     $("riyouview").querySelectorAll("[data-w]").forEach(function (b) { b.onclick = function () { who = b.dataset.w; draw(); }; });
   }
   function sims() {
@@ -53,10 +54,13 @@
     }).join("") + '<p class="small" style="margin:6px 0 0">いま遊んでいるとちゅうの人も、最後に見ていた場面に入ります。</p>';
   }
   function qs() {
-    if (!data.qs.length) return '<p class="small">まだ' + data.min + "回以上答えられた問題がありません。</p>";
-    return '<p class="small" style="margin:0">' + data.min + "回以上答えられた問題を、低い順に100問まで。1回目の答えだけで、復習は入りません。</p>" + '<div class="ry-w"><table><tr><th>問題</th><th class="num">正答率</th><th class="num">答えた数</th></tr>' + data.qs.map(function (r) {
-      return "<tr><td>" + esc(r[2]) + '<span class="sub">' + esc(name(r[0]) + "・" + r[1] + (r[3] ? "・" + r[3] : "")) + '</span></td><td class="num">' + pct(r[5], r[4]) + '</td><td class="num">' + r[4] + "</td></tr>";
-    }).join("") + "</table></div>";
+    var list = data[order], hard = order === "hard";
+    return '<div class="ry-t"><button type="button" data-o="qs" aria-pressed="' + !hard + '">間違いが多い順</button><button type="button" data-o="hard" aria-pressed="' + hard + '">解きにくそうな順</button></div>' +
+      '<p class="small" style="margin:0">' + (hard ? "「わからない」を押した人と、ヒントを見た人の割合が高い順です。" : "正答率の低い順です。") + data.min + "人以上が答えた問題を100問まで。はじめて解いたときの答えだけを数えます。</p>" +
+      (!list.length ? '<p class="small">まだ、' + data.min + "人以上が答えた問題" + (hard ? "で、「わからない」やヒントの記録があるもの" : "") + "がありません。</p>" :
+      '<div class="ry-w"><table><tr><th>問題</th><th class="num">正答率</th><th class="num">わから<br>ない</th><th class="num">ヒント</th><th class="num">人数</th></tr>' + list.map(function (r) {
+        return "<tr><td>" + esc(r[2]) + '<span class="sub">' + esc(name(r[0]) + "・" + r[1] + (r[3] ? "・" + r[3] : "")) + '</span></td><td class="num">' + pct(r[5], r[4]) + '</td><td class="num">' + pct(r[7], r[4]) + '</td><td class="num">' + pct(r[8], r[4]) + '</td><td class="num">' + r[4] + "</td></tr>";
+      }).join("") + "</table></div>");
   }
   /* ゲームの id → 読める名前（ドリルは時代の名前、相談役・ゲームは一覧の題名） */
   function name(id) {
