@@ -26,6 +26,8 @@ eng = eng.replace('decodeURIComponent(location.pathname.split("/").pop()||"")', 
 eng = eng.replace('href="?cat=${c}"', 'href="?era=${ERA}&cat=${c}"')
 eng = eng.replace("__ID__", "")
 eng = eng.replace('const GAME_ID="";', 'const GAME_ID=APP.id;')
+# 正誤のステージにまざる記述（opts がない）でも、「稼げる問題の数」を数えられるように（ゲーム館で直ったら何もしない）
+eng = eng.replace('if(st.type==="tf") return st.qs.map(q=>[K(q.q+"（"', 'if(st.type==="tf") return st.qs.map(q=>!q.opts?[K(TQ(st,q),"記述")]:[K(q.q+"（"')
 eng = late(eng)
 # 1問ずつ出す（復習・まぜて出題）とき、記録の key をもとのステージの問題全部を見て決める（ゲーム館の sougou.html と同じ）
 PQ = "(st.qs.filter(x=>(x.q||st.ask)===(q.q||st.ask)).length>1"

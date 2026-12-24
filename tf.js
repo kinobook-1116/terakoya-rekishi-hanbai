@@ -1,6 +1,7 @@
 /* 正誤問題（tf）：選択肢が説明文。1つ／2つ／全て／誤りを選ぶ。app系エンジン（ドリル・総合テスト）で使う
    q: {q:"正しいものを2つえらぼう", opts:[文...], ans:[正解の番号...], exp:"説明"}
-   組み合わせ（q.m がある問題。2026-12-24 木野さん「門前町と寺社の組み合わせ」）：q.m＝左の言葉、opts＝右の言葉（余る誤答もふくむ）、ans[k]＝左 m[k] に合う opts の番号、mn＝下に出す注 */
+   組み合わせ（q.m がある問題。2026-12-24 木野さん「門前町と寺社の組み合わせ」）：q.m＝左の言葉、opts＝右の言葉（余る誤答もふくむ）、ans[k]＝左 m[k] に合う opts の番号、mn＝下に出す注
+   記述（q.choices がある問題。2026-12-24 木野さん「金肥は難問。記述問題」）：ドリルの「書いてみよう」と同じ形 {q, ans:[答え…], kana:[読み…], choices:[正解, 誤答…], exp} をまぜると、その問題だけ書いて答える */
 (function(){
   if(typeof ICON==="undefined") return;
   ICON.tf="⭕"; KIND.tf="正誤問題"; if(typeof HOW!=="undefined") HOW.tf="説明文を読んで、正しいもの（または誤っているもの）をえらぼう。いくつえらぶかは、問題文をよく読もう。";
@@ -47,8 +48,11 @@
     else { S.total++; S.miss.push({si:S.si,q:q.q+"<br><span class='small'>"+q.m.join("・")+"</span>",a:pairsOf(q).join("<br>")}); header(); }
     stepDone(); mDraw(); finish(st,q,ok);
   }
+  /* 記述がまざるステージ：書いて答える問題は「書いてみよう」の画面で出し、次の問題でこちらにもどる */
+  var typeDraw=window.drawType;
+  if(typeDraw) window.drawType=function(st){ if(st.type==="tf"&&!st.qs[S.qs[S.qk]].choices) return drawTf(st); return typeDraw(st); };
   window.drawTf=function(st){
-    var q=st.qs[S.qs[S.qk]]; S.po=shuffle(q.opts.map(function(x,i){return i;})); S.sel=[]; S.tfDone=false; S.tfMiss=false;
+    var q=st.qs[S.qs[S.qk]]; if(q.choices&&typeDraw) return typeDraw(st); S.po=shuffle(q.opts.map(function(x,i){return i;})); S.sel=[]; S.tfDone=false; S.tfMiss=false;
     var qr=window.HUBKIT&&HUBKIT.qrate?HUBKIT.qrate({game:st._game,sec:st._sec||st.name,q:tfKey(q),kind:"正誤"}):"";
     app.innerHTML='<div class="card"><div class="small">'+(S.qk+1)+' / '+st.qs.length+'</div>'+(relay(st)&&q.f?'<div class="rtag">'+q.f+'</div>':'')+
       (q.fig?'<div class="fig">'+q.fig+'</div>':'')+(q.img&&typeof pic==="function"?pic(q.img,q.cap):'')+'<div class="q">'+q.q.replace(/(正しいもの|誤っているもの|ではないもの|2つ|すべて)/g,'<span class="tfq">$1</span>')+'</div>'+qr+

@@ -109,7 +109,7 @@ function stageKeys(st){
   if(st.type==="pick") return st.qs.map(q=>[K(pickQ(st,q))]);
   if(st.type==="flow") return st.qs.map(q=>q.items.map((x,n)=>K("流れ「"+q.items.join("→")+"」の"+(n+1)+"番目")));
   if(st.type==="type") return st.qs.map(q=>[K(TQ(st,q),"記述")]);
-  if(st.type==="tf") return st.qs.map(q=>[K(q.q+"（"+q.opts.slice().sort().join("／").slice(0,160)+"）")]);
+  if(st.type==="tf") return st.qs.map(q=>!q.opts?[K(TQ(st,q),"記述")]:[K(q.q+"（"+q.opts.slice().sort().join("／").slice(0,160)+"）")]);
   return [];
 }
 function earnBadge(stages,long){ try{ return window.HUBKIT&&HUBKIT.earnBadge?HUBKIT.earnBadge([].concat(...stages.map(stageKeys)),long):""; }catch(e){ return ""; } }
