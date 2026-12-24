@@ -91,6 +91,11 @@ function mapHTML(list, mp, tried, handler){
     return `<g class="mdot${t?" ng":""}" data-idx="${i}" onclick="${handler}(${i})"><circle cx="${X}" cy="${Y}" r="${Math.max(16,hitR(i))}" class="hit"/><circle cx="${X}" cy="${Y}" r="16" class="dot"/><text class="mlab" x="${X+(X>620?-24:24)}" y="${Y+9}" text-anchor="${X>620?"end":"start"}">${x.t}</text></g>`; }).join("");
   return `<div class="mapbox"><svg viewBox="0 0 ${B.w} ${B.h}" xmlns="http://www.w3.org/2000/svg">${B.svg}${dots}</svg></div><div class="small" style="text-align:center">●をタップしてこたえよう</div>`;
 }
+/* 見せるだけの地図（SC の smap） */
+function showMap(mp){
+  const B=mapBase(mp.b); if(!B) return "";
+  return `<div class="mapbox" style="margin-bottom:12px"><svg viewBox="0 0 ${B.w} ${B.h}" xmlns="http://www.w3.org/2000/svg">${B.svg}${Object.values(mp.p).map(p=>{ const [X,Y]=mapXY(mp.b,p[0],p[1]); return `<g class="mdot show"><circle cx="${X}" cy="${Y}" r="18" class="dot"/></g>`; }).join("")}</svg></div>`;
+}
 function stepList(s, step){ return step===1 ? s.choices : s.why.choices; }
 function stepInput(s, step){ return step===1 ? s.in1 : s.why.input; }
 function SCQ(step){ return SCQof(cur(),step); }
@@ -124,7 +129,7 @@ function sceneHTML(){
   const body = step===1&&s.match1 ? `<div id="mpArea">${matchHTML(s)}</div>` : useInput ? inputHTML() : (mp ? mapHTML(list, mp, tried, step===1?"pick":"pickWhy") : `<div>${choicesHTML(list, order, tried, step===1?"pick":"pickWhy")}</div>`);
   let top;
   if(step===1){
-    top = `<div class="q">${s.q}${selN(s,1)>1&&!useInput&&!s.match1?` <span class="tag">${selN(s,1)}つえらぶ</span>`:""}${useInput?' <span class="tag">✍️ 書いてこたえる</span>':''}</div>`;
+    top = `${s.map0?showMap(s.map0):""}<div class="q">${s.q}${selN(s,1)>1&&!useInput&&!s.match1?` <span class="tag">${selN(s,1)}つえらぶ</span>`:""}${useInput?' <span class="tag">✍️ 書いてこたえる</span>':''}</div>`;
   }else{
     const oks = s.choices.filter(x=>x.ok).map(x=>x.t), okc = {t:oks.join(oks.every(t=>t.length<7)?"と":"」と「")};   /* 複数えらぶ場面は「広島と長崎」のように全部出す（2026-12-24 木野さん） */
     top = `<div class="adopted">${s.match1?`✅ 正解は「${okMatch(s)}」！`:s.cq?`✅ 正解は「${okc.t}」！`:`✅ あなたのこたえ「${okc.t}」が${adp(s)}た！`}</div>
