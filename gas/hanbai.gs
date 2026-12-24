@@ -742,7 +742,7 @@ function paid(s) {
    ここで失敗しても、ログイン・問題・保存・支払いには関係しない */
 var STAT_COLS = {
   "集計まち": ["日付", "だれが（free 無料／paid 申し込み済み）", "中身"],
-  "日ごと": ["日付", "だれが", "人数", "ドリル（回）", "相談役（回）", "ゲーム（回）", "答えた数", "正解した数"],
+  "日ごと": ["日付", "だれが", "人数", "ドリル（回）", "相談役（回）", "ゲーム（回）", "答えた数", "正解した数", "はじめてログインした端末"],
   "相談役": ["相談役", "だれが", "場面の番号", "題名", "場面", "いまここにいる人数"],
   "問題": ["ゲーム", "ステージ・章", "問題", "段階", "はじめて答えた数", "正解した数", "正答率（%）", "「わからない」の数", "ヒントを見た数"]
 };
@@ -761,17 +761,17 @@ function statAdd(s, req) {
 }
 /* 文字のまま入れる（日付や式に変わらないように） */
 function statText(v) { return "'" + v; }
-/* 決まった形のものだけを通す。n その日はじめての端末か / p 遊んだ回数 / q 問題ごとの、はじめて解いたときの○×・わからない・ヒント / s 相談役で進んだところ */
+/* 決まった形のものだけを通す。n その日はじめての端末か / l はじめてログインした端末か / p 遊んだ回数 / q 問題ごとの、はじめて解いたときの○×・わからない・ヒント / s 相談役で進んだところ */
 function statClean(d) {
   if (!d || typeof d !== "object") return null;
   function t(v, max) { return String(v == null ? "" : v).slice(0, max); }
   function id(v) { return /^[a-z0-9-]{1,40}$/.test(String(v)); }
   function pos(v) { return v === "done" || v === "" || (typeof v === "number" && v >= 0 && v <= 200 && v % 1 === 0); }
-  var p = d.p || {}, o = { n: d.n ? 1 : 0, p: {}, q: [], s: [] };
+  var p = d.p || {}, o = { n: d.n ? 1 : 0, l: d.l ? 1 : 0, p: {}, q: [], s: [] };
   ["drill", "sim", "game"].forEach(function (x) { o.p[x] = Math.max(0, Math.min(20, Math.floor(+p[x]) || 0)); });
   (Array.isArray(d.q) ? d.q : []).slice(0, 40).forEach(function (x) { if (Array.isArray(x) && id(x[0]) && x[2]) o.q.push([x[0], t(x[1], 80), t(x[2], 170), t(x[3], 20), x[4] ? 1 : 0, x[5] ? 1 : 0, x[6] ? 1 : 0]); });
-  (Array.isArray(d.s) ? d.s : []).slice(0, 5).forEach(function (x) { if (Array.isArray(x) && id(x[0]) && pos(x[2]) && pos(x[4]) && x[4] !== "") o.s.push([x[0], t(x[1], 60), x[2], t(x[3], 100), x[4], t(x[5], 100)]); });
-  return o.n || o.q.length || o.s.length || o.p.drill || o.p.sim || o.p.game ? o : null;
+  (Array.isArray(d.s) ? d.s : []).slice(0, 5).forEach(function (x) { if (Array.isArray(x) && id(x[0]) && pos(x[2]) && pos(x[4]) && x[4] !== "") o.s.push([x[0], t(x[1], 60), x[2], t(x[3], 100), x[4], t(x[5], 100), x[6] === "paid" || x[6] === "free" ? x[6] : ""]); });
+  return o.n || o.l || o.q.length || o.s.length || o.p.drill || o.p.sim || o.p.game ? o : null;
 }
 function statRows(ss, name) { return ss.getSheetByName(name).getDataRange().getValues().slice(1); }
 
@@ -789,18 +789,18 @@ function rollStats_() {
     var m = {}, list = statRows(ss, name).map(function (r) { if (fix) fix(r); m[JSON.stringify(r.slice(0, keys).map(String))] = r; return r; });
     return { list: list, at: function (key, rest, max) { var k = JSON.stringify(key.map(String)), r = m[k]; if (!r) { if (max && list.length >= max) return null; r = key.concat(rest); m[k] = r; list.push(r); } return r; } };
   }
-  var days = load("日ごと", 2, function (r) { r[0] = cellDay(r[0], tz); }), sims = load("相談役", 3), qs = load("問題", 4);
+  var days = load("日ごと", 2, function (r) { r[0] = cellDay(r[0], tz); r[8] = +r[8] || 0; }), sims = load("相談役", 3), qs = load("問題", 4);
   rows.forEach(function (w) {
     var d; try { d = JSON.parse(w[2]); } catch (x) { return; }
-    var r = days.at([cellDay(w[0], tz), w[1]], [0, 0, 0, 0, 0, 0]);
-    r[2] += d.n; r[3] += d.p.drill; r[4] += d.p.sim; r[5] += d.p.game;
+    var r = days.at([cellDay(w[0], tz), w[1]], [0, 0, 0, 0, 0, 0, 0]);
+    r[2] += d.n; r[3] += d.p.drill; r[4] += d.p.sim; r[5] += d.p.game; r[8] += d.l || 0;
     d.q.forEach(function (x) {
       r[6]++; r[7] += x[4];
       var q = qs.at(x.slice(0, 4), [0, 0, 0, 0, 0], STAT_MAX_Q); if (q) { q[4]++; q[5] += x[4]; q[7] += x[5]; q[8] += x[6]; q[6] = Math.round(q[5] / q[4] * 100); }
     });
     /* 前にいた場面から1人へらし、いまの場面に1人足す → やめた人は、最後にいた場面に残る */
     d.s.forEach(function (x) {
-      if (x[2] !== "") { var a = sims.at([x[0], w[1], x[2]], [x[1], x[3], 0]); a[5]--; }
+      if (x[2] !== "") { var a = sims.at([x[0], x[6] || w[1], x[2]], [x[1], x[3], 0]); a[5]--; }
       var b = sims.at([x[0], w[1], x[4]], [x[1], x[5], 0]); b[3] = x[1]; b[4] = x[5]; b[5]++;
     });
   });
@@ -815,17 +815,59 @@ function rollStats_() {
   SpreadsheetApp.flush();
 }
 
+/* ---------- 管理人の画面：売り上げ・お客さんの流れ・報告の件数 ---------- */
+/* 売り上げ。Stripe の申し込み（checkout session）と月額の契約から出す。だれの分かは返さない。
+   いまのキーでは領収（invoice）と返金は読めないので、月額の2回目からは、割引前の値段で足す。返金は引かない */
+function salesView() {
+  if (!cfg("STRIPE_KEY")) return { err: "nokey" };
+  var c = CacheService.getScriptCache(), v = c.get("sales"); if (v) return JSON.parse(v);
+  try {
+    var links = {}; shop().items.forEach(function (p) { if (p.link) links[p.link] = p.kind; });
+    var d = today(), month = d.slice(0, 7), o = { day: 0, month: 0, all: 0, renew: 0, life: 0, one: 0, sub: 0, stop: 0, people: 0, free: 0 }, who = {};
+    function add(day, yen) { o.all += yen; if (day.slice(0, 7) === month) o.month += yen; if (day === d) o.day += yen; }
+    stripeAll("checkout/sessions?limit=100&status=complete").forEach(function (cs) {
+      var kind = (cs.metadata || {}).terakoya || links[cs.payment_link]; if (!kind || (cs.payment_status !== "paid" && cs.payment_status !== "no_payment_required")) return;
+      var yen = cs.amount_total || 0; if (!yen) { o.free++; return; } // 0円（100%引きのコード）は、数だけ別に出す
+      add(dayOf(cs.created * 1000), yen); if (kind === "life" || kind === "one") o[kind]++;
+      who[refEmail(cs.client_reference_id) || String((cs.customer_details || {}).email || "").toLowerCase() || cs.id] = 1;
+    });
+    stripeAll("subscriptions?limit=100&status=all").forEach(function (b) {
+      if ((b.metadata || {}).terakoya !== "month" || b.status === "incomplete" || b.status === "incomplete_expired") return;
+      if (b.status === "canceled" || b.status === "unpaid" || b.cancel_at_period_end || b.cancel_at) o.stop++; else o.sub++;
+      /* 更新の分：始めた日から、いまの期間の始まりまでの、1か月ごと */
+      var it = (b.items && b.items.data && b.items.data[0]) || {}, start = it.current_period_start || b.current_period_start, p = (it.price || {}).unit_amount || 0;
+      if (b.status === "past_due" || b.status === "unpaid") return; // いまの期間の分が、まだ払われていない
+      if (start && start - (b.start_date || b.created) > 20 * 86400) { var day = dayOf(start * 1000); if (day === d) o.day += p; if (day.slice(0, 7) === month) { o.month += p; o.renew += p; } }
+    });
+    o.people = Object.keys(who).length; delete o.all;
+    o.test = /_test_/.test(cfg("STRIPE_KEY"));
+    c.put("sales", JSON.stringify(o), 120); return o;
+  } catch (x) { Logger.log(x); return { err: "stripe" }; }
+}
+/* 「対応」がまだ空の報告・問い合わせの数 */
+function inboxView() {
+  var o = {}; ["報告", "問い合わせ"].forEach(function (n) {
+    var at = FEEDBACK_COLS[n].indexOf("対応"); o[n] = rowsOf(n).rows.filter(function (r) { return r[0] !== "" && String(r[at] == null ? "" : r[at]).trim() === ""; }).length;
+  });
+  o.url = book().getUrl(); return o;
+}
+
 /* 管理人の画面に返す：30日分の日ごと・相談役・正答率の低い問題・解きにくそうな問題（「わからない」とヒントが多い）（STAT_MIN 回より少ない問題は、まだ何とも言えないので出さない） */
 var STAT_MIN = 5;
 function statView() {
   if (!cfg("STAT_SHEET")) return { ok: false, err: "nostat" };
   try { rollStats(); } catch (x) { Logger.log(x); }
-  var ss = SpreadsheetApp.openById(cfg("STAT_SHEET")), tz = ss.getSpreadsheetTimeZone(), from = addDays(today(), -29), qs = statRows(ss, "問題"), many = qs.filter(function (r) { return r[4] >= STAT_MIN; });
+  var ss = SpreadsheetApp.openById(cfg("STAT_SHEET")), tz = ss.getSpreadsheetTimeZone(), from = addDays(today(), -29), all = statRows(ss, "日ごと"), simRows = statRows(ss, "相談役"), qs = statRows(ss, "問題"), many = qs.filter(function (r) { return r[4] >= STAT_MIN; });
   function hard(r) { return (r[7] + r[8]) / r[4]; }
+  /* お客さんの流れ：無料の相談役（FREE_SIMS）を、無料の人も申し込み済みの人も合わせて数える */
+  function people(ok) { return simRows.filter(function (r) { return FREE_SIMS.indexOf(r[0]) >= 0 && ok(r[2]); }).reduce(function (n, r) { return n + r[5]; }, 0); }
+  var sales = salesView(), inbox = null; try { inbox = inboxView(); } catch (x) { Logger.log(x); }
   return {
-    ok: true, today: today(), url: ss.getUrl(), min: STAT_MIN, total: qs.length,
-    days: statRows(ss, "日ごと").map(function (r) { r[0] = cellDay(r[0], tz); return r; }).filter(function (r) { return r[0] >= from; }),
-    sims: statRows(ss, "相談役").filter(function (r) { return r[5] > 0; }),
+    ok: true, sales: sales, inbox: inbox,
+    flow: { login: all.reduce(function (n, r) { return n + (+r[8] || 0); }, 0), start: people(function (p) { return p !== 0; }), done: people(function (p) { return p === "done"; }), buy: sales.err ? null : sales.people },
+    today: today(), url: ss.getUrl(), min: STAT_MIN, total: qs.length,
+    days: all.map(function (r) { r[0] = cellDay(r[0], tz); return r; }).filter(function (r) { return r[0] >= from; }),
+    sims: simRows.filter(function (r) { return r[5] > 0; }),
     qs: many.slice().sort(function (a, b) { return a[5] / a[4] - b[5] / b[4] || b[4] - a[4]; }).slice(0, 100),
     hard: many.filter(hard).sort(function (a, b) { return hard(b) - hard(a) || b[4] - a[4]; }).slice(0, 100)
   };
@@ -834,7 +876,7 @@ function statView() {
 function setupStats() {
   var ss = cfg("STAT_SHEET") ? SpreadsheetApp.openById(cfg("STAT_SHEET")) : SpreadsheetApp.create("寺子屋クエスト 利用状況の集計");
   ss.setSpreadsheetTimeZone("Asia/Tokyo");
-  Object.keys(STAT_COLS).forEach(function (n) { if (!ss.getSheetByName(n)) { var sh = ss.insertSheet(n); sh.appendRow(STAT_COLS[n]); sh.setFrozenRows(1); } });
+  Object.keys(STAT_COLS).forEach(function (n) { if (!ss.getSheetByName(n)) { var sh = ss.insertSheet(n); sh.appendRow(STAT_COLS[n]); sh.setFrozenRows(1); } else ss.getSheetByName(n).getRange(1, 1, 1, STAT_COLS[n].length).setValues([STAT_COLS[n]]); }); // あとから増えた列の見出し
   P().setProperty("STAT_SHEET", ss.getId());
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === "rollStats") ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger("rollStats").timeBased().everyHours(1).create();
