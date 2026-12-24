@@ -148,7 +148,7 @@ var SETTINGS = [
 ];
 var PRODUCT_COLS = ["種類", "値段（税込・円）", "この日から", "この日まで", "支払いリンクのID", "支払いリンクのURL", "時代", "ドリルの問題数"];
 /* 1時代のばら売りは、ドリルの問題数で3段階（2026-12-22 木野さん）：100問より少ない 280円／130問より少ない 380円／それより多い 480円 */
-var ERA_PRICE = { asuka: 280, showa1: 280, taisho: 280, nara: 380, azuchi: 380, kamakura: 380, showa2: 380, genshi: 380, edo2: 380, heian: 380, muromachi: 380, bakumatsu: 480, edo1: 480, meiji: 480 };
+var ERA_PRICE = { asuka: 380, showa1: 280, taisho: 280, nara: 380, azuchi: 380, kamakura: 380, showa2: 380, genshi: 380, edo2: 480, heian: 480, muromachi: 480, bakumatsu: 480, edo1: 480, meiji: 480 };
 var ERA_NAME = { genshi: "原始・古墳", asuka: "飛鳥", nara: "奈良", heian: "平安", kamakura: "鎌倉", muromachi: "室町", azuchi: "安土・桃山", edo1: "江戸前期", edo2: "江戸中期", bakumatsu: "江戸後期（幕末）", meiji: "明治", taisho: "大正", showa1: "昭和（戦前・戦中）", showa2: "昭和（戦後）" };
 var PRODUCTS = [["買い切り", 2000, "", "2027/02/28", "", "", "", ""], ["買い切り", 3980, "2027/03/01", "", "", "", "", ""], ["月額", 500, "", "", "", "", "", ""]]
   .concat(Object.keys(ERA_NAME).map(function (e) { return ["1時代", ERA_PRICE[e], "", "", "", "", e, ""]; }));
