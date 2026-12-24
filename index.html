@@ -131,7 +131,7 @@ button.link{background:none;border:none;color:var(--sub);text-decoration:underli
   </section>
 
 </div>
-<script src="nav.js"></script><script src="sims-list.js"></script><script src="apps-list.js"></script><script src="lists.js?v=1224k"></script><script src="cols.js?v=1224b"></script><script src="shop.js?v=1224a"></script><script src="waribiki.js?v=1223d"></script>
+<script src="nav.js"></script><script src="sims-list.js"></script><script src="apps-list.js"></script><script src="lists.js?v=1224k"></script><script src="cols.js?v=1224b"></script><script src="shop.js?v=1225a"></script><script src="waribiki.js?v=1223d"></script>
 <script>
 const ERAS=[["genshi","原始・古墳"],["asuka","飛鳥"],["nara","奈良"],["heian","平安"],["kamakura","鎌倉"],["muromachi","室町"],["azuchi","安土・桃山"],["edo1","江戸前期"],["edo2","江戸中期"],["bakumatsu","江戸後期（幕末）"],["meiji","明治"],["taisho","大正"],["showa1","昭和（戦前・戦中）"],["showa2","昭和（戦後）"]];
 const loginEl=document.getElementById("loginbox"), meEl=document.getElementById("me"), noteEl=document.getElementById("note");
@@ -160,7 +160,7 @@ function needLogin(){ ["buddy","items"].forEach(id=>{ document.getElementById(id
 function showLogin(err){
   needLogin();
   const why={allow:"",net:"通信できませんでした。",token:"ログインを確かめられませんでした。もう一度ためしてください。"};
-  const box=`<h2>🔑 ログイン</h2><p class="small">Googleアカウントでログインしてください。申し込みずみの人は、申し込んだときのアカウントで。</p><div class="gbtn"></div><p class="small" style="margin:10px 0 0">ログインすると、<a href="kiyaku.html">利用規約</a>と<a href="privacy.html">プライバシーポリシー</a>に同意したことになります。小・中学生は、おうちの人に読んでもらい、「いいよ」と言われてからログインしてね。</p>${err&&why[err]?`<p class="small" style="color:#c8463a">${why[err]}</p>`:""}`;
+  const box=`<h2>🔑 ログイン</h2><p class="small">Googleアカウントでログインしてください。申し込み済みの人は、申し込んだときのアカウントで。</p><div class="gbtn"></div><p class="small" style="margin:10px 0 0">ログインすると、<a href="kiyaku.html">利用規約</a>と<a href="privacy.html">プライバシーポリシー</a>に同意したことになります。小・中学生は、おうちの人に読んでもらい、「いいよ」と言われてからログインしてね。</p>${err&&why[err]?`<p class="small" style="color:#c8463a">${why[err]}</p>`:""}`;
   meEl.style.display="none"; loginEl.innerHTML=box; loginEl.style.display="";
   document.querySelectorAll(".gbtn").forEach(el=>HANBAI.button(el,j=>{ if(j&&j.ok){ CLOUD.start(); refresh(); } else showLogin(j&&j.err); }));
   hajime(); SHOP.set(null); WARIBIKI.set(false); draw(null);
@@ -190,7 +190,7 @@ function refresh(){
   HANBAI.call("me").then(j=>{ if(!j||!j.ok) return showLogin(j&&j.err); try{ sessionStorage.setItem("hanbai-info",JSON.stringify(j)); }catch(e){} SHOP.set(j); WARIBIKI.set(!!j.admin); if(!c||JSON.stringify(c)!==JSON.stringify(j)) draw(j); return CLOUD.wait(8000).then(()=>{ rewards(j); SHOP.render(); }); }).catch(()=>{ if(!INFO) COLS.fail(); });
 }
 /* クラウド保存のようす（古いGASのときは何も出さない） */
-const CLOUD_MSG={loading:"☁ 続きを読みこんでいます…",saving:"☁ 保存しています…",saved:"☁ 保存ずみ。同じログインなら、別の端末でも続きから遊べます",error:"☁ いまは保存できていません。この端末には残っていて、あとで自動で送ります",login:"☁ 別の端末でログインしたため、保存が止まっています。このページを開き直して、ログインしてください"};
+const CLOUD_MSG={loading:"☁ 続きを読みこんでいます…",saving:"☁ 保存しています…",saved:"☁ 保存済み。同じログインなら、別の端末でも続きから遊べます",error:"☁ いまは保存できていません。この端末には残っていて、あとで自動で送ります",login:"☁ 別の端末でログインしたため、保存が止まっています。このページを開き直して、ログインしてください"};
 function cloudLine(){ const el=document.getElementById("cloud"); if(!el) return; const t=CLOUD_MSG[CLOUD.state()]; el.hidden=!t; if(!t) return;
   el.innerHTML=esc(t)+(CLOUD.state()==="saved"?' <button class="link" id="cwipe" style="font-size:12px">記録を消す</button>':"");
   const b=document.getElementById("cwipe"); if(b) b.onclick=()=>{ if(!confirm("相棒・コイン・お宝カード・復習・単語帳の記録を、すべての端末から消します。元にもどせません。消しますか？（遊べる時代は変わりません）")) return; b.disabled=true;
