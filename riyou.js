@@ -34,7 +34,7 @@
     $("riyouview").innerHTML = '<div class="ry"><p style="margin:0 0 6px"><a href="#home" class="small">← ホーム</a></p><h2>📊 利用状況</h2>' +
       '<p class="small" style="margin:0">だれの記録かは残していません。人数は端末の数なので、2台で遊ぶ人は2人に数えます。管理人の分は入りません。</p>' +
       '<div class="ry-t"><button type="button" data-w="free" aria-pressed="' + (who === "free") + '">無料の人</button><button type="button" data-w="paid" aria-pressed="' + (who === "paid") + '">申し込みずみの人</button></div>' +
-      '<div class="ry-n"><div>きょうの人数<b>' + t[2] + '人</b></div><div>きょうの回数<b>' + plays(t) + '回</b></div><div>きょうの正答率<b>' + pct(t[7], t[6]) + "</b></div></div>" +
+      '<h3 style="margin-top:14px">きょう</h3><div class="ry-n"><div>人数<b>' + t[2] + '人</b></div><div>遊んだ回数<b>' + plays(t) + '回</b></div><div>正答率<b>' + pct(t[7], t[6]) + "</b></div></div>" +
       "<h3>1日ごと（30日分）</h3>" + (days.length ? '<div class="ry-w"><table><tr><th>日</th><th>遊んだ回数</th><th class="num">回</th><th class="num">人数</th><th class="num">正答率</th></tr>' + days.map(function (r) {
         return "<tr title=\"" + Object.keys(GAME).map(function (k, i) { return GAME[k] + r[3 + i] + "回"; }).join("・") + '"><td>' + md(r[0]) + "</td>" + bar(plays(r), max) + '<td class="num">' + plays(r) + '</td><td class="num">' + r[2] + '</td><td class="num">' + pct(r[7], r[6]) + "</td></tr>";
       }).join("") + "</table></div>" : '<p class="small">まだ記録がありません。</p>') +
