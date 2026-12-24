@@ -18,6 +18,9 @@ m = re.search(r'<script>\n__DATA__\n(.*)</script>\s*</body>', body, re.S)
 eng = m.group(1).replace('KAO("__ID__",', 'KAO(String(window.SIM_GAME||"").replace("hanbai-",""),')  # 人物の顔（kao.js）
 assert "__DATA__" not in eng and "__ID__" not in eng
 eng = "/* tools/build_sim.py が作る（もとはゲーム館の sims/template.html）。直接直さない。\n   場面の中身（META・SUMMARY・CHAPTERS）は sim-loader.js が先に読みこむ */\n" + eng
+# 言葉の種類の表（KINDS。ひとことを出すかどうかに使う）は、ゲーム館の sims/build.py ができあがりのページに入れる。販売版は画面のほうに持つ
+made = open(os.path.join(src, "sim-tenka.html"), encoding="utf-8").read()
+if "KINDS" in eng: eng = re.search(r"^const KINDS=\{.*\};$", made, re.M).group(0) + "\n" + eng
 eng = late(eng)
 open(os.path.join(root, "sim-engine.js"), "w", encoding="utf-8").write(eng)
 

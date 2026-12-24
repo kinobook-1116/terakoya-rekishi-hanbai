@@ -17,6 +17,7 @@ def eng_key(e):
     """エンジンが同じか。注釈と、ならべかえ（kurofune のほうは 1組・3つずつの組の両方に対応）のちがいは、販売版の画面でそのまま動くので見ない"""
     e = re.sub(r"/\* -+ ならべかえ -+ \*/.*?(?=/\* -+ )", "", e, flags=re.S)
     e = re.sub(r'\n *if\(st\.type==="order"\) return [^\n]*', "", e)
+    e = re.sub(r"👀 読みはOK！[^\n]*?</div>`", "", e)  # 「漢字もまぜて」の言い方のちがいも見ない
     return hashlib.md5(re.sub(r"\s+", "", re.sub(r"/\*.*?\*/", "", e, flags=re.S)).encode()).hexdigest()
 ok_eng = eng_key(ENG)
 games = {}
