@@ -576,6 +576,7 @@ function tSubmit(){
   const st=APP.stages[S.si]; const q=st.qs[S.qs[S.qk]];
   const v=document.getElementById("ansIn").value, nv=window.HUBSAME?HUBSAME(q.ans,norm(v),norm,q.cloze):norm(v);
   if(!nv){ document.getElementById("fb").innerHTML=`<div class="fb bad">答えを入力してね</div>`; return; }
+  const cp=hit(q.ans,nv)&&window.HUBCOPY?HUBCOPY(q.ans,v,(q.cloze||q.q||"")+(q.hints||[]).slice(0,S.hn).join("／")):""; if(cp){ document.getElementById("fb").innerHTML=`<div class="fb" style="background:#fff6dc;border:2px solid var(--gold)">${cp}</div>`; return; }
   if(!hit(q.ans,nv)&&!hit(q.kana,nv)&&window.HUBNEAR&&HUBNEAR(q.ans,nv,norm,q.kana)){ document.getElementById("fb").innerHTML=`<div class="fb" style="background:#fff6dc;border:2px solid var(--gold)">${HUBNEARMSG}</div>`; return; }
   HUB.log({sec:st.name, q:TQ(st,q), step:"記述", ans:v, ok:hit(q.ans,nv), correct:q.ans[0], kind:"記述", note:((!hit(q.ans,nv)&&(hit(q.kana,nv)||mixOK(q.ans,q.kana,nv)))?"読みは合っている（漢字で書けず）　":"")+(q.hints?"ヒント"+S.hn+"個目まで見た":"")});
   if(hit(q.ans,nv)){ if(!S.tpen){ mark(true); tDone(st,q,`⭕ 正解！「${q.ans[0]}」${q.hints&&S.hn===1?" ヒント1つで当てた！すごい！":""}`); } else { half(tRec(q)); tDone(st,q,`⭕ 正解！「${q.ans[0]}」（2回目）`); } return; }

@@ -904,6 +904,13 @@ window.HUBKIT = (function () {
       return a.slice(a.length - p.length) === p && b.slice(0, q.length) === q;
     }) ? norm(ans[0]) : v;
       };
+  /* 正解になる別の言い方でも、問題文に出ている言葉をそのまま写したとき（「弘法大師」とよばれた僧は？）は、書き直してもらう（2026-12-24） */
+  window.HUBCOPY = function (ans, raw, text) {
+    function t(x) { return String(x || "").normalize("NFKC").replace(/<[^>]*>/g, "").replace(/[\s「」『』()・、。]/g, ""); }
+    var v = t(raw), a = t((ans || [])[0]);
+    if (v.length < 2 || !a || v.indexOf(a) >= 0 || a.indexOf(v) >= 0 || t(text).indexOf(v) < 0) return "";
+    return "👀 それは<b>問題文に出ている言葉</b>だよ。<b>ほかの言い方</b>で書いてみよう<span class='small'>（まちがいには数えないよ）</span>";
+  };
   window.HUBNEAR = function (ans, v, norm, kana) {
     window.HUBNEARMSG = NEARMSG;
     if ((ans || [])[0] === "平等院鳳凰堂" && /^(平等院|びょうどういん)$/.test(v)) { window.HUBNEARMSG = "👀 おしい！ それは<b>お寺の名前</b>だよ。<b>建物の名前</b>まで書いてみよう<span class='small'>（まちがいには数えないよ）</span>"; return true; }
