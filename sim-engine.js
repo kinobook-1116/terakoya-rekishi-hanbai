@@ -293,11 +293,11 @@ function submitInput(){
     state.answered=true; el.disabled=true;
     const again = state.tallied[step];
     tally(true, step, v);
-    const head = again ? `✅ こんどは正解！「${inp.ans[0]}」<span class='small'>（正答率に数えるのは1回目で当てたときだけ）</span>` : `⭐ 正解！「${inp.ans[0]}」`;
+    const head = again ? `✅ こんどは正解！「${inp.ans[0]}」<span class='small'>（正答率に数えるのは1回目で当てたときだけ）</span>` : `⭐ 正解！「${inp.ans[0]}」`; const alt = window.HUBALT ? HUBALT(inp.ans, v, norm) : "";
     if(step===1 && s.why){
-      showRes(`<div class="result good"><div class="head">${head}</div><div>…でも、まだ終わりじゃない。つぎの質問が来るぞ！</div></div>
+      showRes(`<div class="result good"><div class="head">${head}</div>${alt}<div>…でも、まだ終わりじゃない。つぎの質問が来るぞ！</div></div>
         <button class="btn main" onclick="toWhy()">つぎへ ▶</button>`);
-    } else finishScene(!again, head);
+    } else finishScene(!again, head+alt);
     renderTop();
     return;
   }
