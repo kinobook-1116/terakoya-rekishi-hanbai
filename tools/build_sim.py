@@ -24,6 +24,9 @@ if "KINDS" in eng: eng = re.search(r"^const KINDS=\{.*\};$", made, re.M).group(0
 eng = late(eng)
 open(os.path.join(root, "sim-engine.js"), "w", encoding="utf-8").write(eng)
 
+# せまいスマホでは、解説の表の字とすきまを少し小さくして、横にはみ出さないようにする（家斉から忠邦の「4つの改革」の表）
+assert "</style>" in head
+i = head.rindex("</style>"); head = head[:i] + "@media(max-width:400px){table{font-size:14px}th,td{padding:7px 4px}}\n" + head[i:]
 page = head + """<script src="config.js"></script><script src="auth.js"></script><script src="cloud.js"></script>
 </head>
 <body>
