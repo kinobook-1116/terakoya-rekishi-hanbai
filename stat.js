@@ -4,7 +4,17 @@
    うまく送れなくても何もしない（遊ぶこと・クラウド保存のじゃまをしない）。古い GAS のあいだは、捨てるだけ。
    端末に残す印 hanbai-stat:<メール> は、同じ人を二重に数えないため（day 最後に数えた日、k 無料か、s 相談役ごとの場面） */
 (function () {
-  if (!window.HUB || !window.HANBAI || !HANBAI.loggedIn()) return;
+  if (!window.HANBAI) return;
+  /* ホーム（index.html）が、ログインを確かめたあとに呼ぶ。端末ごとに1回だけ「ログインした」と数える */
+  window.STAT = { login: function (paid) {
+    try {
+      var k = "hanbai-stat:" + ((HANBAI.user() || {}).email || ""), m = JSON.parse(localStorage.getItem(k) || "{}") || {};
+      if (m.l) return; m.l = 1; localStorage.setItem(k, JSON.stringify(m));
+      HANBAI.raw("stat", { k: paid ? "paid" : "free", d: { l: 1 } }).catch(function () { });
+    } catch (e) { }
+  } };
+  if (document.getElementById("eras") || /(^|\/)(index\.html)?$/.test(location.pathname)) return;
+  if (!window.HUB || !HANBAI.loggedIn()) return;
   var EACH = 20;      // これだけたまったら送る
   var path = location.pathname.split("/").pop(), type = /^sim/.test(path) ? "sim" : /^app/.test(path) ? "game" : "drill";
   var wait = { n: 0, p: {}, q: [], s: [] }, played = false;
@@ -65,13 +75,13 @@
     if (x.pos === "done") return;
     if (change) { change(x); if (Object.keys(x.a).length >= TOTAL) { pos = "done"; name = "最後まで"; } }
     var moved = pos !== undefined && pos !== x.pos && !(pos === 0 && x.pos !== undefined); // タイトルにもどっただけなら、動かさない
-    var from = x.pos === undefined ? "" : x.pos, was = x.name || "";
-    if (moved) { x.pos = pos; x.name = name; }
-    if (pos === "done") x = { pos: "done", name: name, a: {} };
+    var from = x.pos === undefined ? "" : x.pos, was = x.name || "", fk = x.k || "", k = kind(m); // fk：前の場面に数えたときの、無料か申し込み済みか
+    if (moved) { x.pos = pos; x.name = name; x.k = k; }
+    if (pos === "done") x = { pos: "done", name: name, a: {}, k: x.k };
     all[id] = x; if (!save(m) || !moved) return;
     var w = wait.s[wait.s.length - 1]; // まだ送っていない分は1つにまとめる
     if (w && w[0] === id) { w[4] = pos; w[5] = name; if (w[2] === pos) wait.s.pop(); }
-    else wait.s.push([id, cut(plain(META.title), 50), from, was, pos, name]);
+    else wait.s.push([id, cut(plain(META.title), 50), from, was, pos, name, fk]);
   }
   function simDone() {
     var c = CHAPTERS[state.ci], s = c.scenes[state.si], n = sceneNo();
