@@ -49,7 +49,32 @@ window.HUBKIT = (function () {
   /* ---------- 復習の記録 ---------- */
   var COOL = 60 * 60 * 1000;
   function revKey() { return "hanbai-review:" + player(); }
-  function loadRev() { return jget(revKey(), {}); }
+  /* 相談役の場面を別の相談役・章へ移したとき、前の記録（正答率・復習）の key も新しい場所に付けかえる（2026-12-24 源平→平安と鎌倉） */
+  var MOVED = [
+    ["sim-genpei|第1章 平清盛の栄華|", "sim-heian|第4章 平清盛の栄華|"],
+    ["sim-genpei|第2章 源頼朝と鎌倉幕府|", "sim-genpei|第1章 源頼朝と鎌倉幕府|"],
+    ["sim-genpei|第3章 北条氏の執権政治|", "sim-genpei|第2章 北条氏の執権政治|"],
+    ["sim-heian|第2章 藤原氏の栄華|[場面4] 1053年", "sim-heian|第2章 藤原氏の栄華|[場面5] 1053年"]
+  ];
+  function loadRev() {
+    var o = jget(revKey(), {}), hit = false;
+    Object.keys(o).forEach(function (k) {
+      if (k.slice(0, 4) !== "sim-") return;
+      for (var i = 0; i < MOVED.length; i++) if (k.indexOf(MOVED[i][0]) === 0) {
+        var nk = MOVED[i][1] + k.slice(MOVED[i][0].length), x = o[k], p = nk.split("|");
+        delete o[k]; hit = true;
+        if (x && typeof x === "object") { x.g = p[0]; x.sec = p[1]; x.q = p[2]; if (p[0] === "sim-heian") x.t = "平安の相談役 ～桓武天皇から平清盛へ～"; else x.t = "鎌倉幕府の相談役 ～源頼朝から北条泰時へ～"; }
+        if (!o[nk] || (o[nk].at || 0) < ((x || {}).at || 0)) o[nk] = x;
+        return;
+      }
+    });
+    if (hit) saveRev(o);
+    return o;
+  }
+  /* 書きかえてもう出なくなった問題を、復習の一覧から外す（成績の数は残す） */
+  function retire(keys) { var o = loadRev(), n = 0; keys.forEach(function (k) { if (o[k] && o[k].lastFirst === "×") { o[k].lastFirst = "-"; n++; } }); if (n) saveRev(o);
+    try { var bk = "hanbai-buddy:" + player(), b = JSON.parse(ls(bk) || "null"), d = 0; if (b && b.missed) { keys.forEach(function (k) { if (b.missed[k]) { delete b.missed[k]; d++; } }); if (d) ls(bk, JSON.stringify(b)); } } catch (e) {}
+    return n; }
   function saveRev(o) {
     var ks = Object.keys(o);
     if (ks.length > 3000) { ks.sort(function (a, b) { return (o[a].at || 0) - (o[b].at || 0); }); ks.slice(0, ks.length - 3000).forEach(function (k) { delete o[k]; }); }
@@ -355,7 +380,7 @@ window.HUBKIT = (function () {
     try {
       var b = JSON.parse(ls("hanbai-buddy:" + player()) || "null");
       if (b && b.missed) Object.keys(b.missed).forEach(function (k) {
-        if (o[k]) return;
+        if (o[k] || MOVED.some(function (m) { return k.indexOf(m[0]) === 0; })) return;
         var p = k.split("|");
         wrong.push({ key: k, g: p[0], sec: p[1], q: p[2], step: p[3] || "", t: "", fmiss: 1, miss: 1, at: Number(b.missed[k]) || 0, old: true });
       });
@@ -623,6 +648,10 @@ window.HUBKIT = (function () {
   window.HUBNEAR = function (ans, v, norm, kana) {
     window.HUBNEARMSG = NEARMSG;
     if ((ans || [])[0] === "平等院鳳凰堂" && /^(平等院|びょうどういん)$/.test(v)) { window.HUBNEARMSG = "👀 おしい！ それは<b>お寺の名前</b>だよ。<b>建物の名前</b>まで書いてみよう<span class='small'>（まちがいには数えないよ）</span>"; return true; }
+    /* 封建制度は、御恩と奉公で結ばれた社会のしくみの名前。知っていて書いた答えなので、まちがいに数えない（2026-12-24 木野さん） */
+    if ((ans || [])[0] === "御恩と奉公" && /^(封建(制度?|社会|関係|的?主従関係)?|ほうけん(せいど|せい|しゃかい)?)$/.test(v)) { window.HUBNEARMSG = "📜 よく知っていますね！ 土地をなかだちにした主従関係の<b>社会のしくみ</b>を、封建制度といいます。では、その中で<b>将軍があたえるもの</b>と、<b>御家人がつくすこと</b>は？ 『○○と○○』と書いてみよう<span class='small'>（まちがいには数えないよ）</span>"; return true; }
+    /* 御恩・奉公を1つずつ聞く問題で「御恩と奉公」と書いたとき */
+    if (/^(御恩|奉公)$/.test((ans || [])[0]) && /^(御?恩と?奉公|ご恩と?奉公|ごおんと?ほうこう)$/.test(v)) { window.HUBNEARMSG = "👀 2つとも知っているね！ ここで聞いているのは、そのうちの<b>どちらか1つ</b>だよ<span class='small'>（まちがいには数えないよ）</span>"; return true; }
     var old = (ans || []).filter(function (a) { return OLDNAME[a] && OLDNAME[a].test(v); })[0];
     if (old) { window.HUBNEARMSG = "📜 よく知っているね！ それは<b>昔のよび名</b>だよ。<b>今の教科書</b>では何とよぶ？ もう一度書いてみよう<span class='small'>（まちがいには数えないよ）</span>"; return true; }
     /* 小さい字と大きい字だけのちがい（ポッダム宣言）。入試では×なので、正解にはせず、まちがいにも数えない（2026-12-24 木野さん） */
@@ -633,6 +662,10 @@ window.HUBKIT = (function () {
     return (ans || []).some(function (a) { var n = norm(a); return n.length > v.length && n.indexOf(v) >= 0 && v.length * 4 >= n.length; });
   };
   window.HUBNEARMSG = NEARMSG;
+  /* 形の似た漢字の書きまちがい。まちがいに数えるが、どの字がちがうかだけ教える（正しい字は書かない。2026-12-24 木野さん「檀は誤答」） */
+  window.HUBKANJI = function (ans, v) {
+    return /檀/.test(v || "") && (ans || []).some(function (a) { return /壇/.test(a); }) ? "✍️ おしい！ 「檀」の字がちょっとちがうよ" : "";
+  };
   window.NOHIT = function (a, v) { return NOHITS.some(function (p) { return p[0].test(a) && p[1].test(v); }); };
 
   /* ---------- 「次へ」などをダブルタップしたとき、2回目のタップで次の問題の選択肢をえらんでしまわないようにする（2026-12-22） ---------- */
@@ -714,6 +747,20 @@ window.HUBKIT = (function () {
       n = nx;
     }
   }
+  /* 「御恩と奉公」「壇ノ浦の戦い」のように、間にひらがなが入る言葉は、漢字のところだけに分けてふりがなをつける（2026-12-24 木野さん「『と』はいらないよ」）。
+     戦・法・制など、だれでも読める部分にはつけない。返すのは [文字, よみ] の並び */
+  var EASYSEG = /^(戦|法|制|航路|教科書)$/, segMemo = {};
+  function hira(t) { return t.replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); }
+  function rubySegs(w, y) {
+    if (segMemo[w]) return segMemo[w];
+    var out = [[w, y]];
+    if (/[㐀-鿿々][ぁ-んァ-ヶ]+[㐀-鿿々]/.test(w)) {
+      var ps = w.match(/[ぁ-んァ-ヶ]+|[^ぁ-んァ-ヶ]+/g);
+      var m = y.match(new RegExp("^" + ps.map(function (p) { return /^[ぁ-んァ-ヶ]/.test(p) ? hira(p) : "(.+?)"; }).join("") + "$")), i = 1;
+      if (m) out = ps.map(function (p) { if (/^[ぁ-んァ-ヶ]/.test(p)) return [p, ""]; var r = m[i++]; return [p, EASYSEG.test(p) ? "" : r]; });
+    }
+    return (segMemo[w] = out);
+  }
   function rubyText(t) {
     var s = t.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
     FRE.lastIndex = 0;
@@ -721,11 +768,14 @@ window.HUBKIT = (function () {
       if (m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
       /* よみが空の言葉は、短い言葉のふりがなに引っかからないためのよけ（外国人 が「国人＝こくじん」にならない。2026-12-22） */
       if (!FU[m[0]]) { frag.appendChild(document.createTextNode(m[0])); last = m.index + m[0].length; continue; }
-      var rb = document.createElement("ruby"); rb.textContent = m[0]; rb.setAttribute("data-f", "1");
-      var rt = document.createElement("rt"); rt.textContent = FU[m[0]]; rb.appendChild(rt); frag.appendChild(rb);
-      /* よみが漢字より長いときは、そのぶん左右をあけて、となりの字やよみと重ならないようにする（2026-12-20） */
-      var ex = FU[m[0]].length * 0.5 - m[0].length; if (ex > 0) rb.style.padding = "0.5em " + (ex / 2 + 0.05).toFixed(2) + "em 0";
-      fuNew.push(rb);
+      rubySegs(m[0], FU[m[0]]).forEach(function (g) {
+        if (!g[1]) { frag.appendChild(document.createTextNode(g[0])); return; }
+        var rb = document.createElement("ruby"); rb.textContent = g[0]; rb.setAttribute("data-f", "1");
+        var rt = document.createElement("rt"); rt.textContent = g[1]; rb.appendChild(rt); frag.appendChild(rb);
+        /* よみが漢字より長いときは、そのぶん左右をあけて、となりの字やよみと重ならないようにする（2026-12-20） */
+        var ex = g[1].length * 0.5 - g[0].length; if (ex > 0) rb.style.padding = "0.5em " + (ex / 2 + 0.05).toFixed(2) + "em 0";
+        fuNew.push(rb);
+      });
       last = m.index + m[0].length;
     }
     if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
@@ -761,7 +811,7 @@ window.HUBKIT = (function () {
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadFuri); else setTimeout(loadFuri, 0);
-  return { loadApp: loadApp, qrate: qrate, qstat: qstat, earnCount: earnCount, earnBadge: earnBadge, stageKeys: stageKeys, fillEarn: fillEarn, earnFor: earnFor, rikaUnits: rikaUnits, hinshiUnits: hinshiUnits, pageEarn: pageEarn, addCss: addCss, revCount: revCount, onAnswer: onAnswer, lists: lists, open: open, loadBm: loadBm, badge: badge, key: key, barActive: barActive };
+  return { retire: retire, loadApp: loadApp, qrate: qrate, qstat: qstat, earnCount: earnCount, earnBadge: earnBadge, stageKeys: stageKeys, fillEarn: fillEarn, earnFor: earnFor, rikaUnits: rikaUnits, hinshiUnits: hinshiUnits, pageEarn: pageEarn, addCss: addCss, revCount: revCount, onAnswer: onAnswer, lists: lists, open: open, loadBm: loadBm, badge: badge, key: key, barActive: barActive };
 })();
 
 /* 地図でさがせ：1問ごとに出す●をえらぶ（2026-12-07 木野さんの指摘から）

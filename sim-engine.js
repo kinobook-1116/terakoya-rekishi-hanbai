@@ -222,6 +222,8 @@ function yure(s){
   s=s.replace(/(\p{sc=Han})[りしきちえげ]$/u,"$1");
   s=s.replace(/(.)ゝ/g,"$1$1");
   [[/大山古墳|仁徳天皇陵|仁徳陵古墳|仁徳陵/g,"大仙古墳"],[/蒙古襲来/g,"元寇"],[/下克上/g,"下剋上"],[/上地令/g,"上知令"],[/太安麻呂/g,"太安万侶"],[/太宰府/g,"大宰府"],[/千歯扱/g,"千歯こき"],[/備中(鍬|くわ)/g,"備中ぐわ"],[/唐箕/g,"唐み"],[/仮名|がな/g,"かな"],[/島原天草乱|島原乱/g,"島原天草一揆"],[/打ちこわし|打こわし/g,"打壊"],[/広開土王碑/g,"好太王碑"],[/応仁文明乱/g,"応仁乱"],[/国姓爺/g,"国性爺"]].forEach(([r,v])=>{s=s.replace(r,v);});
+  /* 戦いの名前の書き方：合戦＝戦い。壇ノ浦・壇の浦・壇之浦は「の戦い」がなくても同じ（2026-12-24 木野さん） */
+  s=s.replace(/(合戦|闘い?|海戦)$/,"戦い").replace(/かっせん$/,"たたかい").replace(/^((?:壇|だん)[の之]?(?:浦|うら))(の?(戦い?|たたかい))?$/,(m,h)=>/^壇[の之]?浦$/.test(h)?"壇浦戦い":/^だんの?うら$/.test(h)?"だんのうらのたたかい":h+(/浦$/.test(h)?"戦い":"の戦い"));
   s=s.replace(/ぢ/g,"じ").replace(/づ/g,"ず");
   return s;
 }
@@ -274,6 +276,7 @@ function submitInput(){
   wrongInput(v);
 }
 function giveUp(){ if(state.answered) return; const {c,s}=cur(); HUB.log({sec:c.no+" "+c.title, q:SCQ(state.step), step:state.step===1?"判断":"理由", ans:"（わからない）", ok:false, correct:(stepInput(s,state.step)||{ans:[""]}).ans[0], kind:"記述", mode:state.review?"復習":"本番", note:hintNote(state.step)}); wrongInput(""); }
+function inpAns(s,step){ return (stepInput(s,step)||{ans:[]}).ans; }
 function wrongInput(v){
   const {s}=cur(); const step=state.step;
   tally(false, step, v?v:"（わからない）", "");
@@ -282,7 +285,7 @@ function wrongInput(v){
   if(!v){ state.answered=false; render(); return; }  /* わからない：すぐ選択肢を出す（2026-12-18 木野さん） */
   /* まちがえても、入力欄はそのまま使える（書き直して「こたえる」を押せば判定する。2026-12-20 Museの報告） */
   const el=document.getElementById("ansIn"); if(el){ el.select(); }
-  showRes(`<div class="result bad"><div class="head">💦 「${esc(v)}」はちがうみたい…</div><div>上の欄に書き直してもう一度こたえるか、選択肢から選んで再チャレンジ！</div></div>
+  showRes(`<div class="result bad"><div class="head">${(window.HUBKANJI&&HUBKANJI(inpAns(s,step),v))||`💦 「${esc(v)}」はちがうみたい…`}</div><div>上の欄に書き直してもう一度こたえるか、選択肢から選んで再チャレンジ！</div></div>
     <button class="btn main" onclick="rewind()">🔁 選択肢から再チャレンジ</button>`);
 }
 function esc(t){ return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
@@ -510,10 +513,13 @@ function reviewScenes(){
   const T=t=>{ const d=document.createElement("div"); d.innerHTML=String(t); return (d.textContent||"").replace(/\s+/g," ").trim().slice(0,400); };
   const K=(a,b,c)=>[T(a),T(b),c||""].join("|"), on={}; let rest=0;
   w.forEach(x=>{ if(x.rest) rest++; else on[K(x.sec,x.q,x.step)]=1; });
-  const list=[]; let n=0;
+  const list=[], live={}; let n=0;
   CHAPTERS.forEach((c,ci)=>c.scenes.forEach((s,si)=>{
+    [1,2].forEach(st=>{ if(st===1||s.why) live[K(c.no+" "+c.title,SCQof({s,si},st),st===1?"判断":"理由")]=1; });
     const k=[1,2].filter(st=>(st===1||s.why)&&on[K(c.no+" "+c.title,SCQof({s,si},st),st===1?"判断":"理由")]).length;
     if(k){ n+=k; list.push({ci,si}); } }));
+  /* 問題を書きかえて、もう出なくなったものは復習から外す（一覧に「1問」と残って、開いても解けないため。2026-12-24） */
+  try{ const gone=w.filter(x=>!live[K(x.sec,x.q,x.step)]); if(gone.length&&HUBKIT.retire){ HUBKIT.retire(gone.map(x=>x.key)); rest-=gone.filter(x=>x.rest).length; } }catch(e){}
   return {list,n,rest};
 }
 function startReviewTab(){
