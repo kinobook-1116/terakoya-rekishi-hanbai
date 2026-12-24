@@ -111,6 +111,9 @@ function SCQof(x,step){ const s=x.s; const t=String(s.text||"").replace(/<[^>]+>
 function stripName(q){ return q.replace(/^[^「]*「([\s\S]*)」$/,"$1"); }
 
 function choicesHTML(list, order, tried, handler){
+  /* 絵でえらぶ（SC の cpic）：言葉は出さず、同じ大きさの四角に切って2列にならべる */
+  if(list.every(x=>x.pic)) return `<div class="pics">${order.map((idx,k)=>{const t=tried.includes(idx);
+    return `<button class="choice pic${t?" tried":""}" data-idx="${idx}" ${t?"disabled":""} aria-label="絵 ${MARKS[k]}" onclick="${handler}(${idx})"><span class="mk">${t?"✕":MARKS[k]}</span>${list[idx].pic}</button>`}).join("")}</div>`;
   return order.map((idx,k)=>{const t=tried.includes(idx);
     return `<button class="choice${t?" tried":""}" data-idx="${idx}" ${t?"disabled":""} onclick="${handler}(${idx})"><span class="mk">${t?"✕":MARKS[k]}</span><span>${list[idx].t}${t?'<span class="small">（失敗した答え）</span>':""}</span></button>`}).join("");
 }
@@ -143,6 +146,7 @@ function sceneHTML(){
     top = `<div class="adopted">${s.match1?`✅ 正解は「${okMatch(s)}」！`:s.cq?`✅ 正解は「${okc.t}」！`:`✅ あなたのこたえ「${okc.t}」が${adp(s)}た！`}</div>
       <div class="who" style="margin-top:12px"><div class="face">${window.KAO?KAO(String(window.SIM_GAME||"").replace("hanbai-",""),w2):w2.face}</div><div class="name">${w2.name}</div></div>
       <div class="bubble why">${stripName(s.why.q)}</div>
+      ${s.why.fig?`<div class="wfig">${s.why.fig}</div>`:""}
       <div class="q">${useInput?'書いてこたえよう <span class="tag">✍️</span>':(selN(s,2)>1?`<b>${selN(s,2)}つ</b>えらんで、こたえよう`:(stepMap(s,2)?'地図でこたえよう':'こたえて、説明しよう'))}</div>`;
   }
   return `

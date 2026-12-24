@@ -28,7 +28,7 @@ run("export_era.py", *sorted(ok_set("export_era.py", "OK")))
 # 確かめる：ドリルはゲーム館と同じ中身か、相談役・ゲームは文法エラーがないか
 for p in sorted(glob.glob(os.path.join(exp, "*.json"))):
     n = os.path.basename(p)[:-5]; txt = open(p, encoding="utf-8").read(); d = json.loads(txt)
-    for f in set(re.findall(r"src=\\?['\"](img/[^'\"\\]+)", txt)): assert os.path.exists(os.path.join(root, f)), n + " の写真がない：" + f
+    for f in set(re.findall(r"src=\\?['\"](img/[^'\"\\〇]+)", txt)): assert os.path.exists(os.path.join(root, f)), n + " の写真がない：" + f
     if "js" in d:
         r = subprocess.run(["node", "--check", "-"], input=d["js"], text=True, capture_output=True)
         assert r.returncode == 0, n + " の文法エラー：\n" + r.stderr
