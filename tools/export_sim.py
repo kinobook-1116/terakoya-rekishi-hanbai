@@ -8,8 +8,9 @@
 import json, os, re, sys
 src = sys.argv[1] if len(sys.argv) > 1 else "../rekishi-game"
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# 中身を木野さんが確かめたシミュ（2026-12-18 天下統一の相談役をローンチOK、2026-12-24 飛鳥・奈良・平安・鎌倉幕府・元寇・南北朝・室町・江戸前期の鎖国・徳川家康（天下統一から分けた）・明治維新・日清日露）
-OK_SIMS = {"sim-tenka", "sim-asuka", "sim-nara", "sim-heian", "sim-genpei", "sim-mongol", "sim-nanboku", "muromachi-soudan", "sim-sakoku", "sim-ieyasu", "sim-ito", "sim-nisshin"}
+# 中身を木野さんが確かめたシミュ（2026-12-18 天下統一の相談役をローンチOK、2026-12-24 飛鳥・奈良・平安・鎌倉幕府・元寇・南北朝・室町・江戸前期の鎖国・徳川家康（天下統一から分けた）・明治維新・日清日露、12-25 江戸中期の5本）
+OK_SIMS = {"sim-tenka", "sim-asuka", "sim-nara", "sim-heian", "sim-genpei", "sim-mongol", "sim-nanboku", "muromachi-soudan", "sim-sakoku", "sim-ieyasu", "sim-ito", "sim-nisshin",
+           "sim-edomachi", "sim-edobunka", "sim-yoshimune", "sim-tanuma", "sim-tenpo"}
 
 idx = open(os.path.join(src, "index.html"), encoding="utf-8").read()
 DATA = json.loads(re.search(r"const DATA=(\{.*?\});\n", idx).group(1))
