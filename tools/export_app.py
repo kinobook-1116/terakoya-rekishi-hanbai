@@ -6,7 +6,8 @@ export/app-<id>.json を問題フォルダに置くと公開（遊べるのは�
 import hashlib, json, os, re, sys
 src = sys.argv[1] if len(sys.argv) > 1 else "../rekishi-game"
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OK_APPS = set()  # 中身を木野さんが確かめたゲーム
+# 中身を木野さんが確かめたゲーム（2026-12-26 江戸中期〜戦後の7本。原始〜鎌倉の6本はまだ）
+OK_APPS = {"edo-roju", "roju-junban", "kurofune", "meiji-kindai", "taisho-demo", "showa1-sensou", "showa2-sengo"}
 idx = open(os.path.join(src, "index.html"), encoding="utf-8").read()
 DATA = json.loads(re.search(r"const DATA=(\{.*?\});\n", idx).group(1))
 def parts(html):
