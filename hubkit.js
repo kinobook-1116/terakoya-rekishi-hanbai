@@ -429,13 +429,14 @@ window.HUBKIT = (function () {
     ["sim-war2|第3章 太平洋戦争|[場面1] 1940年「日中戦争が長引いて、石油・ゴム・鉄などの物資が足りない。『どうやって調達しよう？』と、政府…」日本は、足りない資源をどこにもとめた？|判断", "sim-war2|第3章 太平洋戦争|[場面1] 1940年「日中戦争が長引いて、石油・ゴム・鉄などの物資が足りない。『どうやって調達しよう？』と、政府…」日本は、足りない石油やゴムを、どこにもとめた？|判断"],
     /* 選択肢をお金どうしにそろえた（2026-12-25 木野さん、富本銭） */
     ["drill-asuka|壬申の乱と藤原京|天武天皇のころにつくられたとされる、日本で最も古いお金として知られるものを1つえらぼう（富本銭／金印／銅鐸）|", "drill-asuka|壬申の乱と藤原京|天武天皇のころにつくられたとされる、日本で最も古いお金として知られるものを1つえらぼう（和同開珎／宋銭／富本銭／明銭）|"],
-    ["drill-asuka|社会・経済④（飛鳥のくらしと土地）|天武天皇のころにつくられたとされる、日本で最も古いお金として知られるものを1つえらぼう（富本銭／金印／銅鐸）|", "drill-asuka|社会・経済④（飛鳥のくらしと土地）|天武天皇のころにつくられたとされる、日本で最も古いお金として知られるものを1つえらぼう（和同開珎／宋銭／富本銭／明銭）|"]
+    ["drill-asuka|社会・経済④（飛鳥のくらしと土地）|天武天皇のころにつくられたとされる、日本で最も古いお金として知られるものを1つえらぼう（富本銭／金印／銅鐸）|", "drill-asuka|社会・経済④（飛鳥のくらしと土地）|天武天皇のころにつくられたとされる、日本で最も古いお金として知られるものを1つえらぼう（和同開珎／宋銭／富本銭／明銭）|"],
+    ["nara-miyako|書いて覚えよう|743年、開いた田の私有を永久に認めたきまり＝＿＿|", "nara-miyako|書いて覚えよう|743年、新しく開いた田を、ずっと、自分の財産にしてよいと認めたきまり＝＿＿|"]
   ];
   MOVED = MOVED.map(function (m) { var h = function (k) { return (/^(sim-|drill-|[a-z0-9]+-soudan\|)/.test(k) ? "hanbai-" : "hanbai-app-") + k; }; return [h(m[0]), h(m[1])]; }); /* 販売版 */
   function loadRev() {
     var o = jget(revKey(), {}), hit = false;
     Object.keys(o).forEach(function (k) {
-      if (!/^hanbai-(sim-|app-|muromachi-soudan\||bakumatsu-soudan\||edo2-soudan\||drill-|edo-roju\||roju-junban\|)/.test(k)) return;
+      if (!/^hanbai-(sim-|app-|muromachi-soudan\||bakumatsu-soudan\||edo2-soudan\||drill-|edo-roju\||roju-junban\||nara-miyako\|)/.test(k)) return;
       /* 上から順に全部あてはめる（2回移した問題も、1回で今の場所へ） */
       var nk = k; MOVED.forEach(function (m) { if (nk.indexOf(m[0]) === 0) nk = m[1] + nk.slice(m[0].length); });
       if (nk !== k) {
