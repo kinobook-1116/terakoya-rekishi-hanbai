@@ -136,7 +136,7 @@ FIRST_BOX = """  /* はじめての宝箱（販売版だけ。きまりは tools
           for (var i = 0; i < p.length; i++) { r -= rar(p[i]).dropWeight; if (r < 0) { k = i; break; } }
           box.push(p.splice(k, 1)[0]);
         }
-        chooseChest(box, { t1: "🎁 はじめての宝箱", t2: "第1章「織田信長」をクリアしたごほうび！", how: "はじめての宝箱", title: "はじめての宝箱から出た！", after: end,
+        chooseChest(box, { t1: "🎁 はじめての宝箱", t2: "第1章「織田信長」をクリアしたごほうび！ 安土・桃山のカードが出るよ", how: "はじめての宝箱", title: "はじめての宝箱から出た！", after: end,
           got: function () { var s = load(); s.firstBox = Date.now(); save(s); } });
       })(0);
     }); });
@@ -148,7 +148,7 @@ s = sub(s, "    var s = load(), w = waits(s); if (!w.length) return;", "    if (
 s = sub(s, "        o.remove();\n        reveal(grant(", "        o.remove(); if (o2.got) o2.got();\n        reveal(grant(")
 s = sub(s, "      try { if (/クリア/.test(ev)) setTimeout(", "      try { if (ev === \"章クリア\") firstBoxMark(o && o.sec); } catch (e) { }\n      try { if (/クリア/.test(ev)) setTimeout(")
 s = sub(s, "bonus: bonus, buyBox: buyBox", "bonus: bonus, buyBox: buyBox, firstBox: firstBoxState")
-s = sub(s, "      '<li>相棒が出世してもコインがもらえる</li>' +\n", "      '<li>相棒が出世してもコインがもらえる</li>' +\n      '<li>🎁 はじめての宝箱：「天下統一の相談役」の第1章「織田信長」をクリアすると、カードが1枚もらえる（1人1回）</li>' +\n")
+s = sub(s, "      '<li>相棒が出世してもコインがもらえる</li>' +\n", "      '<li>相棒が出世してもコインがもらえる</li>' +\n      '<li>🎁 はじめての宝箱：「天下統一の相談役」の第1章「織田信長」をクリアすると、安土・桃山のカードが1枚もらえる（1人1回）</li>' +\n")
 # カード集めは全員に解除（2026-12-20 木野さん）
 s = sub(s, "  function onClear(sec) {\n    if (!player()) return;", """  function onClear(sec) {
     if (!player()) return;
