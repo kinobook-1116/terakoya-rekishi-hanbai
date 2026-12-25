@@ -263,15 +263,15 @@ window.ITEMS = (function () {
     ".hk-bar .it-stat .c{flex:0 0 auto;max-width:none;flex-direction:row;align-items:center;gap:4px;background:#fff6d8;border:2px solid #e9c95c;border-radius:99px;padding:2px 10px;font:900 14px/1.2 'Zen Maru Gothic',sans-serif;color:#6b4c00;cursor:pointer}.it-stat .c b{font-size:16px}.it-stat .c small{font-size:11px}" +
     ".it-stat .t{display:flex;align-items:center;gap:5px;white-space:nowrap}.it-stat .t:empty{display:none}" +
     ".it-stat.kz .t,.it-stat.bs .t{background:#fff6d8;border:2px solid #e9c95c;border-radius:99px;padding:1px 10px 1px 3px}.it-stat.bs .t{padding-left:10px}" +
-    ".it-stat .t img{height:26px;width:auto;border-radius:4px}.it-stat .t b{color:#c0392b;font-size:15px}.it-stat .t i{font-style:normal;font-weight:900;font-variant-numeric:tabular-nums;color:#c0392b}" +
+    ".it-stat .t img{height:26px;width:auto;border-radius:4px}.it-stat .t b{color:#8a5a00;font-size:15px}.it-stat .t i{font-style:normal;font-weight:900;font-variant-numeric:tabular-nums;color:#8a5a00}" +
     ".it-stat .t em{font-style:normal}@media (max-width:359px){.it-stat{padding:3px 4px 2px}.hk-bar .it-stat .c small,.it-stat .t em{display:none}}" +
     "body.hk-has-bar.it-stat-on{padding-bottom:124px}body.it-stat-on .bd-float{bottom:118px}body.it-stat-on .it-nudge.fl{bottom:126px}" +
     "@media (prefers-color-scheme:dark){.it-stat{border-color:#2f425a}}" +
     ".it-kozuchi:after{content:'';display:block;clear:both}.it-kozuchi img.kz{float:left;width:110px;margin:0 14px 6px 0;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:zoom-in}" +
     ".it-kozuchi.off>*:not(img.kz){filter:grayscale(1);opacity:.6}.it-kozuchi.off img.kz{filter:grayscale(1);opacity:.6}" +
     ".it-kzcard{position:fixed;right:10px;top:52px;z-index:9500;width:104px;background:#fff6d8;border:2px solid #e9c95c;border-radius:12px;padding:5px;box-shadow:0 4px 14px rgba(0,0,0,.22);text-align:center;pointer-events:none;font:800 13px/1.35 'Zen Maru Gothic',sans-serif;color:#6b4c00}" +
-    ".it-kzcard img{display:block;width:100%;border-radius:7px}.it-kzcard span{display:block;margin-top:4px}.it-kzcard b{color:#c0392b;font-size:15px}" +
-    ".it-boost{position:fixed;right:10px;top:10px;z-index:9500;background:#fff6d8;border:2px solid #e9c95c;color:#6b4c00;font:800 14px/1 'Zen Maru Gothic',sans-serif;padding:7px 12px;border-radius:99px;box-shadow:0 3px 10px rgba(0,0,0,.15);pointer-events:none}.it-boost b{color:#c0392b;font-size:16px}" +
+    ".it-kzcard img{display:block;width:100%;border-radius:7px}.it-kzcard span{display:block;margin-top:4px}.it-kzcard b{color:#8a5a00;font-size:15px}" +
+    ".it-boost{position:fixed;right:10px;top:10px;z-index:9500;background:#fff6d8;border:2px solid #e9c95c;color:#6b4c00;font:800 14px/1 'Zen Maru Gothic',sans-serif;padding:7px 12px;border-radius:99px;box-shadow:0 3px 10px rgba(0,0,0,.15);pointer-events:none}.it-boost b{color:#8a5a00;font-size:16px}" +
     ".it-nudge{position:relative;padding-right:46px!important}.it-nudge .nx{position:absolute;right:4px;top:4px;width:36px;height:36px;border:0;background:none;color:#fff;font-size:18px;cursor:pointer}" +
     ".it-away{flex:0 0 100%;box-sizing:border-box;position:relative;background:#1d3557;color:#fff;border-radius:12px;margin:2px 0 4px;padding:9px 46px 9px 14px;font:700 14px/1.5 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif}.it-away p{margin:0;text-align:left}.it-away b{color:#f5d77a}.it-away small{font-size:12px}" +
     ".hk-bar .it-away .nx,.it-away .nx{position:absolute;right:2px;top:2px;width:42px;height:42px;max-width:none;border:0;background:none;color:#fff;font-size:18px;padding:0;display:block;cursor:pointer}.it-away.fl{position:fixed;left:8px;right:8px;bottom:8px;z-index:9550}" +

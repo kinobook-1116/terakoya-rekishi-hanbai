@@ -17,7 +17,7 @@
     ".rp-box h3{margin:0 0 8px;font-size:18px}.rp-q{background:#f5efe2;border-radius:10px;padding:8px 10px;font-size:13px;color:#5d5246;margin-bottom:10px;max-height:6.5em;overflow:auto}" +
     ".rp-k{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.rp-k label{border:2px solid #e6dccb;border-radius:99px;padding:4px 12px;cursor:pointer;font-weight:700;font-size:14px}.rp-k input{display:none}.rp-k label:has(input:checked){background:#1d3557;color:#fff;border-color:#1d3557}" +
     ".rp-box textarea{width:100%;box-sizing:border-box;min-height:84px;border:2px solid #e6dccb;border-radius:10px;padding:8px;font:inherit}" +
-    ".rp-row{display:flex;gap:8px;margin-top:12px}.rp-row button{flex:1;border:0;border-radius:12px;padding:11px;font:800 15px inherit;cursor:pointer}.rp-send{background:#c8463a;color:#fff}.rp-cancel{background:#eee6d8;color:#3b332b}" +
+    ".rp-row{display:flex;gap:8px;margin-top:12px}.rp-row button{flex:1;border:0;border-radius:12px;padding:11px;font:800 15px inherit;cursor:pointer}.rp-send{background:#2d4a7a;color:#fff}.rp-cancel{background:#eee6d8;color:#3b332b}" +
     ".rp-msg{margin-top:8px;font-weight:700;color:#2f8f5b}";
   document.head.appendChild(css);
   var KINDS = ["問題文", "選択肢", "正解", "解説", "その他"];

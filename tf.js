@@ -6,12 +6,13 @@
   if(typeof ICON==="undefined") return;
   ICON.tf="⭕"; KIND.tf="正誤問題"; if(typeof HOW!=="undefined") HOW.tf="説明文を読んで、正しいもの（または誤っているもの）をえらぼう。いくつえらぶかは、問題文をよく読もう。";
   var css=document.createElement("style");
-  css.textContent=".opt.sel{border-color:#1d3557!important;background:#e8eef5!important}.opt.sel .mk{background:#1d3557;color:#fff}.tfq{font-weight:900;color:#d8452f}.tfx{margin:6px 0 0;padding-left:1.1em;font-size:14px}.rl{margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff7e0;border:2px solid #f0b429;color:#3a2a00;font-weight:700;line-height:1.7}.rnext{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:#eef4fb;border:2px dashed #1d3557;font-size:14px;line-height:1.6}.rnext b{display:block;font-size:15px}.opt .tfw{display:block;margin-top:6px;font-size:13px;font-weight:600;line-height:1.5;color:#5a4a36;text-align:left}.fig{background:#fff;border:1px solid #e3dccd;border-radius:10px;padding:6px 4px;margin:6px 0 8px}.q .ask{display:block;margin-top:8px;color:#8a5a00}.tfm{display:grid;grid-template-columns:2fr 3fr;gap:10px;margin:12px 0;align-items:start}.tfm>div{display:grid;gap:8px}.tfm .opt{margin:0;width:100%;min-height:50px;padding:8px 10px;display:block;text-align:left}.tfm .opt .an{display:block;font-size:13px;line-height:1.4;margin-top:2px}.tfm .c0{background:#e3ecfa;border-color:#5b83c4}.tfm .c1{background:#fbecd2;border-color:#d19a3a}.tfm .c2{background:#f5e1ee;border-color:#b9689a}.tfm .c3{background:#dff0e4;border-color:#5a9a70}.tfm .c4{background:#e9e4f7;border-color:#8068b8}.tfm .on{box-shadow:0 0 0 3px #1d3557}.rtag{display:inline-block;font-size:12px;font-weight:700;background:#1d3557;color:#fff;border-radius:99px;padding:2px 10px;margin-bottom:6px}";
+  var NGX=window.NGX||"❌", NGT=window.NGT||String;   /* hubkit.js の印（グレーのバツ） */
+  css.textContent=".opt.sel{border-color:#1d3557!important;background:#e8eef5!important}.opt.sel .mk{background:#1d3557;color:#fff}.tfq{font-weight:900;color:#1d3557}.tfx{margin:6px 0 0;padding-left:1.1em;font-size:14px}.rl{margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff7e0;border:2px solid #f0b429;color:#3a2a00;font-weight:700;line-height:1.7}.rnext{margin:12px 0 4px;padding:10px 12px;border-radius:10px;background:#eef4fb;border:2px dashed #1d3557;font-size:14px;line-height:1.6}.rnext b{display:block;font-size:15px}.opt .tfw{display:block;margin-top:6px;font-size:13px;font-weight:600;line-height:1.5;color:#5a4a36;text-align:left}.fig{background:#fff;border:1px solid #e3dccd;border-radius:10px;padding:6px 4px;margin:6px 0 8px}.q .ask{display:block;margin-top:8px;color:#8a5a00}.tfm{display:grid;grid-template-columns:2fr 3fr;gap:10px;margin:12px 0;align-items:start}.tfm>div{display:grid;gap:8px}.tfm .opt{margin:0;width:100%;min-height:50px;padding:8px 10px;display:block;text-align:left}.tfm .opt .an{display:block;font-size:13px;line-height:1.4;margin-top:2px}.tfm .c0{background:#e3ecfa;border-color:#5b83c4}.tfm .c1{background:#fbecd2;border-color:#d19a3a}.tfm .c2{background:#f5e1ee;border-color:#b9689a}.tfm .c3{background:#dff0e4;border-color:#5a9a70}.tfm .c4{background:#e9e4f7;border-color:#8068b8}.tfm .on{box-shadow:0 0 0 3px #1d3557}.rtag{display:inline-block;font-size:12px;font-weight:700;background:#1d3557;color:#fff;border-radius:99px;padding:2px 10px;margin-bottom:6px}";
   document.head.appendChild(css);
   function tfKey(q){ return q.q+"（"+q.opts.slice().sort().join("／").slice(0,160)+"）"; }
-  /* 「誤っているものをえらぶ」問題：正解（緑）の文に ❌、ほかの正しい文に ⭕ がついて、色と印が逆に見えていた（2026-12-22 Museの報告） */
+  /* 「誤っているものをえらぶ」問題：正解の文に ❌、ほかの正しい文に ⭕ がついて、色と印が逆に見えていた（2026-12-22 Museの報告） */
   function negQ(q){ return /誤っているもの|まちがっているもの/.test(q.q); }
-  function whyText(q,j){ var w=q.why[j]; if(!negQ(q)) return w;
+  function whyText(q,j){ var w=q.why[j]; if(!negQ(q)) return NGT(w);
     var t=w.replace(/^[⭕❌] ?/,"").replace(/^(これがまちがい|これが誤り|正しい組み合わせ|正しい)。/,"");
     return q.ans.indexOf(j)>=0 ? "👉 これが誤り！ "+t : t ? "正しい文："+t : "正しい文。"; }
   function cur(){ var st=APP.stages[S.si]; return {st:st,q:st.qs[S.qs[S.qk]]}; }
@@ -25,9 +26,9 @@
   function mDraw(){
     var q=cur().q, A=S.ma, done=S.tfDone;
     document.getElementById("tfm").innerHTML='<div>'+q.m.map(function(x,k){ var a=A[k];
-        return '<button class="opt '+(done?(a===q.ans[k]?"ok":"ng"):(a>=0?"c"+k%5:"")+(S.mon===k?" on":""))+'" data-k="'+k+'" aria-pressed="'+(S.mon===k)+'" onclick="tfL('+k+')"'+(done?" disabled":"")+'>'+x+(a>=0?'<span class="an">'+(done&&a!==q.ans[k]?"❌ ":"")+q.opts[a]+'</span>':"")+(done&&a!==q.ans[k]?'<span class="an">⭕ '+q.opts[q.ans[k]]+'</span>':"")+'</button>'; }).join("")+'</div><div>'+
+        return '<button class="opt '+(done?(a===q.ans[k]?"ok":"ng"):(a>=0?"c"+k%5:"")+(S.mon===k?" on":""))+'" data-k="'+k+'" aria-pressed="'+(S.mon===k)+'" onclick="tfL('+k+')"'+(done?" disabled":"")+'>'+x+(a>=0?'<span class="an">'+(done&&a!==q.ans[k]?NGX+" ":"")+q.opts[a]+'</span>':"")+(done&&a!==q.ans[k]?'<span class="an">⭕ '+q.opts[q.ans[k]]+'</span>':"")+'</button>'; }).join("")+'</div><div>'+
       (done?q.ans.concat(S.po.filter(function(i){return q.ans.indexOf(i)<0;})):S.po).map(function(i){ var k=A.indexOf(i), r=q.ans.indexOf(i);
-        return '<button class="opt '+(done?(r>=0?"ok":""):(k>=0?"c"+k%5:""))+'" data-i="'+i+'" onclick="tfR('+i+')"'+(done?" disabled":"")+'>'+q.opts[i]+(done&&q.why&&q.why[i]?'<span class="tfw">'+q.why[i]+'</span>':"")+'</button>'; }).join("")+'</div>';
+        return '<button class="opt '+(done?(r>=0?"ok":""):(k>=0?"c"+k%5:""))+'" data-i="'+i+'" onclick="tfR('+i+')"'+(done?" disabled":"")+'>'+q.opts[i]+(done&&q.why&&q.why[i]?'<span class="tfw">'+NGT(q.why[i])+'</span>':"")+'</button>'; }).join("")+'</div>';
     var go=document.getElementById("tfGo"); if(go) go.disabled=A.indexOf(-1)>=0;
   }
   window.tfL=function(k){ if(S.tfDone) return; S.mon=k; mDraw(); };
@@ -41,7 +42,7 @@
     HUB.log({sec:st._sec||st.name,q:tfKey(q),ans:q.m.map(function(x,k){return x+"＝"+q.opts[A[k]];}).join(" ／ "),ok:ok,correct:pairsOf(q).join(" ／ "),kind:"正誤"});
     if(!ok&&!S.tfMiss){   /* 1回目のまちがい：合っている組はのこして、ちがう組だけ選びなおす */
       S.tfMiss=true; S.ma=A.map(function(a,k){return a===q.ans[k]?a:-1;}); S.mon=S.ma.indexOf(-1); mDraw();
-      document.getElementById("fb").innerHTML='<div class="fb bad">❌ '+bad+'組ちがうよ。'+(bad<q.m.length?'合っている組はのこしたから、':'')+'もう1回えらんでみよう！</div>'; return;
+      document.getElementById("fb").innerHTML='<div class="fb bad">'+NGX+' '+bad+'組ちがうよ。'+(bad<q.m.length?'合っている組はのこしたから、':'')+'もう1回えらんでみよう！</div>'; return;
     }
     S.tfDone=true;
     if(ok&&!S.tfMiss) mark(true);
@@ -77,14 +78,14 @@
     HUB.log({sec:st._sec||st.name,q:key,ans:S.sel.map(function(i){return q.opts[i];}).join(" ／ "),ok:ok,correct:q.ans.map(function(i){return q.opts[i];}).join(" ／ "),kind:"正誤"});
     var rec={si:S.si,q:q.q+"<br><span class='small'>"+q.opts.join("<br>")+"</span>",a:q.ans.map(function(i){return q.opts[i];}).join("<br>")};
     if(!ok&&!S.tfMiss){
-      /* 1回目のまちがい：えらんだ中でちがうものだけ赤くして、もう1回えらばせる（正解はまだ見せない） */
+      /* 1回目のまちがい：えらんだ中でちがうものだけグレーにして、もう1回えらばせる（正解はまだ見せない） */
       S.tfMiss=true; S.tfDone=false; S.tfAt=Date.now();
       var keep=[], red=0;
       S.sel.forEach(function(j){var b=document.getElementById("f"+j); if(!b) return;
         if(q.ans.indexOf(j)<0){ b.classList.remove("sel"); b.classList.add("ng","shake"); b.disabled=true; red++; }
         else keep.push(j); });
       S.sel=keep; S.tfKeep=keep.join(); document.getElementById("tfGo").disabled=!keep.length;
-      document.getElementById("fb").innerHTML='<div class="fb bad">'+(red?'❌ 赤いものはちがうよ。'+(keep.length?'のこしたものはそのままで、':'')+'もう1回えらんでみよう！':'❌ えらんだものは合っているよ。でも、正しいものはまだほかにもある！ たりないものをえらぼう')+'</div>';
+      document.getElementById("fb").innerHTML='<div class="fb bad">'+(red?NGX+' グレーのものはちがうよ。'+(keep.length?'のこしたものはそのままで、':'')+'もう1回えらんでみよう！':NGX+' えらんだものは合っているよ。でも、正しいものはまだほかにもある！ たりないものをえらぼう')+'</div>';
       return;
     }
     if(ok&&!S.tfMiss) mark(true);
@@ -100,7 +101,7 @@
   function finish(st,q,ok){
     document.getElementById("tfGo").style.display="none";
     var last=S.qk===st.qs.length-1;
-    document.getElementById("fb").innerHTML='<div class="fb '+(ok?'good':'bad')+'">'+(ok?(S.tfMiss?'⭕ 2回目で正解！':'⭕ 正解！'):q.m?'❌ 正しい組み合わせは、左の⭕のとおり':'❌ 正解は緑のもの')+(q.exp?'<div class="n">'+q.exp+'</div>':'')+'</div>'+
+    document.getElementById("fb").innerHTML='<div class="fb '+(ok?'good':'bad')+'">'+(ok?(S.tfMiss?'⭕ 2回目で正解！':'⭕ 正解！'):q.m?NGX+' 正しい組み合わせは、左の⭕のとおり':NGX+' 正解は赤い⭕のもの')+(q.exp?'<div class="n'+(ok?'':' ex')+'">'+q.exp+'</div>':'')+'</div>'+
       (relay(st)&&!last&&q.n?'<div class="rnext"><b>🔗 '+q.n+'</b></div>':'')+(st.chain&&window.chainNext?chainNext(st,S.qs):'')+
       '<button class="btn main" onclick="'+(last?'stageEnd()':'S.qk++;drawTf(APP.stages[S.si])')+'">'+(last?'ステージ結果へ ▶':'次へ ▶')+'</button>';
     setTimeout(function(){var f=document.getElementById("fb"),b=f&&f.querySelector(".btn.main"); if(b||f) (b||f).scrollIntoView({behavior:"smooth",block:q.m?"nearest":b?"end":"center"});},60);

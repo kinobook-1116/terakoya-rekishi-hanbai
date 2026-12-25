@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fbf5e9;--paper:#fffdf7;--ink:#2b2622;--sub:#6d6259;--red:#c8463a;--red-l:#fbe4df;--green:#2f8f5b;--green-l:#e1f3e8;--gold:#e3a72f;--navy:#2d4a7a;--line:#e6dccb;--main:#2d4a7a;}
+:root{--bg:#fbf5e9;--paper:#fffdf7;--ink:#2b2622;--sub:#6d6259;--red:#c8463a;--red-l:#fbe4df;--green:#2f8f5b;--green-l:#e1f3e8;--ok:#d3281f;--ok-l:#fdebe7;--ng:#66666c;--ng-l:#e3e3e6;--gold:#e3a72f;--navy:#2d4a7a;--line:#e6dccb;--main:#2d4a7a;}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{font-family:"M PLUS 1p",sans-serif;color:var(--ink);background:var(--bg);background-image:radial-gradient(circle at 10% 10%,#fff3d6 0,transparent 40%),radial-gradient(circle at 90% 80%,#fde8dc 0,transparent 45%);min-height:100vh;line-height:1.6;font-size:17px}
@@ -59,36 +59,36 @@ h2{font-size:22px;margin:4px 0 8px;font-weight:800}
 .bins.n3{grid-template-columns:repeat(3,1fr)}
 .bin{border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 6px;font-family:inherit;font-weight:800;font-size:16px;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 #eadfcb;min-height:56px}
 .bin:active{transform:translateY(2px)}
-.bin.ng{background:var(--red-l);border-color:var(--red)}
-.bin.ok{background:var(--green-l);border-color:var(--green)}
+.bin.ng{background:var(--ng-l);border-color:var(--ng)}
+.bin.ok{background:var(--ok-l);border-color:var(--ok)}
 .binlist{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px}
 .binlist div{background:#fff;border:2px dashed var(--line);border-radius:12px;padding:8px;font-size:13px}
 .binlist b{display:block;font-size:14px;margin-bottom:4px}
 .fb{margin-top:12px;border-radius:14px;padding:10px 12px;font-weight:700;animation:pop .25s}
 .prevfb{padding:10px 12px;margin-bottom:10px;opacity:.95}.prevfb .pl{font-size:12px;font-weight:700;color:var(--sub)}.prevfb .fb{margin-top:4px}
 .fb.good{background:var(--green-l);border:2px solid var(--green)}
-.fb.bad{background:var(--red-l);border:2px solid var(--red)}
+.fb.bad{background:var(--ng-l);border:2px solid var(--ng)}
 .fb .n{font-weight:500;font-size:15px;margin-top:2px}
 .mcols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mc{border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 8px;font-family:inherit;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer;min-height:52px;margin-bottom:8px;width:100%;text-align:center;line-height:1.35}
 .mc.sel{border-color:var(--navy);background:#e7eef9;box-shadow:0 0 0 3px #b9cbe8}
 .mc.done{opacity:.85;cursor:default}
-.mc.ng{background:var(--red-l);border-color:var(--red)}
+.mc.ng{background:var(--ng-l);border-color:var(--ng)}
 .ordlist{list-style:none;padding:0;margin:0 0 12px}
-.ordlist li{display:flex;gap:10px;align-items:center;background:var(--green-l);border:2px solid var(--green);border-radius:12px;padding:8px 10px;margin-bottom:6px;font-weight:700;animation:pop .25s}
+.ordlist li{display:flex;gap:10px;align-items:center;background:#fff;border:2px solid var(--ok);border-radius:12px;padding:8px 10px;margin-bottom:6px;font-weight:700;animation:pop .25s}
 .ordlist li .y{background:var(--navy);color:#fff;border-radius:8px;padding:0 8px;font-size:13px;white-space:nowrap}
 .ordlist li.empty{background:#fff;border:2px dashed var(--line);color:var(--sub);font-weight:500}
 .opt{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;font-family:inherit;font-size:16px;font-weight:700;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 #eadfcb;line-height:1.5}
 .opt .mk{flex-shrink:0;width:28px;height:28px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:800}
-.opt.ok{background:var(--green-l);border-color:var(--green)}
-.opt.ng{background:var(--red-l);border-color:var(--red)}
+.opt.ok{background:var(--ok-l);border-color:var(--ok)}
+.opt.ng{background:var(--ng-l);border-color:var(--ng)}
 .opt[disabled]{cursor:default}
 .q{font-weight:800;font-size:18px;margin:8px 0 4px}
 .hints{list-style:none;padding:0;margin:8px 0}
 .hints li{background:#fff;border:2px solid var(--line);border-left:6px solid var(--gold);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-weight:700;animation:pop .25s}
 .hints li .hn{color:var(--gold);font-size:13px;margin-right:4px}
 .cloze{background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:700;font-size:18px;line-height:1.8}
-.cloze .blank{display:inline-block;min-width:4em;border-bottom:3px solid var(--red);color:var(--red);text-align:center;margin:0 2px}
+.cloze .blank{display:inline-block;min-width:4em;border-bottom:3px solid var(--navy);color:var(--navy);text-align:center;margin:0 2px}
 .inbox input{width:100%;font-family:inherit;font-size:22px;font-weight:700;padding:12px 14px;border:3px solid var(--navy);border-radius:14px;background:#fff;color:var(--ink);margin-top:10px}
 .inbox input:focus{outline:none;border-color:var(--main)}
 .row2{display:flex;gap:8px}
@@ -96,8 +96,8 @@ h2{font-size:22px;margin:4px 0 8px;font-weight:800}
 .exp{background:#fff;border-radius:12px;padding:10px 12px;font-weight:500;margin-top:8px;font-size:15px}
 .score{font-size:48px;font-weight:800;color:var(--main);line-height:1.2}
 .rank{display:inline-block;background:var(--navy);color:#fff;padding:6px 18px;border-radius:999px;font-weight:800;font-size:19px;margin-top:6px}
-.miss{background:#fff;border:2px solid var(--line);border-left:6px solid var(--red);border-radius:12px;padding:8px 12px;margin-top:8px;font-size:15px}
-.miss b{color:var(--green)}
+.miss{background:#fff;border:2px solid var(--line);border-left:6px solid var(--ng);border-radius:12px;padding:8px 12px;margin-top:8px;font-size:15px}
+.miss b{color:var(--ok)}
 .tagline{display:inline-block;background:var(--gold);color:#3b2a05;border-radius:8px;padding:1px 8px;font-weight:800;font-size:13px}
 @media (max-width:420px){.bins.n3{grid-template-columns:repeat(3,1fr)}.bin{font-size:14px}.itemcard{font-size:20px}.mc{font-size:14px}}
 .pic{margin:6px 0 10px;text-align:center}

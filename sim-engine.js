@@ -156,7 +156,7 @@ function sceneHTML(){
     top = `${s.map0?showMap(s.map0):""}<div class="q">${s.q}${selN(s,1)>1&&!useInput&&!s.match1?` <span class="tag">${selN(s,1)}つえらぶ</span>`:""}${useInput?' <span class="tag">✍️ 書いてこたえる</span>':''}</div>${s.fig?`<div class="wfig">${s.fig}</div>`:""}`;
   }else{
     const oks = s.choices.filter(x=>x.ok).map(x=>x.t), okc = {t:oks.join(oks.every(t=>t.length<7)?"と":"」と「")};   /* 複数えらぶ場面は「広島と長崎」のように全部出す（2026-12-24 木野さん） */
-    top = `<div class="adopted">${s.match1?`✅ 正解は「${okMatch(s)}」！`:s.cq?`✅ 正解は「${okc.t}」！`:`✅ あなたのこたえ「${okc.t}」が${adp(s)}た！`}</div>
+    top = `<div class="adopted">${s.match1?`⭕ 正解は「${okMatch(s)}」！`:s.cq?`⭕ 正解は「${okc.t}」！`:`⭕ あなたのこたえ「${okc.t}」が${adp(s)}た！`}</div>
       <div class="who" style="margin-top:12px"><div class="face">${window.KAO?KAO(String(window.SIM_GAME||"").replace("hanbai-",""),w2):w2.face}</div><div class="name">${w2.name}</div></div>
       <div class="bubble why">${stripName(s.why.q)}</div>
       ${s.why.fig?`<div class="wfig">${s.why.fig}</div>`:""}
@@ -293,7 +293,7 @@ function submitInput(){
     state.answered=true; el.disabled=true;
     const again = state.tallied[step];
     tally(true, step, v);
-    const head = again ? `✅ こんどは正解！「${inp.ans[0]}」<span class='small'>（正答率に数えるのは1回目で当てたときだけ）</span>` : `⭐ 正解！「${inp.ans[0]}」`; const alt = window.HUBALT ? HUBALT(inp.ans, v, norm) : "";
+    const head = again ? `⭕ こんどは正解！「${inp.ans[0]}」<span class='small'>（正答率に数えるのは1回目で当てたときだけ）</span>` : `⭕ 正解！「${inp.ans[0]}」`; const alt = window.HUBALT ? HUBALT(inp.ans, v, norm) : "";
     if(step===1 && s.why){
       showRes(`<div class="result good"><div class="head">${head}</div>${alt}<div>…でも、まだ終わりじゃない。つぎの質問が来るぞ！</div></div>
         <button class="btn main" onclick="toWhy()">つぎへ ▶</button>`);
@@ -347,15 +347,15 @@ function pick(idx){
   tally(!!ch.ok, 1, ch.t, ch.note);
   if(ch.ok){
     lockChoices(idx,"ok");
-    const head = first ? (s.cq?"⭐ 正解！":"⭐ 名助言！") : "✅ こんどは正解！<span class='small'>（正答率に数えるのは1回目で当てたときだけ）</span>";
-    if(!s.why){ renderTop(); finishScene(first, first ? (s.cq?"⭐ 正解！":"⭐ 名助言！") : "✅ こんどは正解！"); return; }
+    const head = first ? (s.cq?"⭕ 正解！":"⭕ 名助言！") : "⭕ こんどは正解！<span class='small'>（正答率に数えるのは1回目で当てたときだけ）</span>";
+    if(!s.why){ renderTop(); finishScene(first, first ? (s.cq?"⭕ 正解！":"⭕ 名助言！") : "⭕ こんどは正解！"); return; }
     showRes(`<div class="result good"><div class="head">${head}</div><div>…でも、まだ終わりじゃない。つぎの質問が来るぞ！</div></div>
       <button class="btn main" onclick="toWhy()">つぎへ ▶</button>`);
     renderTop();
   }else if(ch.back){
     /* 1段目が知識の問題（SC の cq）のときは、2段目と同じく手がかりで返す */
     lockChoices(idx,"ng"); state.tried1.push(idx); renderTop();
-    showRes(`<div class="result bad"><div class="head">🤔 ${ch.back}</div>${ch.later?`<div class="later">📜 のちの話：${ch.later}</div>`:""}</div>
+    showRes(`<div class="result bad"><div class="head"><i class="ngx" role="img" aria-label="まちがい"></i> ${ch.back}</div>${ch.later?`<div class="later">📜 のちの話：${ch.later}</div>`:""}</div>
       <button class="btn main" onclick="rewind()">⏪ こたえなおす</button>`);
   }else{
     lockChoices(idx,"picked");
@@ -412,14 +412,14 @@ function submitMatch(){
   document.querySelectorAll(".mpl").forEach(b=>b.classList.add(good[+b.dataset.k]?"good":"ng"));
   const go=document.getElementById("mpGo"); if(go) go.remove();
   if(ok){
-    const head=first?"⭐ 正解！":"✅ こんどは正解！<span class='small'>（正答率に数えるのは1回目で当てたときだけ）</span>";
+    const head=first?"⭕ 正解！":"⭕ こんどは正解！<span class='small'>（正答率に数えるのは1回目で当てたときだけ）</span>";
     if(s.why) showRes(`<div class="result good"><div class="head">${head}</div><div>…でも、まだ終わりじゃない。つぎの質問が来るぞ！</div></div><button class="btn main" onclick="toWhy()">つぎへ ▶</button>`);
     else finishScene(first, head);
     return;
   }
   const nOk=good.filter(x=>x).length;
   showRes(`<div class="result bad">${s.match1.map((m,k)=>{ if(good[k]) return ""; const ch=s.choices[M.a[k]];
-      return `<div class="head">🤔 ${m[0]}＝${ch.t}？<br>${ch.back||m[2]||""}</div>${ch.later?`<div class="later">📜 のちの話：${ch.later}</div>`:""}`; }).join("")}
+      return `<div class="head"><i class="ngx" role="img" aria-label="まちがい"></i> ${m[0]}＝${ch.t}？<br>${ch.back||m[2]||""}</div>${ch.later?`<div class="later">📜 のちの話：${ch.later}</div>`:""}`; }).join("")}
     ${nOk?`<div style="margin-top:8px;font-weight:700">${s.match1.length>2?`あとの${nOk}つは、合っているぞ。`:"もう一方は合っているぞ。"}</div>`:""}</div>
     <button class="btn main" onclick="mpRetry()">⏪ こたえなおす</button>`);
 }
@@ -455,12 +455,12 @@ function submitSel(){
   document.querySelectorAll(".choice").forEach(b=>{ b.disabled=true; const i=+b.dataset.idx; if(sel.includes(i)){ b.classList.remove("picked"); b.classList.add(list[i].ok?(ok?"ok":"picked"):"ng"); } });
   document.querySelectorAll(".mdot").forEach(b=>{ const i=+b.dataset.idx; if(sel.includes(i)){ b.classList.remove("picked"); b.classList.add(list[i].ok?(ok?"ok":"picked"):"ng"); areaFront(b); } });
   if(ok){
-    if(step===1 && s.why){ showRes(`<div class="result good"><div class="head">${first?"⭐ 正解！":"✅ こんどは正解！"}</div><div>…でも、まだ終わりじゃない。つぎの質問が来るぞ！</div></div><button class="btn main" onclick="toWhy()">つぎへ ▶</button>`); return; }
-    finishScene(first, first ? "⭐ 見事！" : "✅ こんどは正解！"); return;
+    if(step===1 && s.why){ showRes(`<div class="result good"><div class="head">${first?"⭕ 正解！":"⭕ こんどは正解！"}</div><div>…でも、まだ終わりじゃない。つぎの質問が来るぞ！</div></div><button class="btn main" onclick="toWhy()">つぎへ ▶</button>`); return; }
+    finishScene(first, first ? "⭕ 見事！" : "⭕ こんどは正解！"); return;
   }
   wrong.forEach(i=>(step===1?state.tried1:state.tried2).push(i));
-  showRes(`<div class="result bad">${wrong.map(i=>{const ch=list[i];return `<div class="head">🤔 「${ch.t}」…${ch.back||ch.then||""}</div>${ch.later?`<div class="later">📜 のちの話：${ch.later}</div>`:""}`}).join("")}
-    ${!wrong.length?`<div class="head">🤔 えらんだものは合っているぞ。でも、まだほかにもある！</div>`:right?`<div style="margin-top:8px;font-weight:700">えらんだうち、${right}つは合っているぞ。</div>`:""}</div>
+  showRes(`<div class="result bad">${wrong.map(i=>{const ch=list[i];return `<div class="head"><i class="ngx" role="img" aria-label="まちがい"></i> 「${ch.t}」…${ch.back||ch.then||""}</div>${ch.later?`<div class="later">📜 のちの話：${ch.later}</div>`:""}`}).join("")}
+    ${!wrong.length?`<div class="head"><i class="ngx" role="img" aria-label="まちがい"></i> えらんだものは合っているぞ。でも、まだほかにもある！</div>`:right?`<div style="margin-top:8px;font-weight:700">えらんだうち、${right}つは合っているぞ。</div>`:""}</div>
     <button class="btn main" onclick="rewind2()">⏪ こたえなおす</button>`);
 }
 
@@ -477,11 +477,11 @@ function pickWhy(idx){
   renderTop();
   if(ch.ok){
     lockChoices(idx,"ok");
-    finishScene(first, first ? "⭐ 見事！" : "✅ こんどは納得してもらえた！");
+    finishScene(first, first ? "⭕ 見事！" : "⭕ こんどは納得してもらえた！");
   }else{
     lockChoices(idx,"ng");
     state.tried2.push(idx);
-    showRes(`<div class="result bad"><div class="head">🤔 ${ch.back}</div>${ch.later?`<div class="later">📜 のちの話：${ch.later}</div>`:""}</div>
+    showRes(`<div class="result bad"><div class="head"><i class="ngx" role="img" aria-label="まちがい"></i> ${ch.back}</div>${ch.later?`<div class="later">📜 のちの話：${ch.later}</div>`:""}</div>
       <button class="btn main" onclick="rewind()">⏪ こたえなおす</button>`);
   }
 }

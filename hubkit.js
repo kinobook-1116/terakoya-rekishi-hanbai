@@ -1,4 +1,22 @@
 /* tools/port_rewards.py が作る（もとはゲーム館の hubkit.js）。直接直さない */
+/* 正解・不正解の印（2026-12-25 木野さん：赤＝正解、グレー＝不正解、緑＝解説）。色が見分けにくくても、輪とバツの形でわかる。
+   NGX＝グレーのバツ（❌の絵文字は赤いので使わない）。NGT(文)＝文の中の❌をグレーのバツに替える */
+window.NGX = '<i class="ngx" role="img" aria-label="まちがい"></i>';
+window.NGT = function (s) { return String(s == null ? "" : s).replace(/❌/g, NGX); };
+(function () {
+  var u = function (s) { return "url(\"data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28">' + s + '</svg>') + "\") center/contain no-repeat"; };
+  var ok = u('<path d="M15.5 3.6C8.5 2.6 3.4 8 3.7 14.4c.3 6.2 5 10.3 10.7 10.1 6-.2 10.2-4.9 10-10.7C24.2 8 20.3 4.2 14.8 3.8" fill="none" stroke="#d3281f" stroke-width="4" stroke-linecap="round"/>'),
+    ng = u('<circle cx="14" cy="14" r="13" fill="#66666c"/><path d="M9 9l10 10M19 9L9 19" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>');
+  var c = document.createElement("style");
+  c.textContent = ".ngx{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;background:" + ng + "}" +
+    ".fb.bad .ex,.fb.ng .naze{margin-top:8px;padding:10px 12px;border-radius:12px;background:#e1f3e8;border:2px solid #2f8f5b}" +   /* まちがえたあとの囲みはグレーでも、解説は緑 */
+    ".opt.ok .mk,.choice.ok .mk{background:" + ok + "!important;color:transparent!important}" +
+    ".opt.ng .mk,.choice.ng .mk,.choice.tried .mk{background:" + ng + "!important;color:transparent!important}" +
+    ".choice.pic.ok .mk{background-color:#fff!important}" +
+    ".bin.ok:before,.bin.ng:before,.mc.ng:before,.opt.ok:not(:has(.mk)):before,.opt.ng:not(:has(.mk)):before,.mpb.good:before,.mpb.ng:before,.choices button.right:before,.choices button.wrong:before{content:\"\";display:inline-block;flex:none;width:1.3em;height:1.3em;margin-right:6px;vertical-align:-.3em;background:" + ng + "}" +
+    ".bin.ok:before,.opt.ok:not(:has(.mk)):before,.mpb.good:before,.choices button.right:before{background:" + ok + "}";
+  document.head.appendChild(c);
+})();
 /* 歴史ゲーム館の共通道具：復習の記録とブックマーク（辞書）
    - buddy.js の onAnswer から HUBKIT.onAnswer(r) が呼ばれる（全ゲーム共通）
    - 記録はこの端末の localStorage（プレイヤーごと）
@@ -502,8 +520,8 @@ window.HUBKIT = (function () {
     if (!st) return cn ? '<div class="hk-qline">' + cn + '</div>' : "";
     var pct = Math.round(st.ok / st.n * 100), cls = pct >= 80 ? "hi" : pct >= 50 ? "mid" : "lo";
     /* 直近5回の1回目（左が古く、右はしが最新）：🔴ヒントなしで正解　🔵4択にして正解　❌まちがい */
-    var hm = st.h.map(function (c) { return { o: "🔴", b: "🔵", x: "❌" }[c] || ""; }).filter(Boolean).join("→");
-    var ht = "直近記録 " + st.h.length + "回（左が古い→右が最新）　🔴ヒントなしで正解　🔵4択にして正解　❌まちがい";
+    var hm = st.h.map(function (c) { return { o: "🔴", b: "🔵", x: NGX }[c] || ""; }).filter(Boolean).join("→");
+    var ht = "直近記録 " + st.h.length + "回（左が古い→右が最新）　🔴ヒントなしで正解　🔵4択にして正解　✕まちがい";
     if (o.mini) return ' <span class="hk-qrate mini ' + cls + '" title="この問題の正答率（これまで ' + st.n + '回中 ' + st.ok + '回正解）' + (hm ? "　" + ht : "") + '">📊' + pct + '%' + (hm ? '<i class="hk-hist">' + hm + '</i>' : "") + '</span>';
     /* 1行におさめる（2026-12-20 木野さん）。タップで「N回中 M回正解」を出す */
     return '<div class="hk-qline">' + cn + '<span class="hk-qrate ' + cls + '" role="button" title="タップで回数を見る" onclick="this.classList.toggle(\'open\')">📊 正答率 <b>' + pct + '%</b>' + (hm ? '<i class="hk-hist">直近記録 ' + hm + '</i>' : "") + '<span class="hk-qn">（' + st.n + '回中 ' + st.ok + '回正解）</span></span></div>';
@@ -786,7 +804,7 @@ window.HUBKIT = (function () {
   }
 
   /* ---------- 📖 ボタンと辞書パネル ---------- */
-  var css = ".hk-qline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px}.hk-qline .hk-qrate{margin:0}.hk-earn{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:800;border:1.5px solid}.hk-earn.on{background:#fff6d6;color:#6b4e00;border-color:#e2bf55}.hk-earn.rc{background:#fff0c2;border-color:#d9a521}.hk-earn.rv{background:#eef3fa;color:#35557f;border-color:#b9cbe3}.hk-earn.off{background:#f1efeb;color:#8a8175;border-color:#dcd6cc;font-weight:700}.hk-earn.sm{font-size:12px;padding:1px 8px;white-space:nowrap}.hk-qrate{display:inline-block;margin:6px 0 2px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#fdecea;color:#a23b2a;border:1.5px solid #f0b8ad}.hk-qrate b{font-size:15px;margin:0 2px}.hk-qrate span{font-weight:600;font-size:12px;opacity:.85}.hk-qrate.mini{margin:0 0 0 4px;padding:0 6px;font-size:11px;vertical-align:middle;white-space:nowrap}.hk-qrate.mid{background:#fff4dc;color:#8a5a00;border-color:#efd28f}.hk-qrate.hi{background:#e6f4ea;color:#2d6a3e;border-color:#aed8b9}.hk-qrate .hk-hist{font-style:normal;font-weight:700;margin-left:8px;white-space:nowrap}.hk-qrate .hk-qn{display:none}.hk-qrate.open .hk-qn{display:inline}.hk-qrate[role=button]{cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;-webkit-user-select:none;user-select:none}.hk-qrate[role=button].open{white-space:normal;overflow:visible}.hk-qrate.mini .hk-hist{font-size:10px;margin-left:3px;padding-left:3px;letter-spacing:0}" +
+  var css = ".hk-qline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px}.hk-qline .hk-qrate{margin:0}.hk-earn{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:800;border:1.5px solid}.hk-earn.on{background:#fff6d6;color:#6b4e00;border-color:#e2bf55}.hk-earn.rc{background:#fff0c2;border-color:#d9a521}.hk-earn.rv{background:#eef3fa;color:#35557f;border-color:#b9cbe3}.hk-earn.off{background:#f1efeb;color:#8a8175;border-color:#dcd6cc;font-weight:700}.hk-earn.sm{font-size:12px;padding:1px 8px;white-space:nowrap}.hk-qrate{display:inline-block;margin:6px 0 2px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#ececef;color:#4a4a50;border:1.5px solid #c4c4ca}.hk-qrate b{font-size:15px;margin:0 2px}.hk-qrate span{font-weight:600;font-size:12px;opacity:.85}.hk-qrate.mini{margin:0 0 0 4px;padding:0 6px;font-size:11px;vertical-align:middle;white-space:nowrap}.hk-qrate.mid{background:#fff4dc;color:#8a5a00;border-color:#efd28f}.hk-qrate.hi{background:#fdebe7;color:#a3201a;border-color:#f0b0a8}.hk-qrate .hk-hist{font-style:normal;font-weight:700;margin-left:8px;white-space:nowrap}.hk-qrate .hk-qn{display:none}.hk-qrate.open .hk-qn{display:inline}.hk-qrate[role=button]{cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;-webkit-user-select:none;user-select:none}.hk-qrate[role=button].open{white-space:normal;overflow:visible}.hk-qrate.mini .hk-hist{font-size:10px;margin-left:3px;padding-left:3px;letter-spacing:0}" +
     "mark.km{background:linear-gradient(transparent 45%,#ffe45c 45%);color:inherit;font-weight:700;padding:0 1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}ruby{display:inline-block;position:relative;padding-top:.5em;line-height:1;vertical-align:baseline;text-indent:0;white-space:nowrap}rt{position:absolute;top:0;left:50%;transform:translateX(-50%) scale(.42);transform-origin:50% 0;display:block;font-size:1em;line-height:1.2;font-weight:700;color:inherit;opacity:.8;letter-spacing:0;text-align:center;white-space:nowrap}.hk-bar,.hk-bar *{box-sizing:border-box}.hk-bar{position:fixed;left:0;right:0;bottom:0;z-index:9100;display:flex;justify-content:space-around;background:#fffdf7;border-top:2px solid #e6d9bf;padding:6px 4px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.08)}" +
     ".hk-bar button{flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;border-radius:12px;padding:4px 2px;font:800 12px/1.2 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;color:#6f6151;cursor:pointer}" +
     ".hk-bar button .i{position:relative;font-size:24px;line-height:28px;height:28px;display:block}" +

@@ -213,7 +213,7 @@ function pTap(ev){
     setTimeout(()=>{const f=document.getElementById("fb");if(!f)return;const b=f.querySelector(".btn.main")||(f.nextElementSibling&&f.nextElementSibling.matches(".btn")?f.nextElementSibling:null);(b||f).scrollIntoView({behavior:"smooth",block:b?"end":"center"});},60);
   }else{
     S.mwrong[n]=1; S.mmiss=(S.mmiss||0)+1; p.classList.add("ng"); pLab(B,n,"ng");
-    document.getElementById("fb").innerHTML=`<div class="fb bad">❌ そこは「${n}」。もう一度さがしてみよう！</div>`;
+    document.getElementById("fb").innerHTML=`<div class="fb bad"><i class="ngx" role="img" aria-label="まちがい"></i> そこは「${n}」。もう一度さがしてみよう！</div>`;
   }
 }
 function playMap(st){
@@ -256,7 +256,7 @@ function mTap(id){
     S.mwrong[id]=1;
     S.mmiss=(S.mmiss||0)+1;
     g.classList.add("ng"); document.getElementById("ml_"+id).classList.add("ng","show");
-    document.getElementById("fb").innerHTML=`<div class="fb bad">❌ そこは「${name}」。もう一度さがしてみよう！</div>`;
+    document.getElementById("fb").innerHTML=`<div class="fb bad"><i class="ngx" role="img" aria-label="まちがい"></i> そこは「${name}」。もう一度さがしてみよう！</div>`;
   }
 }
 
@@ -395,7 +395,7 @@ function sortPick(b){
     if(!S.miss1){ mark(false,{si:S.si,q:it[0],a:st.bins[it[1]]}); S.miss1=true; }
     if(st.binHint&&st.binHint[b]){ S.sbad=S.sbad||[]; if(!S.sbad.includes(b)) S.sbad.push(b); }
     const btn=document.getElementById("bin"+b); btn.classList.add("ng","shake");
-    document.getElementById("fb").innerHTML=`<div class="fb bad">❌ 「${st.bins[b]}」ではないよ。もう一度！${st.binHint&&st.binHint[b]?`<div class="n">${st.binHint[b]}</div>`:""}</div>`;
+    document.getElementById("fb").innerHTML=`<div class="fb bad"><i class="ngx" role="img" aria-label="まちがい"></i> 「${st.bins[b]}」ではないよ。もう一度！${st.binHint&&st.binHint[b]?`<div class="n">${st.binHint[b]}</div>`:""}</div>`;
   }
 }
 function drawSortDone(st,fb){
@@ -436,7 +436,7 @@ function mR(j){
   }else{
     if(!S.mmiss[i]){ S.mmiss[i]=1; mark(false,{si:S.si,q:st.pairs[i][0],a:st.pairs[i][1]}); }
     const el=document.getElementById("mr"+j); el.classList.add("ng","shake");
-    document.getElementById("fb").innerHTML=`<div class="fb bad">❌ 「${st.pairs[i][0]}」と「${st.pairs[j][1]}」はペアじゃないよ</div>`;
+    document.getElementById("fb").innerHTML=`<div class="fb bad"><i class="ngx" role="img" aria-label="まちがい"></i> 「${st.pairs[i][0]}」と「${st.pairs[j][1]}」はペアじゃないよ</div>`;
     setTimeout(()=>{el.classList.remove("ng","shake");},500);
   }
 }
@@ -463,7 +463,7 @@ function oPick(i){
     const want=S.on;
     if(!S.omiss[want]){ S.omiss[want]=1; mark(false,{si:S.si,q:`${want+1}番目`,a:`${st.items[want][1]} ${st.items[want][0]}`}); }
     const el=document.getElementById("o"+i); el.classList.add("ng","shake");
-    document.getElementById("fb").innerHTML=`<div class="fb bad">❌ 「${st.items[i][0]}」はもっとあと！</div>`;
+    document.getElementById("fb").innerHTML=`<div class="fb bad"><i class="ngx" role="img" aria-label="まちがい"></i> 「${st.items[i][0]}」はもっとあと！</div>`;
   }
 }
 
@@ -495,7 +495,7 @@ function fPick(i){
       app.innerHTML=`<div class="card">
         <div class="small">${S.qk+1} / ${st.qs.length}${q.who?`　<span class="tagline">${q.who}</span>`:""}</div>
         <ol class="ordlist">${q.items.map((it,k)=>`<li><span class="y">${["①","②","③"][k]}</span>${it}</li>`).join("")}</ol>
-        <div class="fb ${S.fmiss?"bad":"good"}">${S.fmiss?"✅ 流れがつながった！":"⭕ ノーミスでつながった！"}${q.exp?`<div class="n">${q.exp}</div>`:""}</div>
+        <div class="fb good">${S.fmiss?"⭕ 流れがつながった！":"⭕ ノーミスでつながった！"}${q.exp?`<div class="n">${q.exp}</div>`:""}</div>
         <button class="btn main" onclick="${last?"stageEnd()":"S.qk++;drawFlow(APP.stages[S.si])"}">${last?"ステージ結果へ ▶":"次へ ▶"}</button></div>`;
       return;
     }
@@ -503,7 +503,7 @@ function fPick(i){
   }else{
     if(!S.fmiss){ S.fmiss=true; S.miss.push({si:S.si,q:"流れ："+q.items.join(" → "),a:q.items.join(" → ")}); }
     const el=document.getElementById("f"+i); el.classList.add("ng","shake");
-    document.getElementById("fb").innerHTML=`<div class="fb bad">❌ 「${q.items[i]}」はもっとあと！</div>`;
+    document.getElementById("fb").innerHTML=`<div class="fb bad"><i class="ngx" role="img" aria-label="まちがい"></i> 「${q.items[i]}」はもっとあと！</div>`;
   }
 }
 
@@ -541,11 +541,11 @@ function pPick(i){
       stepDone();
       document.querySelectorAll(".opt").forEach(b=>b.disabled=true); document.getElementById("p"+q.ans).classList.add("ok");
       const last=S.qk===st.qs.length-1;
-      document.getElementById("fb").innerHTML=`<div class="fb bad">❌ 先なのは「${q.opts[q.ans]}」<div class="n">${q.exp||""}</div></div>
+      document.getElementById("fb").innerHTML=`<div class="fb bad"><i class="ngx" role="img" aria-label="まちがい"></i> 先なのは「${q.opts[q.ans]}」<div class="n ex">${q.exp||""}</div></div>
         ${chainNext(st,S.qs)}<button class="btn main" onclick="${last?"stageEnd()":"S.qk++;drawPick(APP.stages[S.si])"}">${last?"ステージ結果へ ▶":"次へ ▶"}</button>`;
       return;
     }
-    document.getElementById("fb").innerHTML=`<div class="fb bad">❌ ちがうよ。${q.why&&q.why[i]?`<div class="n">${q.why[i]}</div>`:"もう一度！"}</div>`;
+    document.getElementById("fb").innerHTML=`<div class="fb bad"><i class="ngx" role="img" aria-label="まちがい"></i> ちがうよ。${q.why&&q.why[i]?`<div class="n">${(window.NGT||String)(q.why[i])}</div>`:"もう一度！"}</div>`;
   }
 }
 
@@ -590,7 +590,7 @@ function tSubmit(){
   if((hit(q.kana,nv)||mixOK(q.ans,q.kana,nv))){ S.tpen=true; document.getElementById("fb").innerHTML=`<div class="fb" style="background:#fff6dc;border:2px solid var(--gold)">👀 読みはOK！${/[ぁ-んァ-ヶ]/.test((q.ans[0]||"").replace(/の/g,""))?"こんどは<b>漢字もまぜて</b>書いてみよう":"こんどは<b>漢字</b>で書いてみよう"}</div>`; return; }
   if(q.hints&&S.hn<q.hints.length){
     if(!S.tmiss){ S.tmiss=true; } S.tpen=true;
-    S.hn++; renderType(st,q,`<div class="fb bad">❌ 「${escV(v)}」ではないよ。ヒントを1つ追加！</div>`); return;
+    S.hn++; renderType(st,q,`<div class="fb bad"><i class="ngx" role="img" aria-label="まちがい"></i> 「${escV(v)}」ではないよ。ヒントを1つ追加！</div>`); return;
   }
   tFail(st,q,v);
 }
@@ -601,13 +601,13 @@ function tFail(st,q,v){
   const why=v&&window.HUBWHY?HUBWHY(q.ans,v,norm):"";   /* 惜しい答えには、何がちがうかをひとこと（iikata.txt の「?」） */
   S.tpen=true;
   S.tfb=true; S.to=null;
-  renderType(st,q,`<div class="fb bad">${v?`❌ 「${escV(v)}」はちがうみたい…${why?`<div class="n">${why}</div>`:""}`:"🤔 だいじょうぶ、ここから思い出そう"}</div>`);
+  renderType(st,q,`<div class="fb bad">${v?`<i class="ngx" role="img" aria-label="まちがい"></i> 「${escV(v)}」はちがうみたい…${why?`<div class="n">${why}</div>`:""}`:"🤔 だいじょうぶ、ここから思い出そう"}</div>`);
 }
 function tPick(i){
   const st=APP.stages[S.si]; const q=st.qs[S.qs[S.qk]]; const el=document.getElementById("t"+i);
   HUB.log({sec:st.name, q:TQ(st,q), step:"4択で再挑戦", ans:q.choices[i], ok:i===0, correct:q.choices[0], kind:"選択"});
-  if(i===0){ if(!S.t4) half(tRec(q)); else mark(false,tRec(q)); document.querySelectorAll(".opt").forEach(b=>b.disabled=true); el.classList.add("ok"); tDone(st,q,S.t4?"✅ 正解！こんどは書けるようにしよう":"✅ 選択肢から正解！　こんどは書けるようにしよう"); }
-  else{ S.t4=(S.t4||0)+1; el.classList.add("ng","shake"); el.disabled=true; document.getElementById("fb").innerHTML=`<div class="fb bad">❌ ちがうよ。もう一度！</div>`; }
+  if(i===0){ if(!S.t4) half(tRec(q)); else mark(false,tRec(q)); document.querySelectorAll(".opt").forEach(b=>b.disabled=true); el.classList.add("ok"); tDone(st,q,S.t4?"⭕ 正解！こんどは書けるようにしよう":"⭕ 選択肢から正解！　こんどは書けるようにしよう"); }
+  else{ S.t4=(S.t4||0)+1; el.classList.add("ng","shake"); el.disabled=true; document.getElementById("fb").innerHTML=`<div class="fb bad"><i class="ngx" role="img" aria-label="まちがい"></i> ちがうよ。もう一度！</div>`; }
 }
 function tDone(st,q,head){
   stepDone(); S.to=null;
