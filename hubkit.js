@@ -1612,7 +1612,7 @@ window.HUBKIT = (function () {
     sc.onload = setFuri; document.head.appendChild(sc);
   }
   function setFuri() {
-    FU = window.FURIGANA || {}; if (/sim-mongol/.test(location.search)) { FU["時宗"] = "ときむね"; FU["元の土地"] = "げんのとち"; }   /* 元寇の相談役の「時宗」は北条時宗のこと（宗派の時宗ではない） */
+    FU = window.FURIGANA || {}; if (/sim-mongol/.test(location.search)) { FU["時宗"] = "ときむね"; FU["元の土地"] = "げんのとち"; segMemo["時宗"] = [["時", "とき"], ["宗", "むね"]]; }   /* 元寇の相談役の「時宗」は北条時宗のこと（宗派の時宗ではない） */
     var ks = Object.keys(FU).sort(function (a, b) { return b.length - a.length; });
     if (!ks.length) return;
     FRE = new RegExp(ks.map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("|"), "g");
@@ -1663,6 +1663,9 @@ window.HUBKIT = (function () {
   function hira(t) { return t.replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); }); }
   function rubySegs(w, y) {
     if (segMemo[w]) return segMemo[w];
+    /* 漢字1字ずつ（furigana.js の FURIWAKE。もとは tools/furiwake.txt）。2026-12-26 木野さん「本当は1文字ずつに振って欲しいくらい」 */
+    var wk = (window.FURIWAKE || {})[w];
+    if (wk) return (segMemo[w] = wk);
     var out = [[w, y]];
     if (/[㐀-鿿々][ぁ-んァ-ヶ]+[㐀-鿿々]/.test(w)) {
       var ps = w.match(/[ぁ-んァ-ヶ]+|[^ぁ-んァ-ヶ]+/g);
