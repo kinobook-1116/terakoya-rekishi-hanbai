@@ -28,7 +28,10 @@ function doPost(e) {
     var s = session(req.token);
     if (!s && req.op === "contact" && req.guest) return out(guestContact(req));
     if (!s) return out({ ok: false, err: "login" });
-    if (req.op === "me") return out({ ok: true, email: s.email, owned: owned(s), published: published(), sims: simsOpen(), free: FREE_SIMS, plan: plan(s), shop: shopInfo(s), admin: isAdmin(s) });
+    if (req.op === "me") return out({ ok: true, email: s.email, owned: owned(s), published: published(), sims: simsOpen(), free: FREE_SIMS, plan: plan(s), shop: shopInfo(s), admin: isAdmin(s), todo: isAdmin(s) ? todoCount() : undefined });
+    if (/^inbox/.test(req.op) && !isAdmin(s)) return out({ ok: false, err: "admin" });
+    if (req.op === "inbox") return out(inboxList());
+    if (req.op === "inboxset") return out(inboxSet(req));
     if (/^code/.test(req.op) && !isAdmin(s)) return out({ ok: false, err: "admin" });
     if (req.op === "codes") return out(codeList());
     if (req.op === "codeadd") return out(codeAdd(req));
@@ -850,6 +853,40 @@ function inboxView() {
     var at = FEEDBACK_COLS[n].indexOf("対応"); o[n] = rowsOf(n).rows.filter(function (r) { return r[0] !== "" && String(r[at] == null ? "" : r[at]).trim() === ""; }).length;
   });
   o.url = book().getUrl(); return o;
+}
+function todoCount() { try { var o = inboxView(); return o["報告"] + o["問い合わせ"]; } catch (x) { Logger.log(x); return undefined; } }
+
+/* ---------- 管理人の「問い合わせと報告」の画面（todoke.js） ----------
+   新しい順に INBOX_MAX 件。row はシートの行の番号、id は行の中身から作る印。
+   書きこむときに id を確かめるので、シートで行を消したり並べかえたりしたあとに、別の行へ書くことはない */
+var INBOX_MAX = 200;
+function rowId(r) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify([r[0] instanceof Date ? r[0].getTime() : String(r[0]), String(r[1])].concat(r.slice(2, 4).map(String))), Utilities.Charset.UTF_8)).slice(0, 16); }
+function inboxList() {
+  var a = [];
+  ["問い合わせ", "報告"].forEach(function (n) {
+    var c = FEEDBACK_COLS[n], t = rowsOf(n); function v(r, k) { var x = r[c.indexOf(k)]; return x == null ? "" : String(x); }
+    t.rows.forEach(function (r, i) {
+      if (r[0] === "") return;
+      var d = r[0] instanceof Date;
+      a.push({ name: n, row: i + 2, id: rowId(r), t: d ? r[0].getTime() : 0, at: d ? Utilities.formatDate(r[0], "Asia/Tokyo", "yyyy/MM/dd HH:mm") : String(r[0]), mail: v(r, "メール"), kind: n === "報告" ? v(r, "どこが") : v(r, "種類"),
+        where: n === "報告" ? [v(r, "タイトル"), v(r, "章・ステージ"), v(r, "問題")].filter(String).join("／") : "", text: v(r, "内容"),
+        imgs: n === "報告" ? [] : v(r, "画像").split("\n").filter(function (u) { return /^https:\/\/(drive|docs)\.google\.com\//.test(u); }), state: v(r, "対応").trim() });
+    });
+  });
+  a.sort(function (x, y) { return y.t - x.t; });
+  return { ok: true, items: a.slice(0, INBOX_MAX), url: book().getUrl() };
+}
+function inboxSet(req) {
+  var n = String(req.name || ""), row = Math.floor(+req.row), to = String(req.to || "");
+  if (["問い合わせ", "報告"].indexOf(n) < 0 || ["", "対応中", "対応済み"].indexOf(to) < 0) return { ok: false, err: "bad" };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var t = rowsOf(n), r = t.rows[row - 2];
+    if (!r || r[0] === "" || rowId(r) !== req.id) return { ok: false, err: "moved" };
+    t.sh.getRange(row, FEEDBACK_COLS[n].indexOf("対応") + 1).setValue(to);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return { ok: true };
 }
 
 /* 管理人の画面に返す：30日分の日ごと・相談役・正答率の低い問題・解きにくそうな問題（「わからない」とヒントが多い）（STAT_MIN 回より少ない問題は、まだ何とも言えないので出さない） */

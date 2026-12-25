@@ -61,7 +61,7 @@
   }
   function inbox() {
     var b = data.inbox; if (!b) return "";
-    return '<h3>📮 まだ対応していないもの</h3><div class="ry-n two"><div>問題の報告<b>' + b["報告"] + "件</b></div><div>お問い合わせ<b>" + b["問い合わせ"] + '件</b></div></div><p class="small" style="margin:6px 0 0"><a href="' + esc(b.url) + '" target="_blank" rel="noopener">名簿のシート</a>の「報告」「問い合わせ」で見られます。</p>';
+    return '<h3>📮 まだ対応していないもの</h3><div class="ry-n two"><div>問題の報告<b>' + b["報告"] + "件</b></div><div>お問い合わせ<b>" + b["問い合わせ"] + '件</b></div></div><p class="small" style="margin:6px 0 0"><a href="#todoke">問い合わせと報告の一覧を開く</a></p>';
   }
   function sims() {
     var by = {}; data.sims.filter(mine).forEach(function (r) { (by[r[0]] = by[r[0]] || []).push(r); });
