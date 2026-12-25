@@ -517,7 +517,7 @@ window.HUBKIT = (function () {
   function loadRev() {
     var o = jget(revKey(), {}), hit = false;
     Object.keys(o).forEach(function (k) {
-      if (!/^hanbai-(sim-|app-|muromachi-soudan\||bakumatsu-soudan\||edo2-soudan\||drill-|edo-roju\||roju-junban\||nara-miyako\||asuka-kuni\||heian-emaki\||kamakura-bushi\||taisho-demo\||rekishi-matome\||muromachi-shiwake\|おまけ|azuchi\|地図)/.test(k)) return;
+      if (!/^hanbai-(sim-|app-|muromachi-soudan\||bakumatsu-soudan\||edo2-soudan\||drill-|edo-roju\||roju-junban\||nara-miyako\||asuka-kuni\||heian-emaki\||kamakura-bushi\||taisho-demo\||showa2-sengo\||rekishi-matome\||muromachi-shiwake\|おまけ|azuchi\|地図)/.test(k)) return;
       /* 上から順に全部あてはめる（2回移した問題も、1回で今の場所へ） */
       var nk = k; MOVED.forEach(function (m) { if (nk.indexOf(m[0]) === 0) nk = m[1] + nk.slice(m[0].length); });
       if (nk !== k) {
