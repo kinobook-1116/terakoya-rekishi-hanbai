@@ -162,11 +162,26 @@ function mailLink(text){ const a=HANBAI_CFG.MAIL||""; return '<a href="mailto:'+
 function contactMode(){ const g=!HANBAI.loggedIn(), can=!!window.GUEST_OK, c=document.getElementById("cmail"); document.getElementById("cfrom").hidden=!(g&&can); document.getElementById("cimgs").hidden=g; c.hidden=!g;
   c.innerHTML=can?"ログインしていなくても送れます。返事を受け取るメールアドレスを書いてください。":"ログインできないときは、"+mailLink()+" へメールでご連絡ください。"; }
 function needLogin(){ ["buddy","items"].forEach(id=>{ document.getElementById(id).innerHTML='<p class="small">ログインすると使えます。<a href="#home">ホーム</a>からGoogleでログインしてください。</p>'; }); mounted=false; }
+/* アプリの中の画面（Threads・Instagram・LINE など）で開いているか。Googleは、アプリの中の画面でのログインを認めていないので、
+   ログインのボタンの代わりに、ChromeやSafariで開く案内を出す。ホーム画面に置いたアイコンから開いたときは、アプリの中ではない */
+function inApp(){ const u=navigator.userAgent; return !navigator.standalone&&(/Barcelona|Instagram|\bFB[\w_]+\/|\bLine\/|Twitter|musical_ly|Bytedance|MicroMessenger|; wv\)/i.test(u)||/(iPhone|iPod|iPad)(?!.*Safari\/)/.test(u)); }
+let tryHere=false; // 「このままログインをためす」を押したとき（見分けをまちがえたときの逃げ道）
+function showInApp(){
+  const and=/Android/i.test(navigator.userAgent), url="https://"+location.host+"/", b=and?"Chrome":"Safari";
+  meEl.style.display="none"; loginEl.style.display="";
+  loginEl.innerHTML=`<h2>🔑 ${b}で開いてください</h2><p style="margin:0 0 10px">いま、ThreadsやInstagram、LINEなどのアプリの中で開いています。このままでは、Googleのログインができません。</p>`+
+    (and?`<a class="sp-btn" style="margin:0 0 12px" href="intent://${esc(location.host)}/#Intent;scheme=https;package=com.android.chrome;end">Chromeで開く</a><p class="small" style="margin:0 0 8px">開かないときは、アドレスをコピーして、Chromeのアドレス欄に貼り付けてください。</p>`:`<p class="small" style="margin:0 0 8px">アドレスをコピーして、Safariのアドレス欄に貼り付けてください。</p>`)+
+    `<div class="row" style="justify-content:flex-start"><input id="iaurl" readonly value="${esc(url)}" aria-label="このページのアドレス" style="flex:1;min-width:0;font:inherit;padding:8px;border:2px solid var(--line);border-radius:10px"><button type="button" class="sp-btn sub" id="iacopy" style="margin:0">コピー</button></div><p class="small" id="iamsg" aria-live="polite" style="margin:6px 0 0"></p><p style="margin:10px 0 0"><button type="button" class="link" id="iatry">このままログインをためす</button></p>`;
+  const say=ok=>{ document.getElementById("iamsg").textContent=ok?`コピーしました。${b}に貼り付けて開いてください。`:"コピーできませんでした。上のアドレスを長押しして、コピーしてください。"; };
+  document.getElementById("iacopy").onclick=()=>{ const i=document.getElementById("iaurl"), old=()=>{ i.focus(); i.setSelectionRange(0,i.value.length); try{ return document.execCommand("copy"); }catch(e){ return false; } };
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(()=>say(true),()=>say(old())); else say(old()); };
+  document.getElementById("iatry").onclick=()=>{ tryHere=true; showLogin(); };
+}
 function showLogin(err){
   needLogin();
   const why={allow:"",net:"通信できませんでした。",token:"ログインを確かめられませんでした。もう一度ためしてください。"};
   const box=`<h2>🔑 ログイン</h2><p class="small">Googleアカウントでログインしてください。申し込み済みの人は、申し込んだときのアカウントで。</p><div class="gbtn"></div><p class="small" style="margin:10px 0 0">ログインすると、<a href="kiyaku.html">利用規約</a>と<a href="privacy.html">プライバシーポリシー</a>に同意したことになります。小・中学生は、おうちの人に読んでもらい、「いいよ」と言われてからログインしてね。</p>${err&&why[err]?`<p class="small" style="color:#c8463a">${why[err]}</p>`:""}`;
-  meEl.style.display="none"; loginEl.innerHTML=box; loginEl.style.display="";
+  if(inApp()&&!tryHere) showInApp(); else { meEl.style.display="none"; loginEl.innerHTML=box; loginEl.style.display=""; }
   document.querySelectorAll(".gbtn").forEach(el=>HANBAI.button(el,j=>{ if(j&&j.ok){ CLOUD.start(); refresh(); } else showLogin(j&&j.err); }));
   hajime(); SHOP.set(null); WARIBIKI.set(false); RIYOU.set(false); draw(null);
 }
