@@ -9,7 +9,7 @@
     HUB._rp = 1;
   }
   wrap();
-  function txt(h) { var d = document.createElement("div"); d.innerHTML = String(h || ""); [].forEach.call(d.querySelectorAll("rt,rp,.mk"), function (x) { x.remove(); }); return (d.textContent || "").replace(/\s+/g, " ").trim(); }
+  function txt(h) { var d = document.createElement("div"); d.innerHTML = String(h || ""); [].forEach.call(d.querySelectorAll("rt,rp,fu-t,.mk"), function (x) { x.remove(); }); return (d.textContent || "").replace(/\s+/g, " ").trim(); }
   var css = document.createElement("style");
   css.textContent = ".rp-top{position:relative;height:0;z-index:5}.rp-btn{position:absolute;right:0;bottom:0;height:39px;background:none;border:0;color:#fff;opacity:.85;font:400 12px/1 sans-serif;cursor:pointer;padding:0 14px}.rp-btn[hidden]{display:none}" +
     ".rp-ov{position:fixed;inset:0;background:rgba(20,20,30,.45);z-index:9700;display:flex;align-items:center;justify-content:center;padding:16px}" +

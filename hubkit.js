@@ -804,7 +804,7 @@ window.HUBKIT = (function () {
   }
   function delBm(w) { saveBm(loadBm().filter(function (b) { return b.w !== w; })); }
 
-  function textOf(el) { if (!el) return ""; var c = el.cloneNode(true); c.querySelectorAll && c.querySelectorAll("rt").forEach(function (x) { x.remove(); }); return (c.textContent || "").replace(/\s+/g, " ").trim(); }
+  function textOf(el) { if (!el) return ""; var c = el.cloneNode(true); c.querySelectorAll && c.querySelectorAll("rt,fu-t").forEach(function (x) { x.remove(); }); return (c.textContent || "").replace(/\s+/g, " ").trim(); }
   /* 答えのあとの説明の横に☆をつける */
   function addStar(r, tm, wrongCase) {
     var box = null, cands = document.querySelectorAll("#fb .fb, #res .result, .fb.good, .fb.bad, .result");
@@ -827,7 +827,7 @@ window.HUBKIT = (function () {
 
   /* ---------- 📖 ボタンと辞書パネル ---------- */
   var css = ".hk-qline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px}.hk-qline .hk-qrate{margin:0}.hk-earn{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:800;border:1.5px solid}.hk-earn.on{background:#fff6d6;color:#6b4e00;border-color:#e2bf55}.hk-earn.rc{background:#fff0c2;border-color:#d9a521}.hk-earn.rv{background:#eef3fa;color:#35557f;border-color:#b9cbe3}.hk-earn.off{background:#f1efeb;color:#8a8175;border-color:#dcd6cc;font-weight:700}.hk-earn.sm{font-size:12px;padding:1px 8px;white-space:nowrap}.hk-qrate{display:inline-block;margin:6px 0 2px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#ececef;color:#4a4a50;border:1.5px solid #c4c4ca}.hk-qrate b{font-size:15px;margin:0 2px}.hk-qrate span{font-weight:600;font-size:12px;opacity:.85}.hk-qrate.mini{margin:0 0 0 4px;padding:0 6px;font-size:11px;vertical-align:middle;white-space:nowrap}.hk-qrate.mid{background:#fff4dc;color:#8a5a00;border-color:#efd28f}.hk-qrate.hi{background:#fdebe7;color:#a3201a;border-color:#f0b0a8}.hk-qrate .hk-hist{font-style:normal;font-weight:700;margin-left:8px;white-space:nowrap}.hk-qrate .hk-qn{display:none}.hk-qrate.open .hk-qn{display:inline}.hk-qrate[role=button]{cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;-webkit-user-select:none;user-select:none}.hk-qrate[role=button].open{white-space:normal;overflow:visible}.hk-qrate.mini .hk-hist{font-size:10px;margin-left:3px;padding-left:3px;letter-spacing:0}" +
-    "mark.km{background:linear-gradient(transparent 45%,#ffe45c 45%);color:inherit;font-weight:700;padding:0 1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}ruby{display:inline-block;position:relative;padding-top:.5em;line-height:1;vertical-align:baseline;text-indent:0;white-space:nowrap}rt{position:absolute;top:0;left:50%;transform:translateX(-50%) scale(.42);transform-origin:50% 0;display:block;font-size:1em;line-height:1.2;font-weight:700;color:inherit;opacity:.8;letter-spacing:0;text-align:center;white-space:nowrap}.hk-bar,.hk-bar *{box-sizing:border-box}.hk-bar{position:fixed;left:0;right:0;bottom:0;z-index:9100;display:flex;justify-content:space-around;background:#fffdf7;border-top:2px solid #e6d9bf;padding:6px 4px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.08)}" +
+    "mark.km{background:linear-gradient(transparent 45%,#ffe45c 45%);color:inherit;font-weight:700;padding:0 1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}fu-b{display:inline-block;position:relative;padding-top:.5em;line-height:1;vertical-align:baseline;text-indent:0;white-space:nowrap}fu-t{position:absolute;top:0;left:50%;transform:translateX(-50%) scale(.42);transform-origin:50% 0;display:block;font-size:1em;line-height:1.2;font-weight:700;color:inherit;opacity:.8;letter-spacing:0;text-align:center;white-space:nowrap}.hk-bar,.hk-bar *{box-sizing:border-box}.hk-bar{position:fixed;left:0;right:0;bottom:0;z-index:9100;display:flex;justify-content:space-around;background:#fffdf7;border-top:2px solid #e6d9bf;padding:6px 4px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px rgba(0,0,0,.08)}" +
     ".hk-bar button{flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;border-radius:12px;padding:4px 2px;font:800 12px/1.2 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;color:#6f6151;cursor:pointer}" +
     ".hk-bar button .i{position:relative;font-size:24px;line-height:28px;height:28px;display:block}" +
     ".hk-bar button .i.pet img{height:30px;width:auto;margin-top:-2px}" +
@@ -1536,14 +1536,16 @@ window.HUBKIT = (function () {
     rubyAll();
     new MutationObserver(function () { if (!fuBusy) { clearTimeout(window.__fuT); window.__fuT = setTimeout(rubyAll, 30); } }).observe(document.body, { childList: true, subtree: true });
   }
-  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, RUBY: 1, RT: 1, OPTION: 1, SELECT: 1 };
+  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, RUBY: 1, RT: 1, "FU-B": 1, OPTION: 1, SELECT: 1 };
   function rubyAll() {
     if (!FRE) return; fuBusy = true;
     var roots = document.querySelectorAll("#app, #game, main, .wrap");
     var seen = [];
     roots.forEach(function (r) { if (seen.some(function (x) { return x.contains(r); })) return; seen.push(r); walk(r);
       /* 問題データの中にはじめから書いてある <ruby> も、よみの幅に合わせて左右をあける */
-      r.querySelectorAll("ruby:not([data-f])").forEach(function (rb) { rb.setAttribute("data-f", "1"); fuNew.push(rb); }); });
+      r.querySelectorAll("ruby").forEach(function (o) {
+        var t = o.querySelector("rt"); if (!t) return;
+        t.remove(); var rb = fuEl(o.textContent, t.textContent); o.parentNode.replaceChild(rb, o); fuNew.push(rb); }); });
     if (!fuRaf && fuNew.length) fuRaf = requestAnimationFrame(fuFit);
     fuBusy = false;
   }
@@ -1570,6 +1572,12 @@ window.HUBKIT = (function () {
     }
     return (segMemo[w] = out);
   }
+  /* <ruby><rt> は使わない。Safari（iPhone の全部のブラウザ・アプリの中の画面もふくむ）は rt の position:absolute を無効にするので、
+     よみが漢字の下に落ち、漢字だけ上にずれた（2026-12-25 スレッズに届いた感想）。名前だけの要素 fu-b・fu-t で同じ形を作る */
+  function fuEl(w, y) {
+    var b = document.createElement("fu-b"), t = document.createElement("fu-t");
+    b.textContent = w; t.textContent = y; b.appendChild(t); return b;
+  }
   function rubyText(t) {
     var s = t.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
     FRE.lastIndex = 0;
@@ -1579,8 +1587,7 @@ window.HUBKIT = (function () {
       if (!FU[m[0]]) { frag.appendChild(document.createTextNode(m[0])); last = m.index + m[0].length; continue; }
       rubySegs(m[0], FU[m[0]]).forEach(function (g) {
         if (!g[1]) { frag.appendChild(document.createTextNode(g[0])); return; }
-        var rb = document.createElement("ruby"); rb.textContent = g[0]; rb.setAttribute("data-f", "1");
-        var rt = document.createElement("rt"); rt.textContent = g[1]; rb.appendChild(rt); frag.appendChild(rb);
+        var rb = fuEl(g[0], g[1]); frag.appendChild(rb);
         /* よみが漢字より長いときは、そのぶん左右をあけて、となりの字やよみと重ならないようにする（2026-12-20） */
         var ex = g[1].length * 0.5 - g[0].length; if (ex > 0) rb.style.padding = "0.5em " + (ex / 2 + 0.05).toFixed(2) + "em 0";
         fuNew.push(rb);
@@ -1606,7 +1613,7 @@ window.HUBKIT = (function () {
   function fuFit() {
     fuRaf = 0; var list = fuNew; fuNew = [];
     list.forEach(function (rb) {
-      var rt = rb.querySelector("rt"); if (!rt || !rb.isConnected) return;
+      var rt = rb.querySelector("fu-t"); if (!rt || !rb.isConnected) return;
       rb.style.paddingLeft = rb.style.paddingRight = "0px"; rt.style.transform = "";
       var bw = rb.getBoundingClientRect().width;
       /* まだ見えていない（とじた中など）ときは、大きさがついたときに測り直す */

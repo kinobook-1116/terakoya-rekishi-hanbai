@@ -23,7 +23,7 @@
   function save(m) { try { localStorage.setItem("hanbai-stat:" + email(), JSON.stringify(m)); return true; } catch (e) { return false; } }
   function jst() { return new Date(Date.now() + 324e5).toISOString().slice(0, 10); }
   function cut(t, n) { t = String(t || "").replace(/\s+/g, " ").trim(); if (t.length <= n) return t; for (var h = 0, i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return t.slice(0, n) + "…" + h.toString(36).slice(0, 5); } // 長い問題は頭だけ。後ろがちがう問題とまざらない印を付ける
-  function plain(h) { var d = document.createElement("div"); d.innerHTML = String(h || ""); [].forEach.call(d.querySelectorAll("rt,rp"), function (x) { x.remove(); }); return d.textContent || ""; }
+  function plain(h) { var d = document.createElement("div"); d.innerHTML = String(h || ""); [].forEach.call(d.querySelectorAll("rt,rp,fu-t"), function (x) { x.remove(); }); return d.textContent || ""; }
   /* 無料の人か、申し込み済み（名簿で配った人も）か。ホームが GAS から受け取った返事を見る */
   function kind(m) {
     try { var i = JSON.parse(sessionStorage.getItem("hanbai-info") || "null"); if (i && i.email === email() && i.plan) m.k = /^(life|month|pass|some)$/.test(i.plan.kind) ? "paid" : "free"; } catch (e) { }
