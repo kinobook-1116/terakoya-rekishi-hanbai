@@ -151,7 +151,8 @@ var SETTINGS = [
   ["支払い失敗の猶予", 7, "月額の引き落としに失敗したあと、何日は使えるままにするか（そのあいだに Stripe が引き落としをやり直す）"],
   ["解約ページのURL", "", "makeStripe が書く"],
   ["ためす人", "", "売り出す前に、申し込みをためす人のGoogleメール（何人かなら , で区切る）。この人にだけ、申し込みの画面が出る"],
-  ["管理人", "", "アプリのホームで割引コードを作れる人のGoogleメール（何人かなら , で区切る）。空ならだれも作れない"]
+  ["管理人", "", "アプリのホームで割引コードを作れる人のGoogleメール（何人かなら , で区切る）。空ならだれも作れない"],
+  ["返信の署名", "", "管理人の画面から送る返信の最後に、はじめから入る署名（何行でもよい）。氏名が入るので、公開のファイルには書かない"]
 ];
 var PRODUCT_COLS = ["種類", "値段（税込・円）", "この日から", "この日まで", "支払いリンクのID", "支払いリンクのURL", "時代", "ドリルの問題数"];
 /* 1時代のばら売りは、ドリルの問題数で3段階（2026-12-22 木野さん）：100問より少ない 280円／130問より少ない 380円／それより多い 480円 */
@@ -876,7 +877,8 @@ function inboxList() {
     });
   });
   a.sort(function (x, y) { return y.t - x.t; });
-  return { ok: true, items: a.slice(0, INBOX_MAX), url: book().getUrl() };
+  var sign = rowsOf("設定").rows.filter(function (r) { return String(r[0]).trim() === "返信の署名"; })[0];
+  return { ok: true, items: a.slice(0, INBOX_MAX), url: book().getUrl(), sign: sign ? String(sign[1] || "") : "" };
 }
 function inboxSet(req) {
   var n = String(req.name || ""), row = Math.floor(+req.row), to = String(req.to || "");

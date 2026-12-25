@@ -1,7 +1,7 @@
 /* 管理人の「問い合わせと報告」の画面（#todoke）。シート「問い合わせ」「報告」の一覧と、「対応済みにする」ボタン（2026-12-25 木野さん）。
    見えるのは、シート「設定」の「管理人」に書いた人だけ（GAS がそのつど確かめる）。読み書きは hanbai.gs の inboxList・inboxSet */
 (function () {
-  var admin = false, known = false, items = null, drafts = [], url = "", show = "todo", count = null;
+  var admin = false, known = false, items = null, drafts = [], url = "", sign = "", show = "todo", count = null;
   function $(id) { return document.getElementById(id); }
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   var st = document.createElement("style");
@@ -21,7 +21,7 @@
     if (items) draw(); else el.innerHTML = HEAD + '<p class="small">読みこんでいます…</p>';
     HANBAI.call("inbox").catch(function () { return { err: "net" }; }).then(function (j) {
       if (j && j.ok) {
-        var old = items || drafts; items = j.items; url = j.url; badge();
+        var old = items || drafts; items = j.items; url = j.url; sign = j.sign || ""; badge();
         items.forEach(function (x) { old.forEach(function (y) { if (y.name === x.name && y.id === x.id) { x.draft = y.draft; x.open = y.open; x.check = y.check; x.once = y.once; x.onceOf = y.onceOf; } }); });   /* 書きかけの返信は、読み直しても消さない */
         if (location.hash === "#todoke") draw(); return;
       }
@@ -53,7 +53,8 @@
      ブラウザがどのアカウントでログインしていても、差出人は terakoya.quest@gmail.com になる（2026-12-25 木野さん） */
   var FROM = (window.HANBAI_CFG || {}).MAIL || "";
   function canMail(x) { return /^[^\s@,;<>"]+@[^\s@,;<>"]+$/.test(x.mail); }
-  function first(x) { return (x.name === "報告" ? "ご報告" : "お問い合わせ") + "ありがとうございます。寺子屋クエストの運営者です。\n\n\n\nどうぞよろしくお願いいたします。\n\n寺子屋クエスト\nhttps://terakoya-quest.com/"; }
+  /* 最後の署名は、シート「設定」の「返信の署名」（管理人にだけ届く）。空なら、アプリの名前とURLだけ */
+  function first(x) { return (x.name === "報告" ? "ご報告" : "お問い合わせ") + "ありがとうございます。寺子屋クエストの運営者です。\n\n\n\nどうぞよろしくお願いいたします。\n\n" + (sign || "寺子屋クエスト\nhttps://terakoya-quest.com/"); }
   function draft(x) { return x.draft == null ? first(x) : x.draft; }
   function body(x) {
     var t = Array.from(x.text || ""), q = t.slice(0, 1000).join("") + (t.length > 1000 ? "…" : "");
@@ -62,7 +63,7 @@
   function reply(x, i) {
     if (x.check) return '<div class="re"><p class="small">この内容で送ります。</p><p class="small">差出人：<b>' + esc(FROM) + "</b><br>あて先：<b>" + esc(x.mail) + '</b></p><p class="tx kaku">' + esc(body(x)) + "</p>" +
       '<div class="bt"><button type="button" class="main" data-send="' + i + '">📨 送信する</button><button type="button" data-edit="' + i + '">書き直す</button></div></div>';
-    return '<div class="re"><label class="small" for="re' + i + '">返信の文（下に、いただいた内容も付きます）</label><textarea id="re' + i + '" data-t="' + i + '" rows="9" maxlength="3000">' + esc(draft(x)) + "</textarea>" +
+    return '<div class="re"><label class="small" for="re' + i + '">返信の文（下に、いただいた内容も付きます）</label><textarea id="re' + i + '" data-t="' + i + '" rows="16" maxlength="3000">' + esc(draft(x)) + "</textarea>" +
       '<div class="bt"><button type="button" class="main" data-check="' + i + '">送る前に確かめる</button><button type="button" data-copy="' + i + '">文をコピー</button></div></div>';
   }
   function wire() {
