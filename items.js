@@ -238,6 +238,9 @@ window.ITEMS = (function () {
     ".it-item .st{font-size:12px;color:var(--sub,#6f6151)}" +
     ".it-item[aria-disabled=true]{opacity:.55}" +
     ".it-note{color:var(--sub,#6f6151);font-size:15px;margin:0 0 14px}" +
+    ".it-rule{color:var(--sub,#6f6151);font-size:15px;line-height:1.6;margin:0 0 14px}" +
+    ".it-rule h3{margin:0 0 4px;font-size:16px;font-weight:900;color:var(--ink,#2b2622)}" +
+    ".it-rule ul{margin:0 0 12px;padding-left:1.4em;list-style:disc}.it-rule li{margin:0 0 4px}.it-rule .n{white-space:nowrap}" +
     ".it-over{position:fixed;inset:0;z-index:9500;background:rgba(20,32,46,.55);display:flex;align-items:center;justify-content:center;padding:16px}" +
     ".it-pan{background:var(--card,#fffdf7);color:var(--ink,#2a2118);border-radius:22px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:20px;display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:20px;position:relative}" +
     "@media(max-width:560px){.it-pan{grid-template-columns:1fr}.it-pan .face{max-width:220px;margin:0 auto}}" +
@@ -361,7 +364,16 @@ window.ITEMS = (function () {
   }
   function zukan(s) {
     var cs = DATA.cards, own = cs.filter(function (c) { return s.own[c.id]; }).length;
-    var h = '<p class="it-note">クイズで1回目に正解すると 🪙+10。きのうより前にまちがえた問題を1回目で正解すると「思い出せた！」で 🪙+10 のおまけ。90秒以内に答えつづけて' + FOCUS_GACHA_MIN + '分たつと、1日1回「集中ガチャ」で宝箱がひとつ（ほかのタブに行くと0分から）。相棒が出世してもコインがもらえるよ。カードは骨董屋で買おう。' + own + '</b> / ' + cs.length + '</span></div><div class="it-bar"><i style="width:' + (own / cs.length * 100) + '%"></i></div></div>';
+    var h = '<div class="it-rule"><h3>🪙 コインのため方</h3><ul>' +
+      '<li>クイズで1回目に正解すると <span class="n">🪙+10</span></li>' +
+      '<li>きのうより前にまちがえた問題を1回目で正解すると「思い出せた！」で、おまけの <span class="n">🪙+10</span></li>' +
+      '<li>90秒以内に答えつづけて' + FOCUS_GACHA_MIN + '分たつと、1日1回「集中ガチャ」で宝箱がひとつ（ほかのタブに行くと0分から）</li>' +
+      '<li>相棒が出世してもコインがもらえる</li>' +
+      '</ul><h3>🏺 コインの使い方</h3><ul>' +
+      '<li>上の「骨董屋」をおすと、コインでカードを買える</li>' +
+      '<li>時代のステージをクリアすると、その時代のたなが開く</li>' +
+      '</ul></div>';
+    h += '<div class="it-prog"><div class="t"><span>集めたカード</span><span><b>' + own + '</b> / ' + cs.length + '</span></div><div class="it-bar"><i style="width:' + (own / cs.length * 100) + '%"></i></div></div>';
     h += '<div class="it-f" data-f="era"><button type="button" data-x="" class="' + (fEra ? "" : "on") + '">ぜんぶ</button>' + DATA.eras.filter(function (e) { return cs.some(function (c) { return c.era === e; }); }).map(function (e) {
       var a = cs.filter(function (c) { return c.era === e; }), n = a.filter(function (c) { return s.own[c.id]; }).length;
       return '<button type="button" data-x="' + esc(e) + '" class="' + (fEra === e ? "on" : "") + '">' + esc(e) + '<small>' + n + '/' + a.length + '</small></button>';

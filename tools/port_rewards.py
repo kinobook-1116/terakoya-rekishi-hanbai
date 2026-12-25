@@ -38,12 +38,13 @@ s = sub(s, "    if (now - f.start >= FOCUS_LEN) {", "    if (0) { /* 販売版�
 # ステージの終わりの「あと◯分で」は、きょうの集中ガチャがまだのときだけ
 s = sub(s, "    var f = load().focus; if (!f) return;\n", "    var f = load().focus; if (!f || !gachaReady(load()) || f.g === today()) return;\n")
 s = sub(s, "gc = gachaReady(load()) && f2.g !== today();", "gc = gachaReady(load()) && f2.g !== today(); if (!gc) { nudgeOff(); return; }")
-s = sub(s, "。そのあとも15分つづくたびに、宝箱がもうひとつ（ほかのタブに行くと0分から）。", "（ほかのタブに行くと0分から）。")
+s, n = re.subn(r"      '<li>そのあとも15分つづくたびに[^\n]*\n", "", s)
+assert n == 1, "コインの説明の「そのあとも15分」が見つからない（ゲーム館の文が変わった？）"
 # ほかのタブからもどったときのお知らせも、きょうの集中ガチャがまだのときだけ（済んだ日は、0分にもどっても何も変わらない）
 s = sub(s, "      if (had) setTimeout(function () { awayNote(", "      if (had && gc) setTimeout(function () { awayNote(")
 # 朝のボーナスタイムはなし：いつでも「朝ではない」ことにする（2倍の計算・4倍の表示・小づちとの重なりは、みんな isMorning() を見ている）
 s = sub(s, "function isMorning() {", "function isMorning() { return false; /* 販売版：朝の2倍はない */")
-s, n = re.subn(r"<b>朝6:00〜7:30[^<]*</b>", "", s)
+s, n = re.subn(r"      '<li><b>朝6:00〜7:30[^\n]*\n", "", s)
 assert n == 1, "コインの説明の「朝6:00〜7:30」が見つからない（ゲーム館の文が変わった？）"
 s = sub(s, "1日1回だけ。ほかのボーナスタイムとはいっしょに使えないよ。", "1日1回だけ。")
 # お宝カードの裏の「関連問題をとく」は出さない（開く先の sougou.html が販売版にないため。2026-12-25）。言葉の問題の画面を作ったら、この行を消せば戻る
