@@ -1,6 +1,6 @@
 /* まぜて出題（2026-12-23 木野さん。もとはゲーム館の sougou.html?mode=mix|nigate&go=1）：
      play.html?mix=mix&era=asuka,nara&n=5     … ランダム
-     play.html?mix=nigate&era=asuka,nara&n=5  … 苦手だけ（1回目の正答率が低い順。足りない分はランダム）
+     play.html?mix=nigate&era=asuka,nara&n=5  … 苦手だけ（1回目の正答率が低い問題を、年代順に。足りない分はランダムにえらぶ。2026-12-25 木野さん）
    えらんだ時代から1問ずつ出し、最後にまとめて結果を出す。出せるのは、その人が遊べる時代だけ（GAS が決める）。
    1日に新しく開ける回数をむだに使わないように、要る時代の問題だけを受けとる。
    記録は、もとの時代・分野・ステージの問題として残る（正答率・復習・コインが続く）。
@@ -21,9 +21,9 @@ window.MIX = (function () {
       var cat = C ? C.catOf("drill-" + era + ".html", st.name) : ""; if (cat === "nanmon") return;
       var info = cat && C.info(cat), gid = A.id + (cat ? "-" + cat : ""), title = cat ? A.title.replace("分野別ドリル", info.name + "ドリル") : A.title;
       var head = "【" + A.title.replace(/ ?分野別ドリル$/, "") + (info && cat !== "sougou" ? "・" + info.name : "") + "】";
-      st.qs.forEach(function (q) {
+      st.qs.forEach(function (q, i) {
         if (q.off || q.img) return;
-        var one = Object.assign({}, st, { name: head + st.name, qs: [q], _all: st.qs, _game: gid, _sec: st._sec || st.name, _title: title, relay: false, chain: null });
+        var one = Object.assign({}, st, { name: head + st.name, qs: [q], _all: st.qs, _game: gid, _sec: st._sec || st.name, _title: title, relay: false, chain: null, _e: JUNBAN_ALL.eras.indexOf(era), _yr: JUNBAN_ALL.year(A.id, st.name, i) });
         var ans = st.type === "pick" ? q.opts && q.opts[q.ans] : st.type === "type" ? q.ans && q.ans[0] : "";
         /* 記録の key は、もとのステージの問題全部を見て決まる（同じ問題文が2つあるときは、選択肢もつく） */
         out.push({ era: era, cat: cat, st: one, ans: String(ans || "").replace(/（[^）]*）$/, ""), key: function () { return HUBKIT.stageKeys(gid, st)[st.qs.indexOf(q)] || []; } });
@@ -89,7 +89,7 @@ window.MIX = (function () {
     return job.then(function (list) {
       if (!list.length) return why[0] || { ok: false };
       return { ok: true, app: { id: "hanbai-mix", icon: kind === "mix" ? "🎲" : "💪", title: kind === "mix" ? "まぜて出題" : "苦手だけ", sub: "", host: BASE.host, ranks: BASE.ranks,
-        stages: shuffle(list).map(function (x) { var s = JSON.parse(JSON.stringify(x.st)); if (x.fill) s._fill = 1; return s; }) } };
+        stages: (kind === "mix" ? function (a) { return a; } : JUNBAN_ALL.stages)(shuffle(list).map(function (x) { var s = JSON.parse(JSON.stringify(x.st)); if (x.fill) s._fill = 1; return s; })) } };
     });
   }
 

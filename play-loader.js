@@ -41,7 +41,10 @@
           var cat = window.CATS ? CATS.catOf("drill-" + eras[i] + ".html", st.name) : "", gid = A.id + (cat ? "-" + cat : "");
           var ks = HUBKIT.stageKeys(gid, st), qs = st.qs.filter(function (q, n) { return (ks[n] || []).some(function (k) { return want[k]; }); });
           qs = qs.filter(function (q) { return !q.off; }); if (!qs.length) return;
-          var c = JSON.parse(JSON.stringify(st)); c.qs = qs; c._all = st.qs; c.relay = false; c.chain = null; c._game = gid; c._sec = st._sec || st.name; c._title = cat ? A.title.replace("分野別ドリル", CATS.info(cat).name + "ドリル") : A.title;
+          var c = JSON.parse(JSON.stringify(st)), nen = qs.some(function (q) { return q.opts && q.opts.every(function (o) { return /^\d+年$/.test(o); }); });
+          /* 年代順に出す（2026-12-25 木野さん）。「何年？」は順番で答えがわかるので、ステージの中ではまぜる */
+          var ys = qs.map(function (q) { return JUNBAN_ALL.year(A.id, st.name, st.qs.indexOf(q)); }); c._e = JUNBAN_ALL.eras.indexOf(eras[i]); c._yr = JUNBAN_ALL.mean(ys);
+          c.qs = nen ? qs : qs.map(function (q, n) { return Object.assign({}, q, { _y: ys[n] }); }); c._all = st.qs; c.relay = false; c.chain = null; c._game = gid; c._sec = st._sec || st.name; c._title = cat ? A.title.replace("分野別ドリル", CATS.info(cat).name + "ドリル") : A.title;
           c.name = A.title.replace(/ ?分野別ドリル$/, "") + "：" + st.name; stages.push(c);
         });
       });
@@ -49,7 +52,7 @@
       if (!stages.length) return { ok: true, empty: "まちがえた問題はありません。ドリルと相談役で1回目にまちがえた問題が、ここに集まります。" };
       var n = stages.reduce(function (a, s) { return a + s.qs.length; }, 0);
       return { ok: true, app: { id: "hanbai-review", icon: "🔁", title: "復習", sub: "<b>間違えっぱなしの問題を、正解して消していこう</b><br>いま" + n + "問。1回目に正解すると、コインがもらえるよ",
-        host: { face: "🦉", name: "復習の先生", say: "まちがえた問題をもう一度。思い出せたら、おまけのコインもあるよ！" }, ranks: first.ranks, stages: stages } };
+        host: { face: "🦉", name: "復習の先生", say: "まちがえた問題をもう一度。思い出せたら、おまけのコインもあるよ！" }, ranks: first.ranks, stages: JUNBAN_ALL.stages(stages) } };
     });
   }
   if (!HANBAI.ready()) return msg("ただいま準備中です。");

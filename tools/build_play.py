@@ -2,7 +2,7 @@
 問題は入れない（ログインした購入者に、販売用GASが時代ごとに渡す）。
   python3 tools/build_play.py ../rekishi-game
 ゲーム館の drills/template.html を直したら、これをもう一度実行する。"""
-import os, re, shutil, sys
+import json, os, re, shutil, sys
 from common import IMG_JS, icons, late
 src = sys.argv[1] if len(sys.argv) > 1 else "../rekishi-game"
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -61,7 +61,7 @@ window.HUB=(function(){
 })();
 """ + IMG_JS + """
 </script>
-<script src="buddy.js"></script><script src="hubkit.js"></script><script src="imgsrc.js"></script><script src="photos.js"></script><script src="items.js"></script><script src="maps.js"></script><script src="cats.js"></script><script src="junban.js"></script><script src="nagare.js"></script>
+<script src="buddy.js"></script><script src="hubkit.js"></script><script src="imgsrc.js"></script><script src="photos.js"></script><script src="items.js"></script><script src="maps.js"></script><script src="cats.js"></script><script src="junban.js"></script><script src="junban-all.js"></script><script src="nagare.js"></script>
 """ + wrap + """<script src="nav.js"></script><script src="report.js"></script><script src="stat.js"></script><script src="mix.js"></script><script src="play-loader.js"></script>
 </body>
 </html>
@@ -78,4 +78,10 @@ open(os.path.join(root, "tf.js"), "w", encoding="utf-8").write(tf.replace(old, "
 c = open(os.path.join(root, "cats.js"), encoding="utf-8").read()
 assert '"best_" + APP.id' in c
 open(os.path.join(root, "cats.js"), "w", encoding="utf-8").write(c.replace('"best_" + APP.id', 'HANBAI.bestKey(APP.id)'))
+# 復習・苦手だけを年代順に出すための年の表。販売版で復習に出るのはドリルだけなので、ドリルの行だけを入れる
+a = open(os.path.join(src, "junban-all.js"), encoding="utf-8").read()
+head, rest = a.split("/*表*/", 1); table, tail = rest.split("/*表おわり*/", 1)
+table = {k: v for k, v in json.loads(table).items() if k.startswith("drill-")}
+assert len(table) == 14, "junban-all.js にドリルの年の表がたりない"
+open(os.path.join(root, "junban-all.js"), "w", encoding="utf-8").write(head + json.dumps(table, ensure_ascii=False, separators=(",", ":")).replace('},"', '},\n"') + tail)
 print("play.html / engine.js を作りました")

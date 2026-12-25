@@ -96,10 +96,10 @@ window.COLS = (function () {
   function login(only) { return '<button type="button" class="cnote" data-login>🔑 ログインすると、' + (only ? "無料の相談役が" : "") + '遊べます<small>Googleのアカウントでログイン</small></button>'; }
   function counts(k, eras) {
     return '<button type="button" class="cre cback" data-back>‹ もどる</button><h4>' + (k === "mix" ? "🎲 ランダム" : "💪 苦手だけ") + '：何問やる？</h4><div class="nums">' + [5, 10, 15].map(function (q) { return '<a class="crow big" href="play.html?mix=' + k + "&amp;era=" + eras.join(",") + "&amp;n=" + q + '">' + q + "問</a>"; }).join("") +
-      "</div><p>" + (k === "mix" ? eras.length > 1 ? "えらんだ時代から、かたよりなく出すよ。" : "この時代の問題をまぜて出すよ。" : "正答率の低い問題から順に出すよ。足りない分は、ほかの問題をランダムで出すよ。") + "</p>";
+      "</div><p>" + (k === "mix" ? eras.length > 1 ? "えらんだ時代から、かたよりなく出すよ。" : "この時代の問題をまぜて出すよ。" : "正答率の低い問題をえらんで、年代順に出すよ。足りない分は、ほかの問題をランダムで出すよ。") + "</p>";
   }
   function kinds() {
-    return [["mix", "🎲", "ランダム", "いろいろな問題をまぜて"], ["nigate", "💪", "苦手だけ", "正答率の低い順に"]].map(function (k) {
+    return [["mix", "🎲", "ランダム", "いろいろな問題をまぜて"], ["nigate", "💪", "苦手だけ", "正答率の低い問題を"]].map(function (k) {
       return '<button type="button" class="crow ' + (COL.sub === k[0] ? "sel" : "") + '" data-sub="' + k[0] + '"><span class="ic">' + k[1] + '</span><span class="m">' + k[2] + "<small>" + k[3] + '</small></span><span class="ar">›</span></button>'; }).join("");
   }
 
