@@ -70,7 +70,7 @@ window.HUBKIT = (function () {
   function revKey() { return "hanbai-review:" + player(); }
   /* 相談役の場面を別の相談役・章へ移したとき、前の記録（正答率・復習）の key も新しい場所に付けかえる（2026-12-24 源平→平安と鎌倉） */
   /* 場面を別の相談役へ移したときの、記録に付ける題名 */
-  var MOVEDT = {"sim-heian":"平安の相談役 ～桓武天皇から平清盛へ～","sim-genpei":"鎌倉幕府の相談役 ～源頼朝から北条泰時へ～","sim-ieyasu":"徳川家康の相談役 ～関ヶ原から大阪の陣へ～","sim-edomachi":"江戸の町と産業の相談役 ～三都・街道・村のくらし～","sim-edobunka":"江戸の文化と学問の相談役 ～町人の楽しみと、新しい学び～","sim-yoshimune":"徳川吉宗の相談役 ～米将軍の改革～","sim-tanuma":"田沼と定信の相談役 ～商業の力か、引きしめか～","sim-tenpo":"家斉から忠邦の相談役 ～町人文化と、ゆれる幕府～","bakumatsu-soudan":"幕末の相談役 ～江戸時代（3）～"};
+  var MOVEDT = {"drill-muromachi":"室町 分野別ドリル","sim-heian":"平安の相談役 ～桓武天皇から平清盛へ～","sim-genpei":"鎌倉幕府の相談役 ～源頼朝から北条泰時へ～","sim-ieyasu":"徳川家康の相談役 ～関ヶ原から大阪の陣へ～","sim-edomachi":"江戸の町と産業の相談役 ～三都・街道・村のくらし～","sim-edobunka":"江戸の文化と学問の相談役 ～町人の楽しみと、新しい学び～","sim-yoshimune":"徳川吉宗の相談役 ～米将軍の改革～","sim-tanuma":"田沼と定信の相談役 ～商業の力か、引きしめか～","sim-tenpo":"家斉から忠邦の相談役 ～町人文化と、ゆれる幕府～","bakumatsu-soudan":"幕末の相談役 ～江戸時代（3）～"};
   var MOVED = [
     ["sim-genpei|第1章 平清盛の栄華|", "sim-heian|第4章 平清盛の栄華|"],
     ["sim-genpei|第2章 源頼朝と鎌倉幕府|", "sim-genpei|第1章 源頼朝と鎌倉幕府|"],
@@ -449,14 +449,32 @@ window.HUBKIT = (function () {
     ["rekishi-matome|文化に関するおもな用語|607年に聖徳太子が飛鳥地方に建てたとされる、世界最古の木造建築は？|", "rekishi-matome|文化に関するおもな用語|607年に聖徳太子が飛鳥地方に建てた、世界最古の木造建築は？|"],
     ["drill-heian|貴族のくらしと極楽へのねがい|この説明にあてはまる言葉は？ 藤原頼通が京都府宇治市の別荘を寺に改め、建てた阿弥陀堂。極楽のようすをこの世にあらわそうとした建物で、10円硬貨のもようにもなっている。世の中の不安から、死後に極楽浄土へ生まれかわることを願う浄土教が、貴族にも広まったことを示している。|", "drill-heian|貴族のくらしと極楽へのねがい|この説明にあてはまる言葉は？ 藤原頼通が、京都市の南にある宇治の別荘を寺に改めて、建てた阿弥陀堂。極楽のようすをこの世にあらわそうとした建物で、10円硬貨のもようにもなっている。世の中の不安から、死後に極楽浄土へ生まれかわることを願う浄土教が、貴族にも広まったことを示している。|"],
     ["drill-heian|貴族のくらしと極楽へのねがい|藤原頼通が京都府宇治市の別荘を寺に改め、建てた阿弥陀堂。極楽のようすをこの世にあらわそうとした建物で、10円硬貨のもようにもなっている。世の中の不安から、死後に極楽浄土へ生まれかわることを願う浄土教が、貴族にも広まったことを示している。👉 答え：＿＿|", "drill-heian|貴族のくらしと極楽へのねがい|藤原頼通が、京都市の南にある宇治の別荘を寺に改めて、建てた阿弥陀堂。極楽のようすをこの世にあらわそうとした建物で、10円硬貨のもようにもなっている。世の中の不安から、死後に極楽浄土へ生まれかわることを願う浄土教が、貴族にも広まったことを示している。👉 答え：＿＿|"],
+    /* 室町の仕分け道場の「おまけ：発展問題」を、ドリルの難問ステージのとなりへ移した（2026-12-25 木野さん） */
+    ["muromachi-shiwake|おまけ：発展問題|足利尊氏が、なくなった後醍醐天皇をとむらう寺を建てるお金をかせぐため、1342年に元へ送った船は？", "drill-muromachi|🔥難問ステージ②（室町）|足利尊氏が、なくなった後醍醐天皇の冥福を祈る寺を建てるお金をかせぐため、1342年に元へ送った船は？"],
+    ["muromachi-shiwake|おまけ：発展問題|", "drill-muromachi|🔥難問ステージ②（室町）|"],
+    /* 「めい福」を漢字に（2026-12-25 木野さん） */
+    ["muromachi-soudan|第2章 海をこえる船|[場面1] 1342年「なくなった後醍醐天皇のめい福", "muromachi-soudan|第2章 海をこえる船|[場面1] 1342年「なくなった後醍醐天皇の冥福"],
     /* 「今の教科書では」をやめた（2026-12-25 木野さん） */
     ["sim-war2|第2章 軍部の力と日中戦争|[場面2] 1937年「北京の郊外で、日本軍と中国軍がぶつかった。戦いは中国の各地に広がり、長い戦争になっていく……」この戦争を、今の教科書では何とよぶ？|判断", "sim-war2|第2章 軍部の力と日中戦争|[場面2] 1937年「北京の郊外で、日本軍と中国軍がぶつかった。戦いは中国の各地に広がり、長い戦争になっていく……」この戦争を、今では何とよぶ？|判断"]
   ];
+  /* 上の8問のステージのベスト（番号で入っている）も、新しいステージへ。仕分け道場は、うしろのステージの番号を1つつめる。1回だけ */
+  (function () {
+    var P = "best_muromachi-shiwake", F = "hub-muro-nanmon2", D = "best_drill-muromachi-nagare", NM = "🔥難問ステージ②（室町）";
+    if (ls(F)) return;
+    var all = jget(P, null), sou = jget(P + "-sougou", null), nan = jget(P + "-nanmon", null), v = null;
+    if (!all && !sou && !nan) return;
+    function drop(o, i) { if (!o) return; if (o[i] != null) v = Math.max(v || 0, o[i]); if (o[i + 1] != null) o[i] = o[i + 1]; else delete o[i]; delete o[i + 1]; }
+    if (all) { drop(all, 10); ls(P, JSON.stringify(all)); }
+    if (sou && !ls("hub-muro-nanmon")) { drop(sou, 3); ls(P + "-sougou", JSON.stringify(sou)); }
+    if (nan && nan[0] != null) v = Math.max(v || 0, nan[0]);
+    if (v != null) { var d = jget(D, {}); if (d[NM] == null || d[NM] < v) { d[NM] = v; ls(D, JSON.stringify(d)); } }
+    ls(F, "1");
+  })();
   MOVED = MOVED.map(function (m) { var h = function (k) { return (/^(sim-|drill-|[a-z0-9]+-soudan\|)/.test(k) ? "hanbai-" : "hanbai-app-") + k; }; return [h(m[0]), h(m[1])]; }); /* 販売版 */
   function loadRev() {
     var o = jget(revKey(), {}), hit = false;
     Object.keys(o).forEach(function (k) {
-      if (!/^hanbai-(sim-|app-|muromachi-soudan\||bakumatsu-soudan\||edo2-soudan\||drill-|edo-roju\||roju-junban\||nara-miyako\||asuka-kuni\||heian-emaki\||kamakura-bushi\||rekishi-matome\|)/.test(k)) return;
+      if (!/^hanbai-(sim-|app-|muromachi-soudan\||bakumatsu-soudan\||edo2-soudan\||drill-|edo-roju\||roju-junban\||nara-miyako\||asuka-kuni\||heian-emaki\||kamakura-bushi\||rekishi-matome\||muromachi-shiwake\|おまけ)/.test(k)) return;
       /* 上から順に全部あてはめる（2回移した問題も、1回で今の場所へ） */
       var nk = k; MOVED.forEach(function (m) { if (nk.indexOf(m[0]) === 0) nk = m[1] + nk.slice(m[0].length); });
       if (nk !== k) {
