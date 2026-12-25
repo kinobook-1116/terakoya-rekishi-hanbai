@@ -61,14 +61,14 @@ window.HUB=(function(){
 })();
 """ + IMG_JS + """
 </script>
-<script src="buddy.js"></script><script src="hubkit.js"></script><script src="imgsrc.js"></script><script src="photos.js"></script><script src="items.js"></script><script src="maps.js"></script><script src="cats.js"></script><script src="junban.js"></script><script src="junban-all.js"></script><script src="nagare.js"></script>
+<script src="buddy.js"></script><script src="hubkit.js"></script><script src="jidai.js"></script><script src="imgsrc.js"></script><script src="photos.js"></script><script src="items.js"></script><script src="maps.js"></script><script src="cats.js"></script><script src="junban.js"></script><script src="junban-all.js"></script><script src="nagare.js"></script>
 """ + wrap + """<script src="nav.js"></script><script src="report.js"></script><script src="stat.js"></script><script src="mix.js"></script><script src="play-loader.js"></script>
 </body>
 </html>
 """
 open(os.path.join(root, "play.html"), "w", encoding="utf-8").write(page)
 # 問題の入っていない部品をコピー（地図の形・分野の表・正誤問題の動き）
-for f in ("maps.js", "cats.js", "tf.js", "junban.js"):
+for f in ("maps.js", "cats.js", "tf.js", "junban.js", "jidai.js"):
     shutil.copy(os.path.join(src, f), os.path.join(root, f))
 # つながりリレー（順番どおりに出す）は id が drill- で始まるときだけ動く。販売版の id は hanbai-drill-…
 tf = open(os.path.join(root, "tf.js"), encoding="utf-8").read()
