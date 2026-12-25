@@ -22,6 +22,8 @@
       var k=o.length>18?o.slice(0,16)+'…':o, named=/^「.+?」/.exec(o);
       return '<div style="margin-bottom:6px">'+NGX+' '+(js.length>1&&t.indexOf(o)<0&&!(named&&t.indexOf(named[0])>=0)?'「'+k+'」…':'')+t+'</div>'; }).join("");
   }
+  /* 1つだけえらぶ問題か。「すべてえらぼう」は、正解が1つでも「こたえる」を残す（1つだとわかってしまうため） */
+  function single(q){ return !q.m&&q.ans.length===1&&!/すべて/.test(q.q); }
   function cur(){ var st=APP.stages[S.si]; return {st:st,q:st.qs[S.qs[S.qk]]}; }
   /* つながりリレー（st.relay）：ドリルでは順番どおりに出し、解説の下に次の問題への引きの一文（q.n）を出す。次の問題文や答えは見せない（2026-12-23 木野さん）。総合テストなどではふつうの正誤問題 */
   function relay(st){ return !!(st.relay&&APP.id&&/^(hanbai-)?drill-/.test(APP.id)); }
@@ -65,13 +67,14 @@
     app.innerHTML='<div class="card"><div class="small">'+(S.qk+1)+' / '+st.qs.length+'</div>'+(relay(st)&&q.f?'<div class="rtag">'+q.f+'</div>':'')+
       (q.fig?'<div class="fig">'+q.fig+'</div>':'')+(q.img&&typeof pic==="function"?pic(q.img,q.cap):'')+'<div class="q">'+q.q.replace(/(正しいもの|誤っているもの|ではないもの|2つ|すべて)/g,'<span class="tfq">$1</span>')+'</div>'+qr+
       (q.m?'<div class="small">左をえらんでから、右のあう言葉をえらぼう（右は'+(q.opts.length-q.m.length)+'つあまるよ）</div><div class="tfm" id="tfm"></div>'+(q.mn?'<div class="small">'+q.mn+'</div>':''):'')+(q.m?[]:S.po).map(function(i,k){return '<button class="opt" id="f'+i+'" onclick="tfTog('+i+')"><span class="mk">'+MK[k]+'</span><span>'+q.opts[i]+'</span></button>';}).join("")+
-      '<button class="btn main" id="tfGo" onclick="tfGo()" disabled>こたえる</button><div id="fb"></div></div>';
+      (single(q)?'':'<button class="btn main" id="tfGo" onclick="tfGo()" disabled>こたえる</button>')+'<div id="fb"></div></div>';
     if(q.m){ S.ma=q.m.map(function(){return -1;}); S.mon=0; mDraw(); }
   };
   window.tfTog=function(i){
     if(S.tfDone) return; var q=cur().q;
-    var single=q.ans.length===1&&!/すべて/.test(q.q);
-    if(single) S.sel=[i]; else { var p=S.sel.indexOf(i); if(p>=0) S.sel.splice(p,1); else S.sel.push(i); }
+    /* 1つだけえらぶ問題は、押したらすぐ判定（2026-12-25 木野さん「押したらすぐ判定」）。まちがえた直後の連打で、2回目まで使ってしまわないように少し待つ */
+    if(single(q)){ if(S.tfMiss&&Date.now()-(S.tfAt||0)<500) return; S.sel=[i]; return tfGo(); }
+    { var p=S.sel.indexOf(i); if(p>=0) S.sel.splice(p,1); else S.sel.push(i); }
     q.opts.forEach(function(x,j){ var b=document.getElementById("f"+j); if(b) b.classList.toggle("sel",S.sel.indexOf(j)>=0); });
     document.getElementById("tfGo").disabled=!S.sel.length;
   };
@@ -91,10 +94,9 @@
       S.sel.forEach(function(j){var b=document.getElementById("f"+j); if(!b) return;
         if(q.ans.indexOf(j)<0){ b.classList.remove("sel"); b.classList.add("ng","shake"); b.disabled=true; bad.push(j); }
         else keep.push(j); });
-      S.sel=keep; S.tfKeep=keep.join(); document.getElementById("tfGo").disabled=!keep.length;
+      S.sel=keep; S.tfKeep=keep.join(); if(!single(q)) document.getElementById("tfGo").disabled=!keep.length;
       document.getElementById("fb").innerHTML='<div class="fb bad">'+(bad.length?yoText(q,bad)+(keep.length?'のこしたものはそのままで、':'')+'もう1回えらんでみよう！':NGX+' えらんだものは合っているよ。でも、正しいものはまだほかにもある！ たりないものをえらぼう')+'</div>';
-      /* ひとことが下のメニューにかくれていたら、見える所まで動かす */
-      setTimeout(function(){var f=document.querySelector("#fb .fb"); if(!f) return; var r=f.getBoundingClientRect(), d=Math.min(r.bottom-(innerHeight-120), r.top-70); if(d>0) scrollBy({top:d,behavior:"smooth"});},60);
+      if(window.HUBFBSEE) HUBFBSEE();
       return;
     }
     if(ok&&!S.tfMiss) mark(true);
@@ -108,7 +110,7 @@
     finish(st,q,ok);
   };
   function finish(st,q,ok){
-    document.getElementById("tfGo").style.display="none";
+    var go=document.getElementById("tfGo"); if(go) go.style.display="none";
     var last=S.qk===st.qs.length-1;
     document.getElementById("fb").innerHTML=(ok?'<div class="fb good">'+(S.tfMiss?'⭕ 2回目で正解！':'⭕ 正解！')+(q.exp?'<div class="n">'+q.exp+'</div>':'')+'</div>'
       :q.exp?'<div class="fb kai"><div class="n">'+q.exp+'</div></div>':'')+

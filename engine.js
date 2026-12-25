@@ -545,7 +545,7 @@ function pPick(i){
         ${chainNext(st,S.qs)}<button class="btn main" onclick="${last?"stageEnd()":"S.qk++;drawPick(APP.stages[S.si])"}">${last?"ステージ結果へ ▶":"次へ ▶"}</button>`;
       return;
     }
-    document.getElementById("fb").innerHTML=`<div class="fb bad"><i class="ngx" role="img" aria-label="まちがい"></i> ちがうよ。${q.why&&q.why[i]?`<div class="n">${(window.NGT||String)(q.why[i])}</div>`:"もう一度！"}</div>`;
+    document.getElementById("fb").innerHTML=HUBYO(q,i);
   }
 }
 
@@ -607,7 +607,7 @@ function tPick(i){
   const st=APP.stages[S.si]; const q=st.qs[S.qs[S.qk]]; const el=document.getElementById("t"+i);
   HUB.log({sec:st.name, q:TQ(st,q), step:"4択で再挑戦", ans:q.choices[i], ok:i===0, correct:q.choices[0], kind:"選択"});
   if(i===0){ if(!S.t4) half(tRec(q)); else mark(false,tRec(q)); document.querySelectorAll(".opt").forEach(b=>b.disabled=true); el.classList.add("ok"); tDone(st,q,S.t4?"⭕ 正解！こんどは書けるようにしよう":"⭕ 選択肢から正解！　こんどは書けるようにしよう"); }
-  else{ S.t4=(S.t4||0)+1; el.classList.add("ng","shake"); el.disabled=true; document.getElementById("fb").innerHTML=`<div class="fb bad"><i class="ngx" role="img" aria-label="まちがい"></i> ちがうよ。もう一度！</div>`; }
+  else{ S.t4=(S.t4||0)+1; el.classList.add("ng","shake"); el.disabled=true; document.getElementById("fb").innerHTML=HUBYO(q,i); }
 }
 function tDone(st,q,head){
   stepDone(); S.to=null;

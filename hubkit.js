@@ -1443,6 +1443,16 @@ window.HUBKIT = (function () {
   /* 「第二次日英同盟」のように、答えにない回数を付けたときは、少し長い言い方として正解にしない（2026-12-24） */
   window.NOHIT = function (a, v) { return (/^第[二三四五]/.test(v) && !/^第/.test(a)) || NOHITS.some(function (p) { return p[0].test(a) && p[1].test(v); }); };
 
+  /* ---------- 言葉をえらぶ4択で1回目にまちがえたとき、えらんだ言葉が何なのかを話す（q.yo。文は drills/hitokoto.py が作る。2026-12-25） ---------- */
+  window.HUBYO = function (q, i) {
+    var t = q.yo && q.yo[i]; window.HUBFBSEE();
+    return '<div class="fb bad">' + NGX + " " + (t ? '<span>' + t + '</span><br>' : "ちがうよ。") + "もう1回えらんでみよう！</div>";
+  };
+  /* 出したひとことが下のメニューにかくれていたら、見える所まで動かす */
+  window.HUBFBSEE = function () {
+    setTimeout(function () { var f = document.querySelector("#fb .fb"); if (!f) return; var r = f.getBoundingClientRect(), d = Math.min(r.bottom - (innerHeight - 120), r.top - 70); if (d > 0) scrollBy({ top: d, behavior: "smooth" }); }, 60);
+  };
+
   /* ---------- 「次へ」などをダブルタップしたとき、2回目のタップで次の問題の選択肢をえらんでしまわないようにする（2026-12-22） ---------- */
   (function () {
     var last = null, at = 0, px = 0, py = 0;
@@ -1452,6 +1462,9 @@ window.HUBKIT = (function () {
       if (e.target.closest && e.target.closest("[aria-pressed],.chip,.tile")) { last = null; return; }
       var now = Date.now();
       if (last && (!last.isConnected || (last === e.target && /^こたえる/.test((last.textContent || "").trim()))) && now - at < 350 && Math.abs(e.clientX - px) < 30 && Math.abs(e.clientY - py) < 30) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      /* 選択肢を押すとすぐ判定になり、画面が動く。連打の2回目が、同じ場所に来た別の選択肢や「次へ」に入らないようにする（2026-12-25） */
+      var op = last && last.closest && last.closest(".opt,[data-c]");
+      if (op && !op.contains(e.target) && now - at < 500 && Math.abs(e.clientX - px) < 30 && Math.abs(e.clientY - py) < 30) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       last = e.target; at = now; px = e.clientX; py = e.clientY;
     }, true);
   })();
