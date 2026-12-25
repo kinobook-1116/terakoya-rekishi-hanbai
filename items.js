@@ -370,9 +370,9 @@ window.ITEMS = (function () {
     var h = '<details class="it-rule"' + (ruleOpen ? " open" : "") + '><summary>🪙 コインのため方・使い方<span class="ar" aria-hidden="true">🔽</span></summary><h3>🪙 コインのため方</h3><ul>' +
       '<li>クイズで1回目に正解すると <span class="n">🪙+10</span></li>' +
       '<li>きのうより前にまちがえた問題を1回目で正解すると「思い出せた！」で、おまけの <span class="n">🪙+10</span></li>' +
-      '<li>90秒以内に答えつづけて' + FOCUS_GACHA_MIN + '分たつと、1日1回「集中ガチャ」で宝箱がひとつ（ほかのタブに行くと0分から）</li>' +
+      '<li>90秒以内に答えつづけて' + FOCUS_GACHA_MIN + '分たつと、1日1回「集中ガチャ」で宝箱がひとつ（ほかのタブに行くと0分から）。たなが開いている時代のカードが出る（開いているたながなければ 🪙+50）</li>' +
       '<li>相棒が出世してもコインがもらえる</li>' +
-      '<li>🎁 はじめての宝箱：「天下統一の相談役」の第1章「織田信長」をクリアすると、カードが1枚もらえる（1人1回）</li>' +
+      '<li>🎁 はじめての宝箱：「天下統一の相談役」の第1章「織田信長」をクリアすると、安土・桃山のカードが1枚もらえる（1人1回）</li>' +
       '</ul><h3>🏺 コインの使い方</h3><ul>' +
       '<li>上の「骨董屋」をおすと、コインでカードを買える</li>' +
       '<li>ドリルでも相談役でも、ステージか章を1つクリアすると、その時代のたなが開く</li>' +
@@ -1027,7 +1027,7 @@ window.ITEMS = (function () {
           for (var i = 0; i < p.length; i++) { r -= rar(p[i]).dropWeight; if (r < 0) { k = i; break; } }
           box.push(p.splice(k, 1)[0]);
         }
-        chooseChest(box, { t1: "🎁 はじめての宝箱", t2: "第1章「織田信長」をクリアしたごほうび！", how: "はじめての宝箱", title: "はじめての宝箱から出た！", after: end,
+        chooseChest(box, { t1: "🎁 はじめての宝箱", t2: "第1章「織田信長」をクリアしたごほうび！ 安土・桃山のカードが出るよ", how: "はじめての宝箱", title: "はじめての宝箱から出た！", after: end,
           got: function () { var s = load(); s.firstBox = Date.now(); save(s); } });
       })(0);
     }); });
@@ -1059,7 +1059,7 @@ window.ITEMS = (function () {
         for (var i = 0; i < p.length; i++) { r -= rar(p[i]).dropWeight; if (r < 0) { k = i; break; } }
         box.push(p[k]);
       }
-      chooseChest(box, { t1: "⏱ " + min + "分 集中できた！ 集中ガチャ", t2: "★1〜★4、なにが出るかな？", how: "集中ガチャ", memo: min + "分つづけて答えた", title: "集中ガチャから出た！", after: next });
+      chooseChest(box, { t1: "⏱ " + min + "分 集中できた！ 集中ガチャ", t2: "たなが開いている時代のカードが出るよ（★1〜★4）", how: "集中ガチャ", memo: min + "分つづけて答えた", title: "集中ガチャから出た！", after: next });
     });
   }
   function chooseChest(box, o2) {

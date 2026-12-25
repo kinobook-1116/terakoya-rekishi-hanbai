@@ -16,7 +16,7 @@
     p.className = "pill"; p.textContent = n > 1 ? "🎁 宝箱まで あと" + n + "場面" : "🎁 この場面で宝箱！";
     topEl.appendChild(p);
   }
-  function title() { if (on()) add(app.querySelector("h1"), "afterend", "🎁 第1章「織田信長」をクリアすると、<b>はじめての宝箱</b>がもらえるよ<br><span class=\"small\">お宝カードが1枚入っているよ（1人1回）</span>"); }
+  function title() { if (on()) add(app.querySelector("h1"), "afterend", "🎁 第1章「織田信長」をクリアすると、<b>はじめての宝箱</b>がもらえるよ<br><span class=\"small\">安土・桃山のカードが1枚入っているよ（1人1回）</span>"); }
   function intro() { if (on() && state.ci === 0) add(app.querySelector(".btn.main"), "beforebegin", "🎁 この章をクリアすると、<b>はじめての宝箱</b>！"); }
   function result() {
     if (!on() || !chap1()) return;
