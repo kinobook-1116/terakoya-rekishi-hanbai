@@ -20,7 +20,7 @@
     }
     try { sessionStorage.setItem(CK, JSON.stringify(j.sim)); } catch (x) {}
     try { var hb = document.getElementById("hub-back"), e0 = (j.sim.era || [])[0]; if (RV) { hb.href = "play.html?review=1"; hb.textContent = "← 復習にもどる"; } else if (e0) { hb.href = "index.html#era-" + e0; hb.textContent = "← 時代のページにもどる"; } } catch (e) {}
-    window.SIM_GAME = j.sim.id; window.SIM_TITLE = j.sim.title; document.title = j.sim.title;
+    window.SIM_GAME = j.sim.id; window.SIM_ERAS = j.sim.era || []; window.SIM_TITLE = j.sim.title; document.title = j.sim.title;
     var d = document.createElement("script"); d.textContent = j.sim.js; document.body.appendChild(d);
     if (window.dropPhotos) dropPhotos(APP);
     if (j.sim.main) document.documentElement.style.setProperty("--main", j.sim.main);
