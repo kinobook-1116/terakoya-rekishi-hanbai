@@ -6,6 +6,7 @@
        CLIENT_ID … OAuth クライアントID
        SHEET_ID  … 購入者名簿のスプレッドシートのID（シート名「名簿」）
        FOLDER_ID … 問題ファイルを入れるDriveフォルダのID
+       MAIL_URL  … 返信メールを送る係（gas/mail.gs、terakoya.quest のアカウント）のウェブアプリURL。なければ、画面からの返信だけが休む
        STRIPE_KEY … Stripe の制限付きキー（rk_…。許可するものは README）。支払いを始めるときに入れる
    名簿の列：A メール（「@school.ed.jp」と書くとそのドメイン全員） / B 時代（all か genshi,azuchi のように） / C 期限（空ならなし） / D メモ / E 状態（月額の人だけ。自動で書く）
    値段は「商品」、売り出す日・支払い失敗の猶予などは「設定」のシート（setup が作る）。無料お試しは「無料の日数」が0ならなし（2026-12-24 から） */
@@ -25,6 +26,7 @@ function doPost(e) {
   try {
     if (req.op === "login") return out(login(req.idToken));
     if (req.op === "logout") { endSession(req.token); return out({ ok: true }); }
+    if (req.op === "mailjob") return out(mailJob(String(req.job || "")));
     var s = session(req.token);
     if (!s && req.op === "contact" && req.guest) return out(guestContact(req));
     if (!s) return out({ ok: false, err: "login" });
@@ -32,6 +34,7 @@ function doPost(e) {
     if (/^inbox/.test(req.op) && !isAdmin(s)) return out({ ok: false, err: "admin" });
     if (req.op === "inbox") return out(inboxList());
     if (req.op === "inboxset") return out(inboxSet(req));
+    if (req.op === "inboxsend") return out(inboxSend(req));
     if (/^code/.test(req.op) && !isAdmin(s)) return out({ ok: false, err: "admin" });
     if (req.op === "codes") return out(codeList());
     if (req.op === "codeadd") return out(codeAdd(req));
@@ -887,6 +890,40 @@ function inboxSet(req) {
     SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
   return { ok: true };
+}
+
+/* 返信を送る（管理人だけ）。あて先は、シートのその行のメールアドレスだけ（画面からは受けとらない）。
+   送るのは mail.gs（terakoya.quest のアカウント）。渡すのは使い捨ての番号だけで、mail.gs が mailjob で中身を取りに来る。
+   返事：ok／err nomail（MAIL_URL がない）・moved・bad・fail（送っていない）・maybe（送れたかわからない） */
+var REPLY_MAX = 6000;
+function inboxSend(req) {
+  var n = String(req.name || ""), row = Math.floor(+req.row), body = String(req.body || "").trim(), once = String(req.once || "");
+  var url = cfg("MAIL_URL"), c = CacheService.getScriptCache();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) return { ok: false, err: "nomail" };
+  if (["問い合わせ", "報告"].indexOf(n) < 0 || !body || body.length > REPLY_MAX || !/^[\w-]{8,64}$/.test(once)) return { ok: false, err: "bad" };
+  var r = rowsOf(n).rows[row - 2];
+  if (!r || r[0] === "" || rowId(r) !== req.id) return { ok: false, err: "moved" };
+  var to = String(r[FEEDBACK_COLS[n].indexOf("メール")]).trim();
+  if (!/^[^\s@,;<>"]+@[^\s@,;<>"]+$/.test(to)) return { ok: false, err: "bad" };
+  // 同じ返信を二重に送らない（once は、画面が返信ごとに作る番号）
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { if (c.get("re:" + once)) return { ok: false, err: "maybe" }; c.put("re:" + once, "1", 21600); } finally { lock.releaseLock(); }
+  var job = Utilities.getUuid(), j = null;
+  c.put("job:" + job, JSON.stringify({ to: to, subject: "寺子屋クエスト " + (n === "報告" ? "ご報告" : "お問い合わせ") + "の件", body: body }), 120);
+  try { j = JSON.parse(UrlFetchApp.fetch(url, { method: "post", contentType: "application/json", payload: JSON.stringify({ job: job }), muteHttpExceptions: true }).getContentText()); } catch (x) { Logger.log(x); }
+  if (!j || !j.ok) {
+    if (!c.get("job:" + job)) return { ok: false, err: "maybe" };   // 中身を取りに来たあとの失敗。送れたかもしれない
+    c.remove("job:" + job); c.remove("re:" + once);
+    return { ok: false, err: "fail", why: j ? String(j.err || "") : "" };
+  }
+  var done = false; try { done = inboxSet({ name: n, row: row, id: req.id, to: "対応済み" }).ok; } catch (x) { Logger.log(x); }
+  return { ok: true, done: done };
+}
+function mailJob(job) {
+  if (!/^[0-9a-f-]{36}$/.test(job)) return { ok: false, err: "job" };
+  var c = CacheService.getScriptCache(), v = c.get("job:" + job); if (!v) return { ok: false, err: "job" };
+  c.remove("job:" + job);
+  var o = JSON.parse(v); return { ok: true, to: o.to, subject: o.subject, body: o.body };
 }
 
 /* 管理人の画面に返す：30日分の日ごと・相談役・正答率の低い問題・解きにくそうな問題（「わからない」とヒントが多い）（STAT_MIN 回より少ない問題は、まだ何とも言えないので出さない） */
