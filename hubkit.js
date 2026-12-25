@@ -1731,6 +1731,49 @@ window.mapEntries = function (q, M) {
   return pick.map(function (id) { return [id, P[id]]; });
 };
 
+/* 地図でさがせ：選ぶ●のまわりに寄せて出す（2026-12-25 木野さん「こういうときは、もっと地図寄っていいよ」）
+   ・●が全部入り、まわりにゆとりがある範囲。日本のどのあたりかがわかるように、横は日本の地図で7度・東アジアの地図で18度より狭くしない
+     （近畿・九州北部など、はじめから拡大してある地図は、これより狭いのでそのまま）
+   ・答えの●が画面の真ん中に来るときは、少しずらす（位置だけで答えがわからないように）
+   ・●と名前の大きさは変えず、陸地だけを大きくする
+   ME：mapEntries の [id, 点] の並び、M：点のある地図、B：地図の形、title：もとの地図の名前、ans：答えの id
+   返すもの：{pts：寄せたあとの位置の並び, w, h, svg, title} */
+window.mapZoom = function (ME, M, B, title, ans) {
+  var same = { pts: ME, w: B.w, h: B.h, svg: B.svg, title: title }, all = Object.keys(M.pts).map(function (k) { return M.pts[k]; });
+  /* 経度1度・緯度1度が、地図の上でいくつか（いちばんはなれた2点から出す） */
+  var we = all.slice().sort(function (a, b) { return a[5] - b[5]; }), a = we[0], b = we[we.length - 1];
+  if (!ME.length || !a || a[5] == null || b[5] - a[5] < .3) return same;
+  var u = (b[0] - a[0]) / (b[5] - a[5]), asia = u < 30;
+  var xs = ME.map(function (e) { return e[1][0]; }), ys = ME.map(function (e) { return e[1][1]; });
+  var x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys);
+  var w = Math.max((asia ? 18 : 7) * u, (x1 - x0) * 1.4), h = Math.max(w * .85, (y1 - y0) * 1.4);
+  w = Math.max(w, h * .85);
+  if (w > B.w * .87 || h > B.h) return same;
+  var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, A = ME.filter(function (e) { return ans.indexOf(e[0]) >= 0; })[0];
+  if (A && Math.abs(A[1][0] - cx) < w * .1 && Math.abs(A[1][1] - cy) < h * .1) cx += (Math.random() < .5 ? -1 : 1) * Math.min(w * .13, (w - (x1 - x0)) / 2 - w * .12);
+  var L = Math.max(0, Math.min(B.w - w, cx - w / 2)), T = Math.max(0, Math.min(B.h - h, cy - h / 2)), z = B.w / w;
+  var pts = ME.map(function (e) {
+    var p = e[1].slice(); p[0] = Math.round((p[0] - L) * z); p[1] = Math.round((p[1] - T) * z);
+    /* 名前が画面の外に出るときは、反対側に出す */
+    var len = 26 + String(p[2]).length * 24;
+    if (p[3] !== "end" && p[0] + len > B.w && p[0] > len) p[3] = "end"; else if (p[3] === "end" && p[0] < len) p[3] = "start";
+    return [e[0], p];
+  });
+  /* 地図の名前：見えている地方を北から順に（北海道・東北…）。ほぼ全国なら、もとの名前のまま */
+  var big = z >= 1.6, icon = big ? "🔍 " : asia ? "🌏 " : "🗾 ", tail = big ? "（拡大）" : "";
+  if (asia) title = icon + String(title).replace(/^\S+\s/, "") + tail;
+  else {
+    var kx = function (lon) { return a[0] + (lon - a[5]) * u; };
+    var ns = all.slice().sort(function (p, q) { return p[6] - q[6]; }), s = ns[0], n = ns[ns.length - 1];
+    var v = n[6] - s[6] > .3 ? (s[1] - n[1]) / (n[6] - s[6]) : u / Math.cos(36 * Math.PI / 180), ky = function (lat) { return s[1] - (lat - s[6]) * v; };
+    var see = [["北海道", 142.8, 43.3], ["東北", 140.6, 39.2], ["関東", 139.7, 36.1], ["中部", 137.8, 36.0], ["近畿", 135.7, 34.8], ["中国", 133.0, 34.9], ["四国", 133.5, 33.7], ["九州", 130.9, 32.7], ["沖縄", 127.9, 26.4]]
+      .filter(function (r) { var x = kx(r[1]), y = ky(r[2]); return x > L && x < L + w && y > T && y < T + h; }).map(function (r) { return r[0]; });
+    if (see.length) title = icon + (see.length > 2 ? see[0] + "〜" + see[see.length - 1] : see.join("・")) + tail;
+  }
+  return { pts: pts, w: B.w, h: Math.round(h * z), title: title,
+    svg: '<g class="mz" style="--z:' + z.toFixed(3) + '" transform="scale(' + z.toFixed(4) + ") translate(" + (-L).toFixed(1) + "," + (-T).toFixed(1) + ')">' + B.svg + "</g>" };
+};
+
 /* 「説明→言葉」「書いてみよう」の画面の問題文：説明のあとに「だれ？」「何という？」と聞く（q.k、drills/kikikata.txt。2026-12-23 木野さん）。
    記録の key はもとの問題文（q.q・q.cloze）のままなので、正答率は続く */
 window.QTX = function (q, t) {
@@ -1838,7 +1881,7 @@ window.QTX = function (q, t) {
    かわりに、枠（.mapbox）の幅を「画面の高さ−260px（最低300px）」×地図の横縦比までにして、svg は枠いっぱい */
 (function () {
   var st = document.createElement("style");
-  st.textContent = ".pfmap .pf{stroke:#7d6f5a!important;stroke-width:2.2!important;stroke-linejoin:round}.mapbox{max-width:calc(max(300px,100vh - 260px) * var(--hk-r,1));margin-left:auto!important;margin-right:auto!important}.mapbox svg{max-height:none!important;overflow:hidden!important}";
+  st.textContent = ".pfmap .pf{stroke:#7d6f5a!important;stroke-width:2.2!important;stroke-linejoin:round}.mapbox{max-width:calc(max(300px,100vh - 260px) * var(--hk-r,1));margin-left:auto!important;margin-right:auto!important}.mapbox svg{max-height:none!important;overflow:hidden!important}.mapbox .mz path{stroke-width:calc(1.2px / var(--z,1))!important}";
   (document.head || document.documentElement).appendChild(st);
   function fit(root) {
     var list = (root.querySelectorAll ? root.querySelectorAll(".mapbox > svg[viewBox]") : []);

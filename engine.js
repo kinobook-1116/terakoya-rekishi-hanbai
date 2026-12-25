@@ -225,14 +225,14 @@ function playMap(st){
 function drawMap(st){
   const q=st.qs[S.mq[S.qk]], M=MAPS[q.v], B=M.base?MAPS[M.base]:M; S.mmiss=false; S.mdone=false; S.mwrong={}; S.mh=0; S.mqr=QR(st,q.q);
   if(B.mode==="pref") return drawPref(st,q,M,B);
-  const ME=(window.mapEntries?mapEntries(q,M):Object.entries(M.pts));
+  const T=M.title||B.title||"", E=mapEntries(q,M), Z=window.mapZoom?mapZoom(E,M,B,T,q.ans):{pts:E,w:B.w,h:B.h,svg:B.svg,title:T}, ME=Z.pts;  /* 販売版は、古い hubkit.js が少しのあいだ残ることがある */
   const dots=ME.map(([id,p])=>`<g class="mdot" id="md_${id}" onclick="mTap('${id}')"><circle cx="${p[0]}" cy="${p[1]}" r="34" class="hit"/><circle cx="${p[0]}" cy="${p[1]}" r="15" class="dot"/></g>`).join("")
     +ME.map(([id,p])=>`<text id="ml_${id}" x="${p[0]+(p[3]==="end"?-22:22)}" y="${p[1]+8}" text-anchor="${p[3]}" class="mlab">${p[2]}</text>`).join("");
   app.innerHTML=`<div class="card">
-    <div class="small">${S.qk+1} / ${st.qs.length}　${M.title||B.title||""}</div>
+    <div class="small">${S.qk+1} / ${st.qs.length}　${Z.title}</div>
     <div class="q">${q.q}</div>${S.mqr}
     ${hintBox(q)}
-    <div class="mapbox"><svg viewBox="0 0 ${B.w} ${B.h}" xmlns="http://www.w3.org/2000/svg">${B.svg}${dots}</svg></div>
+    <div class="mapbox"><svg viewBox="0 0 ${Z.w} ${Z.h}" xmlns="http://www.w3.org/2000/svg">${Z.svg}${dots}</svg></div>
     <div id="fb"><div class="small center">●をタップしよう</div></div>
   </div>`;
 }
