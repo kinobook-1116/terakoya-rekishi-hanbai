@@ -38,6 +38,8 @@ s = sub(s, "    if (now - f.start >= FOCUS_LEN) {", "    if (0) { /* 販売版�
 # ステージの終わりの「あと◯分で」は、きょうの集中ガチャがまだのときだけ
 s = sub(s, "    var f = load().focus; if (!f) return;\n", "    var f = load().focus; if (!f || !gachaReady(load()) || f.g === today()) return;\n")
 s = sub(s, "gc = gachaReady(load()) && f2.g !== today();", "gc = gachaReady(load()) && f2.g !== today(); if (!gc) { nudgeOff(); return; }")
+s, n = re.subn(r"      '<li>その日はじめて答えてから[^\n]*\n", "", s)
+assert n == 1, "コインの説明の「その日はじめて答えてから」が見つからない（ゲーム館の文が変わった？）"
 s, n = re.subn(r"      '<li>そのあとも15分つづくたびに[^\n]*\n", "", s)
 assert n == 1, "コインの説明の「そのあとも15分」が見つからない（ゲーム館の文が変わった？）"
 # ほかのタブからもどったときのお知らせも、きょうの集中ガチャがまだのときだけ（済んだ日は、0分にもどっても何も変わらない）
