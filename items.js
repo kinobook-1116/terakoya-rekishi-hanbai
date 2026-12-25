@@ -369,7 +369,7 @@ window.ITEMS = (function () {
     var cs = DATA.cards, own = cs.filter(function (c) { return s.own[c.id]; }).length;
     var h = '<details class="it-rule"' + (ruleOpen ? " open" : "") + '><summary>🪙 コインのため方・使い方<span class="ar" aria-hidden="true">🔽</span></summary><h3>🪙 コインのため方</h3><ul>' +
       '<li>クイズで1回目に正解すると <span class="n">🪙+10</span></li>' +
-      '<li>きのうより前にまちがえた問題を1回目で正解すると「思い出せた！」で、おまけの <span class="n">🪙+10</span></li>' +
+      '<li>きのうまでにまちがえた問題を、復習で1回目に正解すると「思い出せた！」で、おまけの <span class="n">🪙+10</span>（1問につき1回）</li>' +
       '<li>90秒以内に答えつづけて' + FOCUS_GACHA_MIN + '分たつと、1日1回「集中ガチャ」で宝箱がひとつ（ほかのタブに行くと0分から）。たなが開いている時代のカードが出る（開いているたながなければ 🪙+50）</li>' +
       '<li>相棒が出世してもコインがもらえる</li>' +
       '<li>🎁 はじめての宝箱：「天下統一の相談役」の第1章「織田信長」をクリアすると、安土・桃山のカードが1枚もらえる（1人1回）</li>' +
@@ -764,7 +764,7 @@ window.ITEMS = (function () {
   /* ---------- 稼げる問題の目印（2026-12-14 木野さん：稼げる問題がひと目でわかるように） ----------
      ITEMS.earn(key) … key は「ゲーム|ステージ|問題|段階」（HUB.log の記録と同じ形）。
        "coin"   … きょうはまだ。1回目で正解すると 🪙（と経験値）がもらえる
-       "recall" … そのうえ「思い出せた！」のおまけもつく（きのうより前にまちがえた問題）
+       "recall" … そのうえ「思い出せた！」のおまけもつく（きのうまでにまちがえた問題）
        "done"   … きょうはもうもらった（くり返しはれんしゅう）
        "used"   … きょうの1回目でまちがえた（その日は使い切り）
        "page"   … このページでもう答えた（ページの中の2回目からは、コインは出ない）
@@ -860,7 +860,7 @@ window.ITEMS = (function () {
     var got = 0, msg = "";
     if (rule(s.day.keys, k, review, prevWrong, true)) {
       got += COIN;
-      /* 思い出せたボーナス：きのうより前にまちがえた問題を（復習で）1回目で正解。1問につき1回だけ */
+      /* 思い出せたボーナス：きのうまでにまちがえた問題を（復習で）1回目で正解。1問につき1回だけ */
       var rv = null; try { rv = (JSON.parse(localStorage.getItem("hanbai-review:" + player()) || "{}") || {})[k]; } catch (x) { }
       var old = (s.miss[k] && s.miss[k] < dayStart()) || (prevWrong && rv && (rv.at || 0) < dayStart());
       if (old && !s.recall[k]) { s.recall[k] = 1; got += RECALL; msg = " 思い出せた！"; }
