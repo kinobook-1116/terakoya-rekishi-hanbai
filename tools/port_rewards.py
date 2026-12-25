@@ -46,6 +46,8 @@ s = sub(s, "function isMorning() {", "function isMorning() { return false; /* �
 s, n = re.subn(r"<b>朝6:00〜7:30[^<]*</b>", "", s)
 assert n == 1, "コインの説明の「朝6:00〜7:30」が見つからない（ゲーム館の文が変わった？）"
 s = sub(s, "1日1回だけ。ほかのボーナスタイムとはいっしょに使えないよ。", "1日1回だけ。")
+# お宝カードの裏の「関連問題をとく」は出さない（開く先の sougou.html が販売版にないため。2026-12-25）。言葉の問題の画面を作ったら、この行を消せば戻る
+s = sub(s, "var q = c.quizWord && c.quizCount ? ", "var q = 0 && c.quizWord && c.quizCount ? ")
 # カード集めは全員に解除（2026-12-20 木野さん）
 s = sub(s, "  function onClear(sec) {\n    if (!player()) return;", """  function onClear(sec) {
     if (!player()) return;
