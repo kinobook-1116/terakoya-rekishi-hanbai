@@ -1,11 +1,14 @@
 /* tools/build_app.py が作る（もとはゲーム館の kurofune.html）。直接直さない。問題（APP）は sim-loader.js が先に読みこむ */
 const ICON={sort:"🗂",match:"🔗",order:"⏳",pick:"🔍",type:"✍️",flow:"➡️"};
+if(window.JUNBAN) JUNBAN.set(APP);
 const KIND={sort:"仕分け",match:"組み合わせ（ペア）",order:"ならべかえ",pick:"選択肢でこたえる",type:"記述（書いてこたえる）",flow:"流れをつなげ（ならべかえ）"};
 const MK=["ア","イ","ウ","エ","オ"];
 const app=document.getElementById("app"), topEl=document.getElementById("top"), pbar=document.getElementById("pbar"), pfill=document.getElementById("pfill");
 let G={best:{}}, S=null;
 try{const b=JSON.parse(localStorage.getItem(HANBAI.bestKey(APP.id))||"{}");G.best=b;}catch(e){}
 function saveBest(){try{localStorage.setItem(HANBAI.bestKey(APP.id),JSON.stringify(G.best));}catch(e){}}
+/* 年のあるステージは、年の古い順に出す（junban.js。2026-12-25 木野さん） */
+function byYear(st,base){ return window.JUNBAN?JUNBAN.order(st,base):null; }
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function toTop(){window.scrollTo({top:0,behavior:"smooth"});}
 /* 表記ゆれをそろえる（別の漢字・旧字・送りがな・「式」「の」・数字。2026-12-18 木野さん） */
@@ -296,9 +299,10 @@ function oPick(i){
 
 
 /* ---------- 流れをつなげ（3つ） ---------- */
-function playFlow(st){ S.qk=0; drawFlow(st); }
+function playFlow(st){ S.fs=byYear(st); S.qk=0; drawFlow(st); }
+function flowQ(st){ return st.qs[S.fs?S.fs[S.qk]:S.qk]; }
 function drawFlow(st,fb){
-  const q=st.qs[S.qk];
+  const q=flowQ(st);
   if(fb===undefined){ S.fo=shuffle(q.items.map((x,i)=>i)); S.fn=0; S.fmiss=false; S.fqr=q.items.map((x,i)=>QR(st,"流れ「"+q.items.join("→")+"」の"+(i+1)+"番目")); }
   const N=["①","②","③"];
   app.innerHTML=`<div class="card">
@@ -310,7 +314,7 @@ function drawFlow(st,fb){
   </div>`;
 }
 function fPick(i){
-  const st=APP.stages[S.si]; const q=st.qs[S.qk];
+  const st=APP.stages[S.si]; const q=flowQ(st);
   HUB.log({sec:st.name, q:"流れ「"+q.items.join("→")+"」の"+(S.fn+1)+"番目", ans:q.items[i], ok:i===S.fn, correct:q.items[S.fn], kind:"流れ"});
   if(i===S.fn){
     S.fn++;
@@ -335,7 +339,7 @@ function fPick(i){
 
 /* ---------- さがせ（まちがいさがし・なかまはずれ・4択） ---------- */
 function pickQ(st,q){ return (q.q||st.ask)+(st.qs.filter(x=>(x.q||st.ask)===(q.q||st.ask)).length>1?"（"+q.opts.join("／")+"）":"")+(q.img?"［画像："+q.img+"］":""); }
-function playPick(st){ S.qs=shuffle(st.qs.map((x,i)=>i)); S.qk=0; drawPick(st); }
+function playPick(st){ S.qs=byYear(st)||shuffle(st.qs.map((x,i)=>i)); S.qk=0; drawPick(st); }
 function drawPick(st){
   const q=st.qs[S.qs[S.qk]]; S.pmiss=0; S.po=shuffle(q.opts.map((x,i)=>i));
   app.innerHTML=`<div class="card">
@@ -376,7 +380,7 @@ function pPick(i){
 }
 
 /* ---------- 書いてこたえる（ヒント・穴うめ） ---------- */
-function playType(st){ S.qs=shuffle(st.qs.map((x,i)=>i)); S.qk=0; drawType(st); }
+function playType(st){ S.qs=byYear(st)||shuffle(st.qs.map((x,i)=>i)); S.qk=0; drawType(st); }
 function drawType(st){
   const q=st.qs[S.qs[S.qk]]; S.hn=1; S.tmiss=false; S.tfb=false; S.tpen=false; S.t4=0; S.tqr=QR(st,TQ(st,q),"記述");
   renderType(st,q);

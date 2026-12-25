@@ -1,6 +1,7 @@
 /* tools/build_play.py が作る（もとはゲーム館の drills/template.html）。直接直さない */
 const APP = window.APP_DATA;
 
+if(window.JUNBAN) JUNBAN.set(APP);
 /* "off":true の地図の問題は出さない（drills/maps.json。2026-12-23 木野さん「新羅がどこかは地図問題にしなくてもいい」）。
    データには残すので、ほかの問題のIDは変わらない。組（chain）の番号は、出す問題だけの番号に直す */
 APP.stages.forEach(st=>{ if(!(st.qs||[]).some(q=>q.off)) return;
@@ -45,6 +46,8 @@ function saveBest(){try{localStorage.setItem(HANBAI.bestKey(APP.id),JSON.stringi
 function chainUnits(st){ const C=(st.chain||[]).map(c=>c.g), used=new Set([].concat(...C)); return C.concat(st.qs.map((x,i)=>i).filter(i=>!used.has(i)).map(i=>[i])); }
 function chainOrder(st){ return [].concat(...shuffle(chainUnits(st))); }
 function chainNext(st,order){ const a=order[S.qk], b=order[S.qk+1], c=(st.chain||[]).find(c=>c.g.includes(a)), k=c?c.g.indexOf(a):-1; return c&&b!==undefined&&c.g[k+1]===b?`<div class="rnext"><b>🔗 ${c.n[k]}</b></div>`:""; }
+/* 年のあるステージは、年の古い順に出す（junban.js。2026-12-25 木野さん） */
+function byYear(st,base){ return window.JUNBAN?JUNBAN.order(st,base):null; }
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function toTop(){window.scrollTo({top:0,behavior:"smooth"});}
 /* 表記ゆれをそろえる（別の漢字・旧字・送りがな・「式」「の」・数字。2026-12-18 木野さん） */
@@ -214,7 +217,8 @@ function pTap(ev){
   }
 }
 function playMap(st){
-  /* 地図ごとにまとめて、地図の中では順番をまぜる */
+  /* 年の古い順（地図が切りかわっても年を優先）。年のない地図は、地図ごとにまとめて、中では順番をまぜる */
+  const by=byYear(st,[].concat(...chainUnits(st))); if(by){ S.mq=by; S.qk=0; return drawMap(st); }
   const vs=[]; st.qs.forEach(q=>{ if(!vs.includes(q.v)) vs.push(q.v); });
   S.mq=(u=>[].concat(...vs.map(v=>[].concat(...u.filter(g=>st.qs[g[0]].v===v)))))(shuffle(chainUnits(st))); S.qk=0; drawMap(st);
 }
@@ -465,9 +469,10 @@ function oPick(i){
 
 
 /* ---------- 流れをつなげ（3つ） ---------- */
-function playFlow(st){ S.qk=0; drawFlow(st); }
+function playFlow(st){ S.fs=byYear(st); S.qk=0; drawFlow(st); }
+function flowQ(st){ return st.qs[S.fs?S.fs[S.qk]:S.qk]; }
 function drawFlow(st,fb){
-  const q=st.qs[S.qk];
+  const q=flowQ(st);
   if(fb===undefined){ S.fo=shuffle(q.items.map((x,i)=>i)); S.fn=0; S.fmiss=false; S.fqr=q.items.map((x,i)=>QR(st,"流れ「"+q.items.join("→")+"」の"+(i+1)+"番目")); }
   const N=["①","②","③"];
   app.innerHTML=`<div class="card">
@@ -479,7 +484,7 @@ function drawFlow(st,fb){
   </div>`;
 }
 function fPick(i){
-  const st=APP.stages[S.si]; const q=st.qs[S.qk];
+  const st=APP.stages[S.si]; const q=flowQ(st);
   HUB.log({sec:st.name, q:"流れ「"+q.items.join("→")+"」の"+(S.fn+1)+"番目", ans:q.items[i], ok:i===S.fn, correct:q.items[S.fn], kind:"流れ"});
   if(i===S.fn){
     S.fn++;
@@ -504,7 +509,7 @@ function fPick(i){
 
 /* ---------- さがせ（まちがいさがし・なかまはずれ・4択） ---------- */
 function pickQ(st,q){ return (q.q||st.ask)+((st._all||st.qs).filter(x=>(x.q||st.ask)===(q.q||st.ask)).length>1?"（"+q.opts.join("／")+"）":"")+(q.img?"［画像："+q.img+"］":""); }
-function playPick(st){ S.qs=chainOrder(st); S.qk=0; drawPick(st); }
+function playPick(st){ S.qs=byYear(st,[].concat(...chainUnits(st)))||chainOrder(st); S.qk=0; drawPick(st); }
 function drawPick(st){
   const q=st.qs[S.qs[S.qk]]; S.pmiss=0; S.po=shuffle(q.opts.map((x,i)=>i));
   app.innerHTML=`<div class="card">
@@ -545,7 +550,7 @@ function pPick(i){
 }
 
 /* ---------- 書いてこたえる（ヒント・穴うめ） ---------- */
-function playType(st){ S.qs=chainOrder(st); S.qk=0; drawType(st); }
+function playType(st){ S.qs=byYear(st,[].concat(...chainUnits(st)))||chainOrder(st); S.qk=0; drawType(st); }
 function drawType(st){
   const q=st.qs[S.qs[S.qk]]; S.hn=1; S.tmiss=false; S.tfb=false; S.tpen=false; S.t4=0; S.tqr=QR(st,TQ(st,q),"記述");
   renderType(st,q);

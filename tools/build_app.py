@@ -37,7 +37,7 @@ window.HUB=(function(){
 """ + IMG_JS + """
 window.GAME_ENGINE="app-engine.js";
 </script>
-<script src="buddy.js"></script><script src="hubkit.js"></script><script src="imgsrc.js"></script><script src="photos.js"></script><script src="items.js"></script><script src="cats.js"></script><script src="maps.js"></script>
+<script src="buddy.js"></script><script src="hubkit.js"></script><script src="imgsrc.js"></script><script src="photos.js"></script><script src="items.js"></script><script src="cats.js"></script><script src="junban.js"></script><script src="maps.js"></script>
 """ + wrap + """<script src="nav.js"></script><script src="report.js"></script><script src="stat.js"></script><script src="sim-loader.js"></script>
 </body>
 </html>

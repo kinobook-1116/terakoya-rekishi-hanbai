@@ -17,7 +17,7 @@
   function cur(){ var st=APP.stages[S.si]; return {st:st,q:st.qs[S.qs[S.qk]]}; }
   /* つながりリレー（st.relay）：ドリルでは順番どおりに出し、解説の下に次の問題への引きの一文（q.n）を出す。次の問題文や答えは見せない（2026-12-23 木野さん）。総合テストなどではふつうの正誤問題 */
   function relay(st){ return !!(st.relay&&APP.id&&/^(hanbai-)?drill-/.test(APP.id)); }
-  window.playTf=function(st){ S.qs=relay(st)?st.qs.map(function(x,i){return i;}):st.chain&&window.chainOrder?chainOrder(st):shuffle(st.qs.map(function(x,i){return i;})); S.qk=0;
+  window.playTf=function(st){ S.qs=relay(st)?st.qs.map(function(x,i){return i;}):(window.byYear&&byYear(st,window.chainUnits?[].concat.apply([],chainUnits(st)):null))||(st.chain&&window.chainOrder?chainOrder(st):shuffle(st.qs.map(function(x,i){return i;}))); S.qk=0;
     /* グラフのステージ：図のある問題を先に出す（図のない問題から始まると、グラフが出ないように見える） */
     if(!relay(st)&&st.qs.some(function(q){return q.fig;})) S.qs=S.qs.filter(function(i){return st.qs[i].fig;}).concat(S.qs.filter(function(i){return !st.qs[i].fig;}));
     drawTf(st); };
