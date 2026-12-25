@@ -372,6 +372,7 @@ window.ITEMS = (function () {
       '<li>きのうより前にまちがえた問題を1回目で正解すると「思い出せた！」で、おまけの <span class="n">🪙+10</span></li>' +
       '<li>90秒以内に答えつづけて' + FOCUS_GACHA_MIN + '分たつと、1日1回「集中ガチャ」で宝箱がひとつ（ほかのタブに行くと0分から）</li>' +
       '<li>相棒が出世してもコインがもらえる</li>' +
+      '<li>🎁 はじめての宝箱：「天下統一の相談役」の第1章「織田信長」をクリアすると、カードが1枚もらえる（1人1回）</li>' +
       '</ul><h3>🏺 コインの使い方</h3><ul>' +
       '<li>上の「骨董屋」をおすと、コインでカードを買える</li>' +
       '<li>時代のステージをクリアすると、その時代のたなが開く</li>' +
@@ -979,9 +980,47 @@ window.ITEMS = (function () {
       chooseChest(box, { t1: "🎁 ふしぎな宝箱", t2: "★1〜★4、なにが出るかな？", how: "ふしぎな宝箱", memo: "🪙" + BOX_PRICE + " つかった", title: "ふしぎな宝箱から出た！" });
     });
   }
+  /* はじめての宝箱（販売版だけ。きまりは tools/port_rewards.py） */
+  var firstBusy = false;
+  function firstBoxState() {
+    var f = load().firstBox; if (f) return f === "due" ? "due" : "got";
+    try {
+      var o = JSON.parse(localStorage.getItem("hanbai-review:" + player()) || "{}") || {};
+      for (var k in o) if (k.indexOf("hanbai-sim-tenka|第1章 織田信長|[場面6]") === 0 && /\|理由$/.test(k) && o[k].n > (o[k].miss || 0)) return "due";
+    } catch (e) { }
+    return "yet";
+  }
+  function firstBoxMark(sec) {
+    if (window.SIM_GAME !== "hanbai-sim-tenka" || !/^第1章/.test(sec || "") || !player()) return;
+    var s = load(); if (s.firstBox) return; s.firstBox = "due"; save(s);
+  }
+  /* 開くものがあれば true。ほかの端末でもうもらっていないか、クラウドの記録と合わせてから開く */
+  function openFirstBox() {
+    if (firstBusy) return true;
+    if (firstBoxState() !== "due") return false;
+    firstBusy = true;
+    function end() { firstBusy = false; checkSecret(); setTimeout(openWaiting, 700); }
+    (window.CLOUD && CLOUD.wait ? CLOUD.wait(8000) : Promise.resolve()).then(function () { loadData(function () {
+      (function wait(n) {
+        if (n < 40 && document.querySelector(".bd-over,.it-over")) { setTimeout(function () { wait(n + 1); }, 400); return; }
+        if (firstBoxState() !== "due") { end(); return; }
+        var p = pool("azuchi").slice(), box = [];
+        while (box.length < 3 && p.length) {
+          var tot = 0; p.forEach(function (c) { tot += rar(c).dropWeight; });
+          var r = Math.random() * tot, k = p.length - 1;
+          for (var i = 0; i < p.length; i++) { r -= rar(p[i]).dropWeight; if (r < 0) { k = i; break; } }
+          box.push(p.splice(k, 1)[0]);
+        }
+        chooseChest(box, { t1: "🎁 はじめての宝箱", t2: "第1章「織田信長」をクリアしたごほうび！", how: "はじめての宝箱", title: "はじめての宝箱から出た！", after: end,
+          got: function () { var s = load(); s.firstBox = Date.now(); save(s); } });
+      })(0);
+    }); });
+    return true;
+  }
   /* 待っている集中ガチャがあれば開く（ステージ・章の終わり、ホームを開いたとき） */
   function openWaiting() {
     if (opts.preview || !player() || document.querySelector(".it-over")) return;
+    if (openFirstBox()) return;
     var s = load(), w = waits(s); if (!w.length) return;
     var min = w.shift(); if (w.length) s.gachaWait = w; else delete s.gachaWait;
     save(s); focusGacha(min);
@@ -1023,7 +1062,7 @@ window.ITEMS = (function () {
       o.querySelector("h3").textContent = ["", "🌿 木の箱だった", "🥈 銀色に光った！", "✨ 金色にかがやいた！", "🌈 虹色にかがやいた！"][c.rarity];
       o.querySelector(".t2").textContent = "";
       setTimeout(function () {
-        o.remove();
+        o.remove(); if (o2.got) o2.got();
         reveal(grant(c.id, o2.how || "宝箱", o2.memo), (["", "", "", "✨ ", "🌈 "][c.rarity]) + (o2.title || "宝箱から出た！") + " ★" + c.rarity, o2.after || checkSecret);
       }, 3000);
     });
@@ -1033,6 +1072,7 @@ window.ITEMS = (function () {
     var m = HUB.mark;
     HUB.mark = function (ev, o) {
       var res = m.apply(this, arguments);
+      try { if (ev === "章クリア") firstBoxMark(o && o.sec); } catch (e) { }
       try { if (/クリア/.test(ev)) setTimeout(function () { onClear(o && o.sec); }, 900); } catch (e) { }
       try { if (/クリア|終了|結果/.test(ev)) setTimeout(focusNudge, 1200); } catch (e) { }
       try { if (/クリア|終了|結果|エンディング/.test(ev)) setTimeout(openWaiting, 2400); } catch (e) { }
@@ -1072,5 +1112,5 @@ window.ITEMS = (function () {
   });
 
   return { mount: mount, refresh: refresh, addCoins: addCoins, pairSet: pairSet, grant: grant, unlockEra: unlockEra, drawBox: drawBox,
-    state: load, ready: loadData, onAnswer: onAnswer, payText: payText, earn: earn, earnAny: earnAny, rule: rule, wasWrong: wasWrong, onClear: onClear, bonus: bonus, buyBox: buyBox };
+    state: load, ready: loadData, onAnswer: onAnswer, payText: payText, earn: earn, earnAny: earnAny, rule: rule, wasWrong: wasWrong, onClear: onClear, bonus: bonus, buyBox: buyBox, firstBox: firstBoxState };
 })();

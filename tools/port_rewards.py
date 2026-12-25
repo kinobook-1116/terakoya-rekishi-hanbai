@@ -6,6 +6,7 @@
 - ボーナスは集中ガチャ（10分つづけて答えると1日1回、宝箱を3つから1つ）だけ（2026-12-22 木野さん）。
   朝のボーナスタイム（6:00〜7:30の2倍）、その日はじめて答えてからの2倍、15分ごとの宝箱（ゲーム館だけ）は、3つとも入れない。
   打ち出の小づち（骨董屋で買う2倍）は、ゲーム館と同じ。正誤問題は両方とも1倍
+- はじめての宝箱（「天下統一の相談役」の第1章をクリアしたら1人1回）は、販売版だけ（2026-12-25 木野さん）
 - 相棒もカード集め（図鑑・骨董屋・宝箱・出世の宝箱）も無料。全員に最初から解除（2026-12-20 木野さん。売るのは時代だけ）
 - 管理人モードはない"""
 import os, re, shutil, sys
@@ -51,6 +52,53 @@ assert n == 1, "コインの説明の「朝6:00〜7:30」が見つからない�
 s = sub(s, "1日1回だけ。ほかのボーナスタイムとはいっしょに使えないよ。", "1日1回だけ。")
 # お宝カードの裏の「関連問題をとく」は出さない（開く先の sougou.html が販売版にないため。2026-12-25）。言葉の問題の画面を作ったら、この行を消せば戻る
 s = sub(s, "var q = c.quizWord && c.quizCount ? ", "var q = 0 && c.quizWord && c.quizCount ? ")
+# はじめての宝箱（販売版だけ。2026-12-25 木野さん）：「天下統一の相談役」の第1章「織田信長」をクリアしたら、宝箱をひとつ（1人1回だけ）。
+# s.firstBox：なし＝まだ、"due"＝クリアして開くのを待っている、時刻＝もらった。クラウドにも残るので、別の端末でも1回だけ。
+# 前にクリアした人は、復習の記録（最後の場面6の2問目に正解している）で見分けて、次にホームを開いたときにわたす
+FIRST_BOX = """  /* はじめての宝箱（販売版だけ。きまりは tools/port_rewards.py） */
+  var firstBusy = false;
+  function firstBoxState() {
+    var f = load().firstBox; if (f) return f === "due" ? "due" : "got";
+    try {
+      var o = JSON.parse(localStorage.getItem("hanbai-review:" + player()) || "{}") || {};
+      for (var k in o) if (k.indexOf("hanbai-sim-tenka|第1章 織田信長|[場面6]") === 0 && /\\|理由$/.test(k) && o[k].n > (o[k].miss || 0)) return "due";
+    } catch (e) { }
+    return "yet";
+  }
+  function firstBoxMark(sec) {
+    if (window.SIM_GAME !== "hanbai-sim-tenka" || !/^第1章/.test(sec || "") || !player()) return;
+    var s = load(); if (s.firstBox) return; s.firstBox = "due"; save(s);
+  }
+  /* 開くものがあれば true。ほかの端末でもうもらっていないか、クラウドの記録と合わせてから開く */
+  function openFirstBox() {
+    if (firstBusy) return true;
+    if (firstBoxState() !== "due") return false;
+    firstBusy = true;
+    function end() { firstBusy = false; checkSecret(); setTimeout(openWaiting, 700); }
+    (window.CLOUD && CLOUD.wait ? CLOUD.wait(8000) : Promise.resolve()).then(function () { loadData(function () {
+      (function wait(n) {
+        if (n < 40 && document.querySelector(".bd-over,.it-over")) { setTimeout(function () { wait(n + 1); }, 400); return; }
+        if (firstBoxState() !== "due") { end(); return; }
+        var p = pool("azuchi").slice(), box = [];
+        while (box.length < 3 && p.length) {
+          var tot = 0; p.forEach(function (c) { tot += rar(c).dropWeight; });
+          var r = Math.random() * tot, k = p.length - 1;
+          for (var i = 0; i < p.length; i++) { r -= rar(p[i]).dropWeight; if (r < 0) { k = i; break; } }
+          box.push(p.splice(k, 1)[0]);
+        }
+        chooseChest(box, { t1: "🎁 はじめての宝箱", t2: "第1章「織田信長」をクリアしたごほうび！", how: "はじめての宝箱", title: "はじめての宝箱から出た！", after: end,
+          got: function () { var s = load(); s.firstBox = Date.now(); save(s); } });
+      })(0);
+    }); });
+    return true;
+  }
+"""
+s = sub(s, "  /* 待っている集中ガチャがあれば開く", FIRST_BOX + "  /* 待っている集中ガチャがあれば開く")
+s = sub(s, "    var s = load(), w = waits(s); if (!w.length) return;", "    if (openFirstBox()) return;\n    var s = load(), w = waits(s); if (!w.length) return;")
+s = sub(s, "        o.remove();\n        reveal(grant(", "        o.remove(); if (o2.got) o2.got();\n        reveal(grant(")
+s = sub(s, "      try { if (/クリア/.test(ev)) setTimeout(", "      try { if (ev === \"章クリア\") firstBoxMark(o && o.sec); } catch (e) { }\n      try { if (/クリア/.test(ev)) setTimeout(")
+s = sub(s, "bonus: bonus, buyBox: buyBox", "bonus: bonus, buyBox: buyBox, firstBox: firstBoxState")
+s = sub(s, "      '<li>相棒が出世してもコインがもらえる</li>' +\n", "      '<li>相棒が出世してもコインがもらえる</li>' +\n      '<li>🎁 はじめての宝箱：「天下統一の相談役」の第1章「織田信長」をクリアすると、カードが1枚もらえる（1人1回）</li>' +\n")
 # カード集めは全員に解除（2026-12-20 木野さん）
 s = sub(s, "  function onClear(sec) {\n    if (!player()) return;", """  function onClear(sec) {
     if (!player()) return;

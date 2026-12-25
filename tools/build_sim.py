@@ -44,7 +44,7 @@ window.HUB=(function(){
 })();
 </script>
 <script src="buddy.js"></script><script src="hubkit.js"></script><script src="items.js"></script><script src="cats.js"></script><script src="maps.js"></script><script src="kao.js"></script>
-""" + wrap + """<script src="nav.js"></script><script src="report.js"></script><script src="stat.js"></script><script src="sim-loader.js"></script>
+""" + wrap + """<script src="nav.js"></script><script src="report.js"></script><script src="stat.js"></script><script src="takara.js"></script><script src="sim-loader.js"></script>
 </body>
 </html>
 """
