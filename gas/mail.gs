@@ -1,6 +1,6 @@
 /* 寺子屋クエスト 返信メールを送る係（Apps Script・hanbai.gs とは別のプロジェクト）
    - terakoya.quest@gmail.com のアカウントで作る。ここから送ると、どのブラウザ・スマホで押しても、差出人は terakoya.quest@gmail.com になる
-   - デプロイ：ウェブアプリ／次のユーザーとして実行：自分／アクセスできるユーザー：全員。できたURL（…/exec）を hanbai.gs のスクリプト プロパティ MAIL_URL に入れる
+   - デプロイ：ウェブアプリ／次のユーザーとして実行：自分／アクセスできるユーザー：全員。できたURL（…/exec）を hanbai.gs の MAIL_URL に書く
    - 合い言葉（秘密の鍵）はいらない：受けとるのは「使い捨ての番号」だけ。あて先と文は、下の HANBAI（販売版の門番）に自分で聞きに行く。
      門番が答えるのは、管理人が「送信する」を押した番号だけで、1回きり・2分まで。だから、このURLを知っている人が何を送りつけても、メールは出ない */
 var HANBAI = "https://script.google.com/macros/s/AKfycbwK3_HJllsPaynbVR3qHeVT5HxPgS3W5XRgDv1D6cRatF5xmiKmsG60H9PNz2vdJjl2/exec";

@@ -6,7 +6,6 @@
        CLIENT_ID … OAuth クライアントID
        SHEET_ID  … 購入者名簿のスプレッドシートのID（シート名「名簿」）
        FOLDER_ID … 問題ファイルを入れるDriveフォルダのID
-       MAIL_URL  … 返信メールを送る係（gas/mail.gs、terakoya.quest のアカウント）のウェブアプリURL。なければ、画面からの返信だけが休む
        STRIPE_KEY … Stripe の制限付きキー（rk_…。許可するものは README）。支払いを始めるときに入れる
    名簿の列：A メール（「@school.ed.jp」と書くとそのドメイン全員） / B 時代（all か genshi,azuchi のように） / C 期限（空ならなし） / D メモ / E 状態（月額の人だけ。自動で書く）
    値段は「商品」、売り出す日・支払い失敗の猶予などは「設定」のシート（setup が作る）。無料お試しは「無料の日数」が0ならなし（2026-12-24 から） */
@@ -894,11 +893,13 @@ function inboxSet(req) {
 
 /* 返信を送る（管理人だけ）。あて先は、シートのその行のメールアドレスだけ（画面からは受けとらない）。
    送るのは mail.gs（terakoya.quest のアカウント）。渡すのは使い捨ての番号だけで、mail.gs が mailjob で中身を取りに来る。
-   返事：ok／err nomail（MAIL_URL がない）・moved・bad・fail（送っていない）・maybe（送れたかわからない） */
+   返事：ok／err nomail（MAIL_URL が正しくない）・moved・bad・fail（送っていない）・maybe（送れたかわからない） */
 var REPLY_MAX = 6000;
+// 返信メールを送る係（gas/mail.gs）のウェブアプリURL。プロパティが50個を超えると設定の画面から足せないので、ここに書く（知られてもメールは出せない）
+var MAIL_URL = "https://script.google.com/macros/s/AKfycbx1Tll62BO6uBjT5ARCTJjhPSt7oufz36l0AXYTfH5T0W_uf2DltzMdas3dJqHWKEDqKw/exec";
 function inboxSend(req) {
   var n = String(req.name || ""), row = Math.floor(+req.row), body = String(req.body || "").trim(), once = String(req.once || "");
-  var url = cfg("MAIL_URL"), c = CacheService.getScriptCache();
+  var url = cfg("MAIL_URL") || MAIL_URL, c = CacheService.getScriptCache();
   if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) return { ok: false, err: "nomail" };
   if (["問い合わせ", "報告"].indexOf(n) < 0 || !body || body.length > REPLY_MAX || !/^[\w-]{8,64}$/.test(once)) return { ok: false, err: "bad" };
   var r = rowsOf(n).rows[row - 2];

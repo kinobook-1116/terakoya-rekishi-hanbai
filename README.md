@@ -203,8 +203,8 @@ python3 tools/refresh.py ../rekishi-game <出す先のフォルダ>
 - 管理人でログインすると、ホームの「📮 管理人：問い合わせと報告」（todoke.js、#todoke）に一覧が出る。「対応済みにする」などのボタンは、シートの「対応」の列に書く。空＝未対応、「確認中」「対応中」で始まる＝対応中、ほかの字＝対応済み（シートの行の色も同じ分け方）。「未対応」という字は入れない
 - 一覧の「✏️ 返信を書く」→「送る前に確かめる」→「送信する」。ブラウザのログインに関係なく、差出人はいつも terakoya.quest@gmail.com。あて先は、シートのその行のアドレスだけ。送れたら「対応済み」になる
   - しくみ：hanbai.gs の inboxSend（管理人だけ）→ 送る係 gas/mail.gs（terakoya.quest のアカウントで作った別の Apps Script）。渡すのは使い捨ての番号だけで、mail.gs があて先と文を hanbai.gs の mailjob に取りに来る（1回きり・2分まで）。だから鍵の置き場がなく、送る係のURLを知られてもメールは出ない
-  - 入れ方：terakoya.quest のアカウントで Apps Script を作り gas/mail.gs を貼る → setup を1回実行（許可）→ デプロイ（ウェブアプリ・自分として実行・全員）→ できたURLを hanbai.gs のスクリプト プロパティ MAIL_URL に入れる → hanbai.gs を貼り替えて新バージョン
-  - MAIL_URL を消すと、画面からの返信だけが止まる。確かめる道具：hanbai-tools/kakin/henshin.js
+  - 入れ方：terakoya.quest のアカウントで Apps Script を作り gas/mail.gs を貼る → setup を1回実行（許可）→ デプロイ（ウェブアプリ・自分として実行・全員）→ できたURLを hanbai.gs の MAIL_URL に書く → hanbai.gs を貼り替えて新バージョン（2026-12-25 に済み。プロパティは50個を超えていて、設定の画面からは足せない）
+  - 返信だけを止めるときは、「寺子屋 返信係」のデプロイをアーカイブする。確かめる道具：hanbai-tools/kakin/henshin.js
 - 要望（こんな問題がほしい）は受け付けない方針（2026-12-18 木野さん）
 
 ## 特定商取引法にもとづく表記（tokushoho.html）
