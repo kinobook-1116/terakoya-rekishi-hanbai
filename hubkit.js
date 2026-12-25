@@ -452,6 +452,18 @@ window.HUBKIT = (function () {
     /* 室町の仕分け道場の「おまけ：発展問題」を、ドリルの難問ステージのとなりへ移した（2026-12-25 木野さん） */
     ["muromachi-shiwake|おまけ：発展問題|足利尊氏が、なくなった後醍醐天皇をとむらう寺を建てるお金をかせぐため、1342年に元へ送った船は？", "drill-muromachi|🔥難問ステージ②（室町）|足利尊氏が、なくなった後醍醐天皇の冥福を祈る寺を建てるお金をかせぐため、1342年に元へ送った船は？"],
     ["muromachi-shiwake|おまけ：発展問題|", "drill-muromachi|🔥難問ステージ②（室町）|"],
+    /* 答えの場所が見える地名を問題文から外した（2026-12-25 木野さん。もとの文は左） */
+    ["drill-genshi|地図でさがせ！|「ワカタケル大王」の名をきざんだ鉄剣が出た、関東の古墳は、どこにある？", "drill-genshi|地図でさがせ！|「ワカタケル大王」の名をきざんだ鉄剣が出た古墳は、どこにある？"],
+    ["drill-genshi|地図でさがせ！|「ワカタケル大王」の名をきざんだ鉄刀が出た、九州の古墳は、どこにある？", "drill-genshi|地図でさがせ！|「ワカタケル大王」の名をきざんだ鉄刀が出た古墳は、どこにある？"],
+    ["drill-kamakura|地図でさがせ！|日蓮が流されたことがある、日本海の島は？", "drill-kamakura|地図でさがせ！|日蓮が流されたことがある島は？"],
+    ["drill-edo1|地図でさがせ！|幕府が直接おさめた、日本海の島にある金山は？", "drill-edo1|地図でさがせ！|幕府が直接おさめた、日本を代表する金山は？"],
+    ["drill-edo1|地図でさがせ！|蝦夷地のアイヌの人々との交易を独占した藩は？", "drill-edo1|地図でさがせ！|アイヌの人々との交易を独占した藩は？"],
+    ["drill-edo2|地図でさがせ！|樺太が島だとわかった海峡は？", "drill-edo2|地図でさがせ！|間宮林蔵が、幕府の命令で探検して見つけた海峡は？"],
+    ["drill-bakumatsu|地図でさがせ！|日米和親条約で開いた、伊豆半島の港は、どこにある？", "drill-bakumatsu|地図でさがせ！|日米和親条約で開き、のちにアメリカの領事館がおかれた港は、どこにある？"],
+    ["drill-bakumatsu|地図でさがせ！|日米修好通商条約で開いた、日本海側の港は？", "drill-bakumatsu|地図でさがせ！|日米修好通商条約で開いた港の1つ「新潟」は、どこ？"],
+    ["drill-taisho|地図でさがせ！|第一次世界大戦で、日本がドイツから攻めとった青島のある半島は？", "drill-taisho|地図でさがせ！|第一次世界大戦で、日本がドイツの基地を攻めとった半島は？"],
+    ["azuchi|地図でさがせ！|南蛮人がやってきて、南蛮貿易をした九州の港は？", "azuchi|地図でさがせ！|南蛮人がやってきて、南蛮貿易をした港は？"],
+    ["drill-azuchi|地図でさがせ！|南蛮人がやってきて、南蛮貿易をした九州の港は？", "drill-azuchi|地図でさがせ！|南蛮人がやってきて、南蛮貿易をした港は？"],
     /* 十三湊は、名前を出して場所を聞く（2026-12-25 木野さん） */
     ["drill-muromachi|地図でさがせ！|アイヌの人々との交易で栄えた、津軽の港は？", "drill-muromachi|地図でさがせ！|アイヌの人々との交易で栄えた港「十三湊」は、どこ？"],
     /* 「めい福」を漢字に（2026-12-25 木野さん） */
@@ -478,7 +490,7 @@ window.HUBKIT = (function () {
   function loadRev() {
     var o = jget(revKey(), {}), hit = false;
     Object.keys(o).forEach(function (k) {
-      if (!/^hanbai-(sim-|app-|muromachi-soudan\||bakumatsu-soudan\||edo2-soudan\||drill-|edo-roju\||roju-junban\||nara-miyako\||asuka-kuni\||heian-emaki\||kamakura-bushi\||rekishi-matome\||muromachi-shiwake\|おまけ)/.test(k)) return;
+      if (!/^hanbai-(sim-|app-|muromachi-soudan\||bakumatsu-soudan\||edo2-soudan\||drill-|edo-roju\||roju-junban\||nara-miyako\||asuka-kuni\||heian-emaki\||kamakura-bushi\||rekishi-matome\||muromachi-shiwake\|おまけ|azuchi\|地図)/.test(k)) return;
       /* 上から順に全部あてはめる（2回移した問題も、1回で今の場所へ） */
       var nk = k; MOVED.forEach(function (m) { if (nk.indexOf(m[0]) === 0) nk = m[1] + nk.slice(m[0].length); });
       if (nk !== k) {
