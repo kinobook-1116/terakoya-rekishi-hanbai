@@ -3,7 +3,7 @@
    - カードの正本は data/cards.json（100枚）。画像がまだないカードは枠と名前だけの仮カードで表示
    - 保存はこの端末の localStorage（プレイヤーごと）
      hub-items:<名前> … {coins, own:{id:枚数}, at:{id:手に入れた時刻}, shop:{時代:1}, sets:{セットid:ボーナスをわたした時刻}}
-   - 骨董屋のたなは時代ごと。その時代のクイズをクリアすると開く（つなぎこみは宝箱と一緒にあとで）
+   - 骨董屋のたなは時代ごと。その時代のドリル・相談役・ゲームのどれでも、ステージか章を1つクリアすると開く（2026-12-25 木野さん。onClear）
    - ITEMS.drawBox(時代, 分野) が宝箱の抽選。まだどのゲームからも呼んでいない */
 window.ITEMS = (function () {
   var BASE = (document.currentScript && document.currentScript.src || "").replace(/items\.js.*$/, "");
@@ -344,7 +344,7 @@ window.ITEMS = (function () {
   }
   function hintOf(c) {
     if (c.rarity === 5) return "なぞのカード。ほかのカードをぜんぶあつめると…？";
-    return "【" + c.era + "】のカード。" + c.era + "のステージをクリアすると、骨董屋にたなが開いて買えるようになるよ。";
+    return "【" + c.era + "】のカード。" + c.era + "のドリルや相談役などで、ステージか章を1つクリアすると、骨董屋にたなが開いて買えるようになるよ。";
   }
 
   /* ---------- 画面 ---------- */
@@ -375,7 +375,7 @@ window.ITEMS = (function () {
       '<li>🎁 はじめての宝箱：「天下統一の相談役」の第1章「織田信長」をクリアすると、カードが1枚もらえる（1人1回）</li>' +
       '</ul><h3>🏺 コインの使い方</h3><ul>' +
       '<li>上の「骨董屋」をおすと、コインでカードを買える</li>' +
-      '<li>時代のステージをクリアすると、その時代のたなが開く</li>' +
+      '<li>ドリルでも相談役でも、ステージか章を1つクリアすると、その時代のたなが開く</li>' +
       '</ul></details>';
     h += '<div class="it-prog"><div class="t"><span>集めたカード</span><span><b>' + own + '</b> / ' + cs.length + '</span></div><div class="it-bar"><i style="width:' + (own / cs.length * 100) + '%"></i></div></div>';
     h += '<div class="it-f" data-f="era"><button type="button" data-x="" class="' + (fEra ? "" : "on") + '">ぜんぶ</button>' + DATA.eras.filter(function (e) { return cs.some(function (c) { return c.era === e; }); }).map(function (e) {
@@ -409,17 +409,17 @@ window.ITEMS = (function () {
     return h;
   }
   function shop(s) {
-    var h = '<p class="it-note">クイズでためたコインで、まだもっていないカードを買えるよ。時代のステージをクリアすると、その時代のたなが開くよ。</p>';
+    var h = '<p class="it-note">クイズでためたコインで、まだもっていないカードを買えるよ。ドリルでも相談役でも、ステージか章を1つクリアすると、その時代のたなが開くよ。</p>';
     var nOpen = DATA.cards.filter(function (c) { return c.rarity < 5 && s.shop[c.era]; }).length;
     h += '<div class="it-shelf it-mys"><h3>🎁 ふしぎな宝箱</h3><p class="lock">開いているたなのカードから1枚。★1〜★4のどれが出るかはお楽しみ。もう持っているカードが出たら、骨董屋の値段の半分がコインでもどるよ。</p>' +
       (nOpen ? '<button type="button" class="it-btn" data-boxbuy="1"' + (s.coins >= BOX_PRICE ? "" : " disabled") + '>🎁 ' + BOX_PRICE + ' コインで買う</button>' + (s.coins >= BOX_PRICE ? "" : '<span class="lock" style="margin-left:6px">あと ' + (BOX_PRICE - s.coins) + ' コイン</span>')
-        : '<p class="lock">まだ開いているたながないよ。ステージをクリアしよう。</p>') + '</div>';
+        : '<p class="lock">まだ開いているたながないよ。ドリルか相談役で、ステージか章を1つクリアしよう。</p>') + '</div>';
     h += kozuchiShelf(s);
     DATA.eras.forEach(function (e) {
       if (!DATA.cards.some(function (c) { return c.era === e; })) return;
       var open = !!s.shop[e], left = DATA.cards.filter(function (c) { return c.era === e && !s.own[c.id]; });
       h += '<div class="it-shelf"><h3>' + (open ? "🏺 " : "🔒 ") + esc(e) + 'のたな</h3>';
-      if (!open) h += '<p class="lock">' + esc(e) + 'のクイズをクリアすると、たなが開くよ。</p>';
+      if (!open) h += '<p class="lock">' + esc(e) + 'のドリルや相談役などで、ステージか章を1つクリアすると、たなが開くよ。</p>';
       else if (!left.length) h += '<p class="lock">この時代はぜんぶそろった！</p>';
       else h += '<div class="it-shop">' + left.map(function (c) {
         var p = rar(c).shopPrice, ok = s.coins >= p;
@@ -658,7 +658,7 @@ window.ITEMS = (function () {
   }
   /* ページを開いたとき・ほかのタブでコインが変わったときにも帯をかきなおす（下のメニューは hubkit.js が DOMContentLoaded で作る） */
   function statInit() { setTimeout(boostBadge, 0);
-    if (/(^|\/)(index\.html)?$/.test(location.pathname)) setTimeout(openWaiting, 1200); }
+    if (/(^|\/)(index\.html)?$/.test(location.pathname)) setTimeout(function () { if (player()) openShelves(clearedBefore().map(function (x) { return SIM_ERA[x.split("|")[0]]; }), openWaiting); }, 1200); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", statInit); else statInit();
   window.addEventListener("storage", function (e) { if (e.key === key()) refresh(); });
   /* 「もどる」で前の画面がそのまま出たとき（ブラウザの控え）も、いまの残高にする */
@@ -906,12 +906,31 @@ window.ITEMS = (function () {
     }).catch(function () { GAMES = []; cb(); });
   }
   function pageFile() { return location.pathname.split("/").pop() || "index.html"; }
+  /* 骨董屋のたな（販売版。きまりは tools/port_rewards.py）。cb には開いたたなの数をわたす */
+  function openShelves(ids, cb) {
+    loadData(function () {
+      var s = load(), got = [];
+      ids.forEach(function (id) { var e = DATA.eraOfId[id] || ""; if (!e || s.shop[e] || !DATA.cards.some(function (c) { return c.era === e; })) return; s.shop[e] = 1; got.push(e); });
+      if (got.length) { save(s); toast("🏺 骨董屋に「" + got.join("・") + "のたな」が開いたよ！", 4000); refresh(); }
+      if (cb) cb(got.length);
+    });
+  }
+  /* 相談役の章の、最後の場面の最後の段 */
+  var LAST_SCENE = {"hanbai-sim-genshi|第1章 大型動物を追う人々|[場面3]": "判断", "hanbai-sim-genshi|第2章 縄文のむら|[場面6]": "理由", "hanbai-sim-genshi|第3章 米づくりとクニ|[場面6]": "理由", "hanbai-sim-genshi|第4章 古墳と大王|[場面7]": "判断", "hanbai-sim-asuka|第1章 聖徳太子の国づくり|[場面4]": "判断", "hanbai-sim-asuka|第2章 大化の改新|[場面6]": "理由", "hanbai-sim-asuka|第3章 壬申の乱と藤原京|[場面3]": "判断", "hanbai-sim-nara|第1章 律令の国と平城京|[場面3]": "理由", "hanbai-sim-nara|第2章 聖武天皇と大仏|[場面3]": "理由", "hanbai-sim-nara|第3章 海をこえて来た僧|[場面4]": "判断", "hanbai-sim-heian|第1章 桓武天皇の立て直し|[場面3]": "理由", "hanbai-sim-heian|第2章 藤原氏の栄華|[場面5]": "理由", "hanbai-sim-heian|第3章 地方で力をつける武士|[場面2]": "理由", "hanbai-sim-heian|第4章 平清盛の栄華|[場面5]": "判断", "hanbai-sim-genpei|第1章 源頼朝と鎌倉幕府|[場面4]": "理由", "hanbai-sim-genpei|第2章 北条氏の執権政治|[場面4]": "判断", "hanbai-sim-mongol|第1章 モンゴルの襲来|[場面5]": "理由", "hanbai-sim-mongol|第2章 ゆらぐ幕府|[場面6]": "判断", "hanbai-sim-nanboku|第1章 建武の新政と二つの朝廷|[場面4]": "理由", "hanbai-sim-nanboku|第2章 足利義満の全盛期|[場面7]": "判断", "hanbai-muromachi-soudan|第1章 室町幕府のしくみ|[場面3]": "理由", "hanbai-muromachi-soudan|第2章 海をこえる船|[場面4]": "理由", "hanbai-muromachi-soudan|第3章 立ち上がる民衆|[場面7]": "理由", "hanbai-muromachi-soudan|第4章 都の大乱と戦国時代|[場面7]": "判断", "hanbai-muromachi-soudan|第5章 東山文化|[場面4]": "判断", "hanbai-sim-tenka|第1章 織田信長|[場面6]": "理由", "hanbai-sim-tenka|第2章 豊臣秀吉|[場面11]": "判断", "hanbai-sim-ieyasu|第1章 徳川家康|[場面4]": "判断", "hanbai-sim-sakoku|第1章 海外へ広がる貿易|[場面3]": "理由", "hanbai-sim-sakoku|第2章 鎖国の完成|[場面4]": "判断", "hanbai-sim-edomachi|第1章 三都と商業|[場面5]": "理由", "hanbai-sim-edomachi|第2章 街道と航路|[場面8]": "理由", "hanbai-sim-edomachi|第3章 村の名主と産業の発達|[場面9]": "判断", "hanbai-sim-edobunka|第1章 町人たちの楽しみ|[場面7]": "理由", "hanbai-sim-edobunka|第2章 新しい学問|[場面5]": "判断", "hanbai-sim-yoshimune|第1章 吉宗と幕府のお金|[場面4]": "判断", "hanbai-sim-yoshimune|第2章 人々のくらしと新しい学び|[場面5]": "判断", "hanbai-sim-tanuma|第1章 田沼意次、商業に目をつける|[場面6]": "理由", "hanbai-sim-tanuma|第2章 松平定信の引きしめ|[場面7]": "判断", "hanbai-sim-tenpo|第1章 家斉のころの江戸の町|[場面10]": "判断", "hanbai-sim-tenpo|第2章 近づく外国船|[場面5]": "理由", "hanbai-sim-tenpo|第3章 米のとれない夏|[場面3]": "判断", "hanbai-sim-tenpo|第4章 水野忠邦、幕府を立て直せ|[場面6]": "判断", "hanbai-bakumatsu-soudan|第1章 復習！ 近づく外国船|[場面5]": "理由", "hanbai-bakumatsu-soudan|第2章 黒船来航と開国|[場面7]": "理由", "hanbai-bakumatsu-soudan|第3章 尊王攘夷の嵐|[場面3]": "理由", "hanbai-bakumatsu-soudan|第4章 江戸幕府の終わり|[場面7]": "判断", "hanbai-sim-ito|第1章 新しい政府の出発|[場面3]": "理由", "hanbai-sim-ito|第2章 富国強兵|[場面3]": "理由", "hanbai-sim-ito|第3章 ゆれる政府|[場面3]": "理由", "hanbai-sim-ito|第4章 憲法と国会|[場面5]": "判断", "hanbai-sim-nisshin|第1章 条約改正と日清戦争|[場面5]": "理由", "hanbai-sim-nisshin|第2章 日露戦争|[場面4]": "理由", "hanbai-sim-nisshin|第3章 明治の終わり|[場面3]": "判断", "hanbai-sim-taisen|第1章 第一次世界大戦と日本|[場面4]": "理由", "hanbai-sim-taisen|第2章 大正デモクラシー|[場面4]": "理由", "hanbai-sim-taisen|第3章 震災と普通選挙|[場面3]": "判断", "hanbai-sim-war2|第1章 不景気から満州事変へ|[場面3]": "理由", "hanbai-sim-war2|第2章 軍部の力と日中戦争|[場面3]": "理由", "hanbai-sim-war2|第3章 太平洋戦争|[場面5]": "判断", "hanbai-sim-sengo|第1章 占領と民主化|[場面3]": "理由", "hanbai-sim-sengo|第2章 独立と国際社会への復帰|[場面4]": "判断", "hanbai-sim-sengo|第3章 高度経済成長|[場面4]": "判断"};
+  /* 前にクリアした相談役の章（復習の記録に、最後の段の正解があるもの）を ["sim-tenka|第1章 織田信長", …] で */
+  function clearedBefore() {
+    var out = [];
+    try {
+      var o = JSON.parse(localStorage.getItem("hanbai-review:" + player()) || "{}") || {};
+      for (var k in o) { var p = k.split("|"), h = p[0] + "|" + p[1] + "|" + ((/^\[場面\d+\]/.exec(p[2] || "") || [""])[0]); if (LAST_SCENE[h] && LAST_SCENE[h] === p[p.length - 1] && o[k].n > (o[k].miss || 0)) out.push(p[0].replace("hanbai-", "") + "|" + p[1]); }
+    } catch (e) { }
+    return out;
+  }
   /* ステージをクリアした：その時代のたなを開け、宝箱をあける */
   function onClear(sec) {
     if (!player()) return;
-    /* 販売版：play.html?era=… のドリル。クリアした時代のたなを開ける */
-    if (window.ERA) { loadData(function () { var eraName = DATA.eraOfId[ERA] || ""; if (!eraName || !DATA.cards.some(function (c) { return c.era === eraName; })) return;
-      var s = load(); if (s.shop[eraName]) return; s.shop[eraName] = 1; save(s); toast("🏺 骨董屋に「" + eraName + "のたな」が開いたよ！"); refresh(); }); return; }
+    /* 販売版：ドリルは play.html?era=… の時代、相談役とゲームは sim-loader.js が残す SIM_ERAS の時代。どれか1つクリアしたら、たなを開ける（2026-12-25 木野さん） */
+    openShelves(window.ERA ? [ERA] : window.SIM_ERAS || []); return;
     var file = pageFile(), gid = "", name = sec || "";
     try { if (file === "sougou.html" && typeof APP !== "undefined" && typeof S !== "undefined" && APP.stages[S.si] && APP.stages[S.si]._game) { gid = APP.stages[S.si]._game; name = APP.stages[S.si]._sec || name; } } catch (e) { }
     loadGames(function () { loadData(function () {
@@ -984,10 +1003,7 @@ window.ITEMS = (function () {
   var firstBusy = false;
   function firstBoxState() {
     var f = load().firstBox; if (f) return f === "due" ? "due" : "got";
-    try {
-      var o = JSON.parse(localStorage.getItem("hanbai-review:" + player()) || "{}") || {};
-      for (var k in o) if (k.indexOf("hanbai-sim-tenka|第1章 織田信長|[場面6]") === 0 && /\|理由$/.test(k) && o[k].n > (o[k].miss || 0)) return "due";
-    } catch (e) { }
+    if (clearedBefore().indexOf("sim-tenka|第1章 織田信長") >= 0) return "due";
     return "yet";
   }
   function firstBoxMark(sec) {

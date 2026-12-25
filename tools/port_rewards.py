@@ -9,7 +9,7 @@
 - はじめての宝箱（「天下統一の相談役」の第1章をクリアしたら1人1回）は、販売版だけ（2026-12-25 木野さん）
 - 相棒もカード集め（図鑑・骨董屋・宝箱・出世の宝箱）も無料。全員に最初から解除（2026-12-20 木野さん。売るのは時代だけ）
 - 管理人モードはない"""
-import os, re, shutil, sys
+import json, os, re, shutil, sys
 src = sys.argv[1] if len(sys.argv) > 1 else "../rekishi-game"
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -52,6 +52,59 @@ assert n == 1, "コインの説明の「朝6:00〜7:30」が見つからない�
 s = sub(s, "1日1回だけ。ほかのボーナスタイムとはいっしょに使えないよ。", "1日1回だけ。")
 # お宝カードの裏の「関連問題をとく」は出さない（開く先の sougou.html が販売版にないため。2026-12-25）。言葉の問題の画面を作ったら、この行を消せば戻る
 s = sub(s, "var q = c.quizWord && c.quizCount ? ", "var q = 0 && c.quizWord && c.quizCount ? ")
+# 骨董屋のたな：その時代のドリル・相談役・ゲームのどれでも、ステージか章を1つクリアしたら開く（2026-12-25 木野さん）。
+# それより前に相談役の章をクリアした人は、復習の記録で見分けて、ホームを開いたときに開ける。DONE_BEFORE は 12/25 の相談役の
+# 「章・最後の場面・最後の段」で、あとから章や場面を変えても直さなくてよい（新しくクリアした分は onClear が開ける）
+DONE_BEFORE = {
+    "sim-genshi": "第1章 大型動物を追う人々:3 / 第2章 縄文のむら:6w / 第3章 米づくりとクニ:6w / 第4章 古墳と大王:7",
+    "sim-asuka": "第1章 聖徳太子の国づくり:4 / 第2章 大化の改新:6w / 第3章 壬申の乱と藤原京:3",
+    "sim-nara": "第1章 律令の国と平城京:3w / 第2章 聖武天皇と大仏:3w / 第3章 海をこえて来た僧:4",
+    "sim-heian": "第1章 桓武天皇の立て直し:3w / 第2章 藤原氏の栄華:5w / 第3章 地方で力をつける武士:2w / 第4章 平清盛の栄華:5",
+    "sim-genpei": "第1章 源頼朝と鎌倉幕府:4w / 第2章 北条氏の執権政治:4",
+    "sim-mongol": "第1章 モンゴルの襲来:5w / 第2章 ゆらぐ幕府:6",
+    "sim-nanboku": "第1章 建武の新政と二つの朝廷:4w / 第2章 足利義満の全盛期:7",
+    "muromachi-soudan": "第1章 室町幕府のしくみ:3w / 第2章 海をこえる船:4w / 第3章 立ち上がる民衆:7w / 第4章 都の大乱と戦国時代:7 / 第5章 東山文化:4",
+    "sim-tenka": "第1章 織田信長:6w / 第2章 豊臣秀吉:11",
+    "sim-ieyasu": "第1章 徳川家康:4",
+    "sim-sakoku": "第1章 海外へ広がる貿易:3w / 第2章 鎖国の完成:4",
+    "sim-edomachi": "第1章 三都と商業:5w / 第2章 街道と航路:8w / 第3章 村の名主と産業の発達:9",
+    "sim-edobunka": "第1章 町人たちの楽しみ:7w / 第2章 新しい学問:5",
+    "sim-yoshimune": "第1章 吉宗と幕府のお金:4 / 第2章 人々のくらしと新しい学び:5",
+    "sim-tanuma": "第1章 田沼意次、商業に目をつける:6w / 第2章 松平定信の引きしめ:7",
+    "sim-tenpo": "第1章 家斉のころの江戸の町:10 / 第2章 近づく外国船:5w / 第3章 米のとれない夏:3 / 第4章 水野忠邦、幕府を立て直せ:6",
+    "bakumatsu-soudan": "第1章 復習！ 近づく外国船:5w / 第2章 黒船来航と開国:7w / 第3章 尊王攘夷の嵐:3w / 第4章 江戸幕府の終わり:7",
+    "sim-ito": "第1章 新しい政府の出発:3w / 第2章 富国強兵:3w / 第3章 ゆれる政府:3w / 第4章 憲法と国会:5",
+    "sim-nisshin": "第1章 条約改正と日清戦争:5w / 第2章 日露戦争:4w / 第3章 明治の終わり:3",
+    "sim-taisen": "第1章 第一次世界大戦と日本:4w / 第2章 大正デモクラシー:4w / 第3章 震災と普通選挙:3",
+    "sim-war2": "第1章 不景気から満州事変へ:3w / 第2章 軍部の力と日中戦争:3w / 第3章 太平洋戦争:5",
+    "sim-sengo": "第1章 占領と民主化:3w / 第2章 独立と国際社会への復帰:4 / 第3章 高度経済成長:4",
+}
+LAST = {}  # "hanbai-<相談役>|<章>|[場面N]" → 最後の段（理由か判断）
+for sid, chs in DONE_BEFORE.items():
+    for sec, n, w in re.findall(r"(第\d+章 .+?):(\d+)(w?)(?: / |$)", chs): LAST[f"hanbai-{sid}|{sec}|[場面{n}]"] = "理由" if w else "判断"
+SHELVES = """  /* 骨董屋のたな（販売版。きまりは tools/port_rewards.py）。cb には開いたたなの数をわたす */
+  function openShelves(ids, cb) {
+    loadData(function () {
+      var s = load(), got = [];
+      ids.forEach(function (id) { var e = DATA.eraOfId[id] || ""; if (!e || s.shop[e] || !DATA.cards.some(function (c) { return c.era === e; })) return; s.shop[e] = 1; got.push(e); });
+      if (got.length) { save(s); toast("🏺 骨董屋に「" + got.join("・") + "のたな」が開いたよ！", 4000); refresh(); }
+      if (cb) cb(got.length);
+    });
+  }
+  /* 相談役の章の、最後の場面の最後の段 */
+  var LAST_SCENE = %s;
+  /* 前にクリアした相談役の章（復習の記録に、最後の段の正解があるもの）を ["sim-tenka|第1章 織田信長", …] で */
+  function clearedBefore() {
+    var out = [];
+    try {
+      var o = JSON.parse(localStorage.getItem("hanbai-review:" + player()) || "{}") || {};
+      for (var k in o) { var p = k.split("|"), h = p[0] + "|" + p[1] + "|" + ((/^\\[場面\\d+\\]/.exec(p[2] || "") || [""])[0]); if (LAST_SCENE[h] && LAST_SCENE[h] === p[p.length - 1] && o[k].n > (o[k].miss || 0)) out.push(p[0].replace("hanbai-", "") + "|" + p[1]); }
+    } catch (e) { }
+    return out;
+  }
+""" % json.dumps(LAST, ensure_ascii=False)
+s = sub(s, "  /* ステージをクリアした：その時代のたなを開け", SHELVES + "  /* ステージをクリアした：その時代のたなを開け")
+s = sub(s, "setTimeout(openWaiting, 1200); }", "setTimeout(function () { if (player()) openShelves(clearedBefore().map(function (x) { return SIM_ERA[x.split(\"|\")[0]]; }), openWaiting); }, 1200); }")
 # はじめての宝箱（販売版だけ。2026-12-25 木野さん）：「天下統一の相談役」の第1章「織田信長」をクリアしたら、宝箱をひとつ（1人1回だけ）。
 # s.firstBox：なし＝まだ、"due"＝クリアして開くのを待っている、時刻＝もらった。クラウドにも残るので、別の端末でも1回だけ。
 # 前にクリアした人は、復習の記録（最後の場面6の2問目に正解している）で見分けて、次にホームを開いたときにわたす
@@ -59,10 +112,7 @@ FIRST_BOX = """  /* はじめての宝箱（販売版だけ。きまりは tools
   var firstBusy = false;
   function firstBoxState() {
     var f = load().firstBox; if (f) return f === "due" ? "due" : "got";
-    try {
-      var o = JSON.parse(localStorage.getItem("hanbai-review:" + player()) || "{}") || {};
-      for (var k in o) if (k.indexOf("hanbai-sim-tenka|第1章 織田信長|[場面6]") === 0 && /\\|理由$/.test(k) && o[k].n > (o[k].miss || 0)) return "due";
-    } catch (e) { }
+    if (clearedBefore().indexOf("sim-tenka|第1章 織田信長") >= 0) return "due";
     return "yet";
   }
   function firstBoxMark(sec) {
@@ -102,9 +152,8 @@ s = sub(s, "      '<li>相棒が出世してもコインがもらえる</li>' +\
 # カード集めは全員に解除（2026-12-20 木野さん）
 s = sub(s, "  function onClear(sec) {\n    if (!player()) return;", """  function onClear(sec) {
     if (!player()) return;
-    /* 販売版：play.html?era=… のドリル。クリアした時代のたなを開ける */
-    if (window.ERA) { loadData(function () { var eraName = DATA.eraOfId[ERA] || ""; if (!eraName || !DATA.cards.some(function (c) { return c.era === eraName; })) return;
-      var s = load(); if (s.shop[eraName]) return; s.shop[eraName] = 1; save(s); toast("🏺 骨董屋に「" + eraName + "のたな」が開いたよ！"); refresh(); }); return; }""")
+    /* 販売版：ドリルは play.html?era=… の時代、相談役とゲームは sim-loader.js が残す SIM_ERAS の時代。どれか1つクリアしたら、たなを開ける（2026-12-25 木野さん） */
+    openShelves(window.ERA ? [ERA] : window.SIM_ERAS || []); return;""")
 s = s.replace('location.href = BASE + "index.html#item"', 'location.href = BASE + "index.html#item"')
 s = "/* tools/port_rewards.py が作る（もとはゲーム館の items.js）。直接直さない */\n" + s
 open(os.path.join(root, "items.js"), "w", encoding="utf-8").write(s)
