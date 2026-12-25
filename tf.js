@@ -15,6 +15,13 @@
   function whyText(q,j){ var w=q.why[j]; if(!negQ(q)) return NGT(w);
     var t=w.replace(/^[⭕❌] ?/,"").replace(/^(これがまちがい|これが誤り|正しい組み合わせ|正しい)。/,"");
     return q.ans.indexOf(j)>=0 ? "👉 これが誤り！ "+t : t ? "正しい文："+t : "正しい文。"; }
+  /* まちがえた選択肢のひとこと（2026-12-25 木野さん「それは乙巳の変をへて、大化の改新が始まった年だよ、とか解説したら？」）。2つ以上あるときは、どれの話かわかるように選択肢の頭をつける */
+  function yoText(q,js){
+    return js.map(function(j){ var t=q.yo&&q.yo[j], o=String(q.opts[j]).replace(/<[^>]+>/g,"");
+      if(!t) return '<div>'+NGX+' 「'+(o.length>18?o.slice(0,16)+'…':o)+'」はちがうよ。</div>';
+      var k=o.length>18?o.slice(0,16)+'…':o, named=/^「.+?」/.exec(o);
+      return '<div style="margin-bottom:6px">'+NGX+' '+(js.length>1&&t.indexOf(o)<0&&!(named&&t.indexOf(named[0])>=0)?'「'+k+'」…':'')+t+'</div>'; }).join("");
+  }
   function cur(){ var st=APP.stages[S.si]; return {st:st,q:st.qs[S.qs[S.qk]]}; }
   /* つながりリレー（st.relay）：ドリルでは順番どおりに出し、解説の下に次の問題への引きの一文（q.n）を出す。次の問題文や答えは見せない（2026-12-23 木野さん）。総合テストなどではふつうの正誤問題 */
   function relay(st){ return !!(st.relay&&APP.id&&/^(hanbai-)?drill-/.test(APP.id)); }
@@ -78,14 +85,16 @@
     HUB.log({sec:st._sec||st.name,q:key,ans:S.sel.map(function(i){return q.opts[i];}).join(" ／ "),ok:ok,correct:q.ans.map(function(i){return q.opts[i];}).join(" ／ "),kind:"正誤"});
     var rec={si:S.si,q:q.q+"<br><span class='small'>"+q.opts.join("<br>")+"</span>",a:q.ans.map(function(i){return q.opts[i];}).join("<br>")};
     if(!ok&&!S.tfMiss){
-      /* 1回目のまちがい：えらんだ中でちがうものだけグレーにして、もう1回えらばせる（正解はまだ見せない） */
+      /* 1回目のまちがい：えらんだ中でちがうものを消し、それが何なのかを話して（q.yo。drills/hitokoto.py）、もう1回えらばせる（正解はまだ見せない） */
       S.tfMiss=true; S.tfDone=false; S.tfAt=Date.now();
-      var keep=[], red=0;
+      var keep=[], bad=[];
       S.sel.forEach(function(j){var b=document.getElementById("f"+j); if(!b) return;
-        if(q.ans.indexOf(j)<0){ b.classList.remove("sel"); b.classList.add("ng","shake"); b.disabled=true; red++; }
+        if(q.ans.indexOf(j)<0){ b.classList.remove("sel"); b.classList.add("ng","shake"); b.disabled=true; bad.push(j); }
         else keep.push(j); });
       S.sel=keep; S.tfKeep=keep.join(); document.getElementById("tfGo").disabled=!keep.length;
-      document.getElementById("fb").innerHTML='<div class="fb bad">'+(red?NGX+' グレーのものはちがうよ。'+(keep.length?'のこしたものはそのままで、':'')+'もう1回えらんでみよう！':NGX+' えらんだものは合っているよ。でも、正しいものはまだほかにもある！ たりないものをえらぼう')+'</div>';
+      document.getElementById("fb").innerHTML='<div class="fb bad">'+(bad.length?yoText(q,bad)+(keep.length?'のこしたものはそのままで、':'')+'もう1回えらんでみよう！':NGX+' えらんだものは合っているよ。でも、正しいものはまだほかにもある！ たりないものをえらぼう')+'</div>';
+      /* ひとことが下のメニューにかくれていたら、見える所まで動かす */
+      setTimeout(function(){var f=document.querySelector("#fb .fb"); if(!f) return; var r=f.getBoundingClientRect(), d=Math.min(r.bottom-(innerHeight-120), r.top-70); if(d>0) scrollBy({top:d,behavior:"smooth"});},60);
       return;
     }
     if(ok&&!S.tfMiss) mark(true);
@@ -101,7 +110,8 @@
   function finish(st,q,ok){
     document.getElementById("tfGo").style.display="none";
     var last=S.qk===st.qs.length-1;
-    document.getElementById("fb").innerHTML='<div class="fb '+(ok?'good':'bad')+'">'+(ok?(S.tfMiss?'⭕ 2回目で正解！':'⭕ 正解！'):q.m?NGX+' 正しい組み合わせは、左の⭕のとおり':NGX+' 正解は赤い⭕のもの')+(q.exp?'<div class="n'+(ok?'':' ex')+'">'+q.exp+'</div>':'')+'</div>'+
+    document.getElementById("fb").innerHTML=(ok?'<div class="fb good">'+(S.tfMiss?'⭕ 2回目で正解！':'⭕ 正解！')+(q.exp?'<div class="n">'+q.exp+'</div>':'')+'</div>'
+      :q.exp?'<div class="fb kai"><div class="n">'+q.exp+'</div></div>':'')+
       (relay(st)&&!last&&q.n?'<div class="rnext"><b>🔗 '+q.n+'</b></div>':'')+(st.chain&&window.chainNext?chainNext(st,S.qs):'')+
       '<button class="btn main" onclick="'+(last?'stageEnd()':'S.qk++;drawTf(APP.stages[S.si])')+'">'+(last?'ステージ結果へ ▶':'次へ ▶')+'</button>';
     setTimeout(function(){var f=document.getElementById("fb"),b=f&&f.querySelector(".btn.main"); if(b||f) (b||f).scrollIntoView({behavior:"smooth",block:q.m?"nearest":b?"end":"center"});},60);

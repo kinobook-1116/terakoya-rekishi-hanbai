@@ -10,6 +10,7 @@ window.NGT = function (s) { return String(s == null ? "" : s).replace(/❌/g, NG
   var c = document.createElement("style");
   c.textContent = ".ngx{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;background:" + ng + "}" +
     ".fb.bad .ex,.fb.ng .naze{margin-top:8px;padding:10px 12px;border-radius:12px;background:#e1f3e8;border:2px solid #2f8f5b}" +   /* まちがえたあとの囲みはグレーでも、解説は緑 */
+    ".fb.kai{background:none!important;border:0!important;padding:0!important}.fb.kai>.n,.fb.kai .naze{margin:0;padding:12px 14px;border-radius:14px;background:#e1f3e8;border:2px solid #2f8f5b}" +   /* 2回目もまちがえたあと：見出しなしで、緑の解説だけ（2026-12-25 木野さん） */
     ".opt.ok .mk,.choice.ok .mk{background:" + ok + "!important;color:transparent!important}" +
     ".opt.ng .mk,.choice.ng .mk,.choice.tried .mk{background:" + ng + "!important;color:transparent!important}" +
     ".choice.pic.ok .mk{background-color:#fff!important}" +
@@ -789,7 +790,7 @@ window.HUBKIT = (function () {
     if (cands.length) box = cands[cands.length - 1];
     if (!box || box.querySelector(".hk-star")) return;
     /* まちがいの直後で正解が出ていないときは出さない。書き直し・再チャレンジができる間も出さない（☆に答えの言葉が出て、書き写しになるため。2026-12-21 Museの報告） */
-    if (wrongCase && (!/正解は|こたえ|答え/.test(textOf(box)) || /再チャレンジ|書き直して|もう一度|こたえなおす|まきもどして/.test(textOf(box)))) return;
+    if (wrongCase && !box.classList.contains("kai") && (!/正解は|こたえ|答え/.test(textOf(box)) || /もう1回|再チャレンジ|書き直して|もう一度|こたえなおす|まきもどして/.test(textOf(box)))) return;
     var n = tm.g ? tm.g.d : tm.pre + (textOf(box.querySelector(".n")) || textOf(box).replace(/^[^\s]*\s*/, "").slice(0, 140));
     var b = document.createElement("button");
     b.type = "button"; b.className = "hk-star";

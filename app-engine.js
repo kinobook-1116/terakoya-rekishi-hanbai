@@ -371,7 +371,7 @@ function pPick(i){
       stepDone();
       document.querySelectorAll(".opt").forEach(b=>b.disabled=true); document.getElementById("p"+q.ans).classList.add("ok");
       const last=S.qk===st.qs.length-1;
-      document.getElementById("fb").innerHTML=`<div class="fb bad"><i class="ngx" role="img" aria-label="まちがい"></i> 先なのは「${q.opts[q.ans]}」<div class="n ex">${q.exp||""}</div></div>
+      document.getElementById("fb").innerHTML=`${q.exp?`<div class="fb kai"><div class="n">${q.exp}</div></div>`:""}
         <button class="btn main" onclick="${last?"stageEnd()":"S.qk++;drawPick(APP.stages[S.si])"}">${last?"ステージ結果へ ▶":"次へ ▶"}</button>`;
       return;
     }
