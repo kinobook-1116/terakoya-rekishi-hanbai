@@ -441,13 +441,14 @@ window.HUBKIT = (function () {
     ["drill-heian|院政と平氏の世|この説明にあてはまる言葉は？ 11世紀末に、位をおさない子にゆずったあとも、政治の実権をにぎりつづけた人物。「賀茂川の水、すごろくのさい、山法師」だけは思いどおりにならないとなげいたと伝えられる。|", "drill-heian|院政と平氏の世|この説明にあてはまる言葉は？ 11世紀末に、位を幼い子にゆずったあとも、政治の実権をにぎりつづけた人物。「賀茂川の水、すごろくのさい、山法師」だけは思いどおりにならないとなげいたと伝えられる。|"],
     ["drill-heian|院政と平氏の世|11世紀末に、位をおさない子にゆずったあとも、政治の実権をにぎりつづけた人物。「賀茂川の水、すごろくのさい、山法師」だけは思いどおりにならないとなげいたと伝えられる。👉 答え：＿＿|", "drill-heian|院政と平氏の世|11世紀末に、位を幼い子にゆずったあとも、政治の実権をにぎりつづけた人物。「賀茂川の水、すごろくのさい、山法師」だけは思いどおりにならないとなげいたと伝えられる。👉 答え：＿＿|"],
     ["heian-emaki|摂関政治？平氏？どっちも？|どちらの政治のこと？：天皇がおさないときは摂政、大人になると関白になる|", "heian-emaki|摂関政治？平氏？どっちも？|どちらの政治のこと？：天皇が幼いときは摂政、大人になると関白になる|"],
-    ["heian-emaki|わたしはだれ？|わたしはだれ？（ヒント1：1086年、位をおさない子にゆずった）|", "heian-emaki|わたしはだれ？|わたしはだれ？（ヒント1：1086年、位を幼い子にゆずった）|"]
+    ["heian-emaki|わたしはだれ？|わたしはだれ？（ヒント1：1086年、位をおさない子にゆずった）|", "heian-emaki|わたしはだれ？|わたしはだれ？（ヒント1：1086年、位を幼い子にゆずった）|"],
+    ["kamakura-bushi|流れをつなげ|流れ「稲をかったあとに麦をつくる二毛作が広まる→収穫がふえ、品物が多く出回る→月3回ほどの定期市が開かれ、宋銭で取り引きする」の", "kamakura-bushi|流れをつなげ|流れ「二毛作などで収穫がふえ、食べる分より多くの作物が余る→余った物が売られ、宋銭での売り買いが広まる→物づくりや商売だけで生活できる人がふえ、定期市がにぎわう」の"]
   ];
   MOVED = MOVED.map(function (m) { var h = function (k) { return (/^(sim-|drill-|[a-z0-9]+-soudan\|)/.test(k) ? "hanbai-" : "hanbai-app-") + k; }; return [h(m[0]), h(m[1])]; }); /* 販売版 */
   function loadRev() {
     var o = jget(revKey(), {}), hit = false;
     Object.keys(o).forEach(function (k) {
-      if (!/^hanbai-(sim-|app-|muromachi-soudan\||bakumatsu-soudan\||edo2-soudan\||drill-|edo-roju\||roju-junban\||nara-miyako\||asuka-kuni\||heian-emaki\|)/.test(k)) return;
+      if (!/^hanbai-(sim-|app-|muromachi-soudan\||bakumatsu-soudan\||edo2-soudan\||drill-|edo-roju\||roju-junban\||nara-miyako\||asuka-kuni\||heian-emaki\||kamakura-bushi\|)/.test(k)) return;
       /* 上から順に全部あてはめる（2回移した問題も、1回で今の場所へ） */
       var nk = k; MOVED.forEach(function (m) { if (nk.indexOf(m[0]) === 0) nk = m[1] + nk.slice(m[0].length); });
       if (nk !== k) {
