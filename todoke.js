@@ -7,7 +7,7 @@
   var st = document.createElement("style");
   st.textContent = ".td-t{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}.td-t button,.td-i button,.td-i a.b{font:inherit;font-weight:700;border:2px solid #1d3557;background:#fff;color:#1d3557;border-radius:99px;padding:6px 14px;cursor:pointer;text-decoration:none}.td-t button[aria-pressed=true],.td-i button.main,.td-i a.b.main{background:#1d3557;color:#fff}.td-i button:disabled{opacity:.5}" +
     ".td-i{border:2px solid var(--line);border-left:8px solid #c8463a;border-radius:14px;background:#fff;padding:12px;margin-top:12px;overflow-wrap:anywhere}.td-i.doing{border-left-color:#d9a521}.td-i.done{border-left-color:#2f8f5b}" +
-    ".td-i .st{font-weight:800;color:#c8463a}.td-i.doing .st{color:#8a6410}.td-i.done .st{color:#2f8f5b}.td-i p{margin:6px 0 0}.td-i .tx{white-space:pre-wrap;font-size:17px}.td-i .bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.td-i .re{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.td-i textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.7;border:2px solid var(--line);border-radius:10px;padding:10px;margin-top:4px;resize:vertical}";
+    ".td-i .st{font-weight:800;color:#c8463a}.td-i.doing .st{color:#8a6410}.td-i.done .st{color:#2f8f5b}.td-i p{margin:6px 0 0}.td-i .tx{white-space:pre-wrap;font-size:17px}.td-i .bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.td-i .re{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.td-i .kaku{border:1px solid var(--line);border-radius:10px;background:#faf8f2;padding:10px;font-size:16px}.td-i textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.7;border:2px solid var(--line);border-radius:10px;padding:10px;margin-top:4px;resize:vertical}";
   document.head.appendChild(st);
   var HEAD = '<p style="margin:0 0 6px"><a href="#home" class="small">← ホーム</a></p><h2>📮 問い合わせと報告</h2>';
   /* 「対応」の列の字から：空＝未対応、「確認中」「対応中」で始まる＝対応中、ほか（対応済み・直した・直さない）＝対応済み。シートの色分けと同じ */
@@ -22,7 +22,7 @@
     HANBAI.call("inbox").catch(function () { return { err: "net" }; }).then(function (j) {
       if (j && j.ok) {
         var old = items || drafts; items = j.items; url = j.url; badge();
-        items.forEach(function (x) { old.forEach(function (y) { if (y.name === x.name && y.id === x.id) { x.draft = y.draft; x.open = y.open; } }); });   /* 書きかけの返信は、読み直しても消さない */
+        items.forEach(function (x) { old.forEach(function (y) { if (y.name === x.name && y.id === x.id) { x.draft = y.draft; x.open = y.open; x.check = y.check; x.once = y.once; x.onceOf = y.onceOf; } }); });   /* 書きかけの返信は、読み直しても消さない */
         if (location.hash === "#todoke") draw(); return;
       }
       if (location.hash !== "#todoke") return;
@@ -49,37 +49,54 @@
       '<div class="bt">' + (s === "done" ? b("", "未対応にもどす") : b("対応済み", "対応済みにする", true) + (s === "todo" ? b("対応中", "対応中にする") : b("", "未対応にもどす"))) +
       (canMail(x) ? '<button type="button" data-re="' + i + '" aria-expanded="' + !!x.open + '">✏️ 返信を書く</button>' : "") + "</div>" + (canMail(x) && x.open ? reply(x, i) : "") + "</div>";
   }
-  /* 返信：文を書く → Gmail の作成画面が、差出人 terakoya.quest@gmail.com・あて先・件名・本文の入った形で開く。送るのは Gmail で（2026-12-25 木野さん）。
-     スマホで Gmail の画面が開かないときのために、メールアプリで開くリンクとコピーも置く（差出人は、そのアプリで選ぶ） */
+  /* 返信：文を書く →「確かめる」で、あて先と文を見る →「送信する」。送るのは GAS（inboxSend → gas/mail.gs）なので、
+     ブラウザがどのアカウントでログインしていても、差出人は terakoya.quest@gmail.com になる（2026-12-25 木野さん） */
   var FROM = (window.HANBAI_CFG || {}).MAIL || "";
-  function canMail(x) { return /^[^\s@?&]+@[^\s@?&]+$/.test(x.mail); }
+  function canMail(x) { return /^[^\s@,;<>"]+@[^\s@,;<>"]+$/.test(x.mail); }
   function first(x) { return (x.name === "報告" ? "ご報告" : "お問い合わせ") + "ありがとうございます。寺子屋クエストの運営者です。\n\n\n\nどうぞよろしくお願いいたします。\n\n寺子屋クエスト\nhttps://terakoya-quest.com/"; }
+  function draft(x) { return x.draft == null ? first(x) : x.draft; }
   function body(x) {
-    var t = Array.from(x.text || ""), q = t.slice(0, 400).join("") + (t.length > 400 ? "…" : "");   /* 長すぎるリンクは開けないので、引用は400字まで */
-    return (x.draft == null ? first(x) : x.draft) + (q ? "\n\n--- " + x.at + " にいただいた内容 ---\n" + q.split("\n").map(function (l) { return "> " + l; }).join("\n") : "");
-  }
-  function links(x) {
-    var su = encodeURIComponent("寺子屋クエスト " + (x.name === "報告" ? "ご報告" : "お問い合わせ") + "の件"), b = encodeURIComponent(body(x).replace(/\n/g, "\r\n"));
-    return { gmail: "https://mail.google.com/mail/?authuser=" + encodeURIComponent(FROM) + "&view=cm&fs=1&to=" + encodeURIComponent(x.mail) + "&su=" + su + "&body=" + b,
-      app: "mailto:" + encodeURIComponent(x.mail).replace(/%40/g, "@") + "?subject=" + su + "&body=" + b };
+    var t = Array.from(x.text || ""), q = t.slice(0, 1000).join("") + (t.length > 1000 ? "…" : "");
+    return draft(x) + (q ? "\n\n--- " + x.at + " にいただいた内容 ---\n" + q.split("\n").map(function (l) { return "> " + l; }).join("\n") : "");
   }
   function reply(x, i) {
-    var l = links(x);
-    return '<div class="re" data-box="' + i + '"><label class="small" for="re' + i + '">返信の文（下に、いただいた内容も付きます）</label><textarea id="re' + i + '" rows="9">' + esc(x.draft == null ? first(x) : x.draft) + "</textarea>" +
-      '<div class="bt"><a class="b main" data-l="gmail" href="' + esc(l.gmail) + '" target="_blank" rel="noopener noreferrer">Gmailで開く</a><a class="b" data-l="app" href="' + esc(l.app) + '">メールアプリで開く</a><button type="button" data-copy="' + i + '">文をコピー</button></div>' +
-      '<p class="small">送信は、開いた画面でします。送る前に、差出人が ' + esc(FROM) + " になっているか見てください。</p></div>";
+    if (x.check) return '<div class="re"><p class="small">この内容で送ります。</p><p class="small">差出人：<b>' + esc(FROM) + "</b><br>あて先：<b>" + esc(x.mail) + '</b></p><p class="tx kaku">' + esc(body(x)) + "</p>" +
+      '<div class="bt"><button type="button" class="main" data-send="' + i + '">📨 送信する</button><button type="button" data-edit="' + i + '">書き直す</button></div></div>';
+    return '<div class="re"><label class="small" for="re' + i + '">返信の文（下に、いただいた内容も付きます）</label><textarea id="re' + i + '" data-t="' + i + '" rows="9" maxlength="3000">' + esc(draft(x)) + "</textarea>" +
+      '<div class="bt"><button type="button" class="main" data-check="' + i + '">送る前に確かめる</button><button type="button" data-copy="' + i + '">文をコピー</button></div></div>';
   }
   function wire() {
     var v = $("todokeview");
-    v.querySelectorAll("[data-re]").forEach(function (b) { b.onclick = function () { var x = items[+b.dataset.re]; x.open = !x.open; draw(); var t = $("re" + b.dataset.re); if (t) t.focus(); }; });
-    v.querySelectorAll("[data-box]").forEach(function (d) {
-      var x = items[+d.dataset.box];
-      d.querySelector("textarea").oninput = function () { x.draft = this.value; var l = links(x); d.querySelectorAll("[data-l]").forEach(function (a) { a.href = l[a.dataset.l]; }); };
+    function on(k, f) { v.querySelectorAll("[data-" + k + "]").forEach(function (b) { b.onclick = function () { f(items[+b.dataset[k]], b, b.dataset[k]); }; }); }
+    function msg(t) { $("tdmsg").textContent = t; }
+    on("re", function (x, b, i) { x.open = !x.open; x.check = false; draw(); if ($("re" + i)) $("re" + i).focus(); });
+    v.querySelectorAll("[data-t]").forEach(function (t) { t.oninput = function () { var x = items[+t.dataset.t]; x.draft = t.value; }; });
+    on("check", function (x) {
+      if (!draft(x).trim() || draft(x) === first(x)) { msg("返信の文を書いてください。"); $("tdmsg").scrollIntoView({ block: "center" }); return; }
+      x.check = true; draw();
     });
-    v.querySelectorAll("[data-copy]").forEach(function (b) { b.onclick = function () {
+    on("edit", function (x, b, i) { x.check = false; draw(); $("re" + i).focus(); });
+    on("send", function (x) { send(x); });
+    on("copy", function (x, b) {
       function say(t) { b.textContent = t; setTimeout(function () { b.textContent = "文をコピー"; }, 2000); }
-      try { navigator.clipboard.writeText(body(items[+b.dataset.copy])).then(function () { say("コピーしました"); }, function () { say("コピーできませんでした"); }); } catch (e) { say("コピーできませんでした"); }
-    }; });
+      try { navigator.clipboard.writeText(body(x)).then(function () { say("コピーしました"); }, function () { say("コピーできませんでした"); }); } catch (e) { say("コピーできませんでした"); }
+    });
+  }
+  var SENDERR = { nomail: "送信のしくみが、まだつながっていません。文はコピーして、メールで送れます。", op: "送信のしくみが、まだつながっていません。文はコピーして、メールで送れます。",
+    login: "ログインが切れています。文をコピーしてから、ホームでログインし直してください。", fail: "送れませんでした（メールは出ていません）。時間をおいて、もう一度おしてください。", bad: "送れない文か、あて先です。文の長さを見てください（メールは出ていません）。" };
+  function send(x) {
+    /* 番号は、文が同じあいだは同じ。二重に押しても1通しか出ない */
+    var t = body(x); if (!x.once || x.onceOf !== t) { x.once = "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); x.onceOf = t; }
+    $("todokeview").querySelectorAll("button").forEach(function (b) { b.disabled = true; }); $("tdmsg").textContent = "送っています…";
+    HANBAI.call("inboxsend", { name: x.name, row: x.row, id: x.id, body: t, once: x.once }).catch(function () { return { err: "maybe" }; }).then(function (j) {
+      var e = j && j.err;
+      if (j && j.ok) { if (j.done) x.state = "対応済み"; x.open = x.check = false; x.draft = null; badge(); if (location.hash === "#todoke") draw("✅ " + esc(x.mail) + " に送りました。" + (j.done ? "対応済みにしました。" : "「対応済みにする」を押してください。")); return; }
+      if (e === "moved") { x.check = false; drafts = items; items = null; page(); setTimeout(function () { if ($("tdmsg")) $("tdmsg").textContent = "シートの行がかわっていたので、読み直しました。メールは出ていません。"; }, 0); return; }
+      if (!SENDERR[e]) x.once = null;   /* 送れたかわからないとき。送信済みを見てから、もう一度押せば送れる */
+      if (location.hash !== "#todoke") return;
+      draw(SENDERR[e] || "送れたかどうか、わかりませんでした。もう一度送る前に、" + esc(FROM) + " の「送信済み」を見てください。");
+      $("tdmsg").scrollIntoView({ block: "center" });
+    });
   }
   function put(x, to) {
     $("todokeview").querySelectorAll("button").forEach(function (b) { b.disabled = true; }); $("tdmsg").textContent = "書きこんでいます…";
