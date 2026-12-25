@@ -1620,11 +1620,27 @@ window.HUBKIT = (function () {
     if (!fuRaf && fuNew.length) fuRaf = requestAnimationFrame(fuFit);
     fuBusy = false;
   }
+  /* 見つけた言葉 w（文 s の i 文字目）につけるよみ。"" ならつけない。
+     「金」は1字で使うときだけ「きん」（2026-12-25 木野さん）。金閣・税金のように漢字がつながる熟語にはつけない。
+     「お金」「金をはらう」など「かね」と読む言いまわしは、furigana.js のよみが空の言葉でよける（tools/furigana.py の KANE） */
+  var KANJI = /[㐀-鿿々]/;
+  function yomiAt(w, t, i) {
+    if (w !== "金") return FU[w];
+    var s = t.nodeValue, a = i ? s.charAt(i - 1) : isFu(t.previousSibling), b = i + 1 < s.length ? s.charAt(i + 1) : isFu(t.nextSibling);
+    return KANJI.test(a) || KANJI.test(b) ? "" : FU[w];
+  }
+  /* となりが、もうふりがなのついた言葉なら、漢字がつながっているとみる */
+  function isFu(n) { return n && n.nodeName === "FU-B" ? "漢" : ""; }
+  function hasFu(t) {
+    var m; FRE.lastIndex = 0;
+    while ((m = FRE.exec(t.nodeValue))) if (yomiAt(m[0], t, m.index)) return true;
+    return false;
+  }
   function walk(el) {
     if (!el || SKIP[el.nodeName] || (el.namespaceURI && el.namespaceURI.indexOf("svg") >= 0) || (el.classList && (el.classList.contains("hk-drawer") || el.classList.contains("hk-bar")))) return;
     for (var n = el.firstChild; n; ) {
       var nx = n.nextSibling;
-      if (n.nodeType === 3) { var mm = n.nodeValue.match(FRE); if (mm && mm.some(function (x) { return FU[x]; })) rubyText(n); FRE.lastIndex = 0; }
+      if (n.nodeType === 3) { if (hasFu(n)) rubyText(n); }
       else if (n.nodeType === 1) walk(n);
       n = nx;
     }
@@ -1653,10 +1669,11 @@ window.HUBKIT = (function () {
     var s = t.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
     FRE.lastIndex = 0;
     while ((m = FRE.exec(s))) {
-      if (m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
       /* よみが空の言葉は、短い言葉のふりがなに引っかからないためのよけ（外国人 が「国人＝こくじん」にならない。2026-12-22） */
-      if (!FU[m[0]]) { frag.appendChild(document.createTextNode(m[0])); last = m.index + m[0].length; continue; }
-      rubySegs(m[0], FU[m[0]]).forEach(function (g) {
+      var yo = yomiAt(m[0], t, m.index);
+      if (!yo) continue;   /* 前後の字と切りはなさない（切ると、次に見たとき「税」「金」が別々になって、熟語とわからない） */
+      if (m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
+      rubySegs(m[0], yo).forEach(function (g) {
         if (!g[1]) { frag.appendChild(document.createTextNode(g[0])); return; }
         var rb = fuEl(g[0], g[1]); frag.appendChild(rb);
         /* よみが漢字より長いときは、そのぶん左右をあけて、となりの字やよみと重ならないようにする（2026-12-20） */
