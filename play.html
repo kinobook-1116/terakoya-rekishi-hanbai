@@ -131,14 +131,14 @@ h2{font-size:22px;margin:4px 0 8px;font-weight:800}
 window.HUB=(function(){
   var tries={}, sid=Date.now().toString(36);
   function strip(s){ if(s===undefined||s===null) return ""; var d=document.createElement("div"); d.innerHTML=String(s); return (d.textContent||"").replace(/\s+/g," ").trim().slice(0,400); }
-  var REVIEW=/[?&]review=1/.test(location.search), NIGATE=/[?&]mix=nigate/.test(location.search);
+  var REVIEW=/[?&]review=1/.test(location.search), NIGATE=/[?&]mix=nigate/.test(location.search), WORDS=/[?&]word=/.test(location.search);
   /* 復習では、ステージごとにもとのゲームとステージ名（_game・_sec）で記録する（ゲーム館の sougou.html と同じ） */
   function cur(){ try{ return (typeof S!=="undefined"&&S&&APP.stages[S.si])||null; }catch(e){ return null; } }
   function game(){ var st=cur(); return (st&&st._game)||(window.APP_DATA&&APP_DATA.id)||""; }
   function secOf(sec){ var st=cur(); return (st&&st._sec&&strip(sec)===strip(st.name))?st._sec:sec; }
   function log(o){ o=o||{}; var sec=secOf(o.sec); var key=game()+"|"+strip(sec)+"|"+strip(o.q)+"|"+(o.step||""); tries[key]=(tries[key]||0)+1;
     var r={ev:"回答",sid:sid,game:game(),title:(cur()&&cur()._title)||(window.APP_DATA&&APP_DATA.title)||"",sec:strip(sec),q:strip(o.q),step:o.step||"",tryNo:tries[key],ans:strip(o.ans),
-      ok:o.ok===true?"○":o.ok===false?"×":"",correct:strip(o.correct),kind:o.kind||"",note:strip(o.note),mode:o.mode||(REVIEW?"復習":NIGATE&&!(cur()||{})._fill?"苦手10問":"")};
+      ok:o.ok===true?"○":o.ok===false?"×":"",correct:strip(o.correct),kind:o.kind||"",note:strip(o.note),mode:o.mode||(REVIEW?"復習":NIGATE&&!(cur()||{})._fill?"苦手10問":WORDS?"辞書から":"")};
     try{ if(window.BUDDY) BUDDY.onAnswer(r); }catch(e){} }
   function mark(){}
   return {log:log,mark:mark,flush:function(){}};
@@ -151,6 +151,6 @@ window.IMGS={};window.IMG=function(n){return /^[\w-]+\.jpg$/.test(n||"")?"img/q/
   <div class="progress" id="pbar" style="display:none"><div id="pfill"></div></div>
   <div id="app"></div>
 </div>
-<script src="nav.js"></script><script src="report.js"></script><script src="stat.js"></script><script src="mix.js"></script><script src="play-loader.js"></script>
+<script src="nav.js"></script><script src="report.js"></script><script src="stat.js"></script><script src="mix.js"></script><script src="kotoba.js"></script><script src="play-loader.js"></script>
 </body>
 </html>

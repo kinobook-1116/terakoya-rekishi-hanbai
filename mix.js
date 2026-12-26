@@ -95,8 +95,20 @@ window.MIX = (function () {
 
   /* ---------- エンジン（engine.js）の画面を、1問ずつの形に変える。engine.js のあとで1回だけ呼ぶ ---------- */
   function hook() {
+    one({
+      ic: KIND === "mix" ? "🎲" : "💪", leave: leave, back: "↩️ 時代えらびにもどる",
+      note: function () {
+        var f = KIND === "nigate" && !S.pi ? APP.stages.filter(function (x) { return x._fill; }).length : 0, w = APP.stages.length - f;
+        return f ? '<p class="small" style="font-weight:800;margin:0 0 8px">💪 ' + (w ? "苦手な問題が" + w + "問。あとの" + f + "問は、ほかの問題からランダムで出すよ。" : "まだ苦手な問題がないので、ランダムで出すよ。") + "</p>" : "";
+      },
+      again: KIND === "mix" ? "🎲 ちがう問題でもう一回" : "💪 苦手だけでもう一回", restart: restart
+    });
+  }
+  /* 言葉の問題（kotoba.js）も使う。ic：上に出す絵文字、leave：やめたとき・もどるとき、back：終わりの画面のもどるボタンの文、
+     note()：はじめの問題の上に出す文（"" なら出さない、null なら、いつもの「あそびかた」のまま）、again・restart：もう一回のボタン（なくてもよい） */
+  function one(o) {
     var HEAD = window.header, SKIP = window.skipIntro, FINAL = window.finalScreen, $ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
-    var ic = KIND === "mix" ? "🎲" : "💪";
+    var ic = o.ic;
     /* 問題は毎回くじで決まるので、再読み込みしたら新しく始める */
     window.snapSave = function () { }; window.saveBest = function () { }; snapClear();
     window.header = function () {
@@ -105,19 +117,18 @@ window.MIX = (function () {
       pfill.style.width = ((S.pi + S.done / S.count) / S.plan.length * 100) + "%";
       p.textContent = ic + " " + (S.pi + 1) + " / " + S.plan.length + "問め　" + st.name.replace(/】.*$/, "】"); h.title = "やめてもどる"; h.setAttribute("aria-label", "やめてもどる");
     };
-    window.goTitle = leave;
+    window.goTitle = o.leave;
     window.skipIntro = function () {
       SKIP(); var d = app.querySelector(".stnote"); if (!d) return;
-      var f = KIND === "nigate" && !S.pi ? APP.stages.filter(function (x) { return x._fill; }).length : 0, w = APP.stages.length - f;
-      if (!f) return d.remove();
-      d.innerHTML = '<p class="small" style="font-weight:800;margin:0 0 8px">💪 ' + (w ? "苦手な問題が" + w + "問。あとの" + f + "問は、ほかの問題からランダムで出すよ。" : "まだ苦手な問題がないので、ランダムで出すよ。") + "</p>";
+      var t = o.note(); if (t === "") d.remove(); else if (t) d.innerHTML = t;
     };
     window.stageEnd = function () { if (S.pi === S.plan.length - 1) finalScreen(); else { S.pi++; S.si = S.plan[S.pi]; stageIntro(); } };
     window.finalScreen = function () {
       FINAL(); var bs = $("#app>.btn"), back = bs[bs.length - 1], again = document.createElement("button"), miss = S.miss.length;
       bs.forEach(function (b) { if (/^まちがえたステージだけ/.test(b.textContent)) b.textContent = "まちがえた問題だけもう一度"; });
-      again.className = "btn " + (miss ? "sub" : "main"); again.textContent = KIND === "mix" ? "🎲 ちがう問題でもう一回" : "💪 苦手だけでもう一回"; again.onclick = function () { again.disabled = true; again.textContent = "問題を集めています…"; restart(); };
-      back.className = "btn sub"; back.textContent = "↩️ 時代えらびにもどる"; back.parentNode.insertBefore(again, back);
+      back.textContent = o.back; if (!o.again) return;
+      again.className = "btn " + (miss ? "sub" : "main"); again.textContent = o.again; again.onclick = function () { again.disabled = true; again.textContent = "問題を集めています…"; o.restart(); };
+      back.className = "btn sub"; back.parentNode.insertBefore(again, back);
     };
     new MutationObserver(function () {
       if (!S) return; var last = S.pi >= S.plan.length - 1;
@@ -132,5 +143,5 @@ window.MIX = (function () {
       APP.stages = j.app.stages; start();
     }).catch(function () { location.reload(); });
   }
-  return { on: !!KIND, eras: ERAS, load: function (getEra) { GET = getEra; return build(KIND); }, hook: hook, start: start };
+  return { on: !!KIND, eras: ERAS, load: function (getEra) { GET = getEra; return build(KIND); }, hook: hook, one: one, start: start };
 })();

@@ -17,7 +17,7 @@ def ok_set(tool, name):
     m = re.search(name + r" = (\{.*?\}|set\(\))", open(os.path.join(root, "tools", tool), encoding="utf-8").read(), re.S)
     return set(re.findall(r'"([^"]+)"', m.group(1)))
 
-for t in ("build_photos.py", "build_play.py", "port_nagare.py", "build_sim.py", "build_app.py", "port_rewards.py"): run(t)
+for t in ("build_photos.py", "build_play.py", "port_nagare.py", "build_sim.py", "build_app.py", "port_kotoba.py", "port_rewards.py"): run(t)
 for f in glob.glob(os.path.join(exp, "*.json")): os.remove(f)
 run("export_sim.py"); run("export_app.py")  # 一覧（sims-list.js・apps-list.js）を先に作る
 def ids(f): return [x["id"] for x in json.loads(open(os.path.join(root, f), encoding="utf-8").read().split(" = ", 1)[1].rstrip().rstrip(";"))]

@@ -468,7 +468,8 @@ window.ITEMS = (function () {
     var tags = c.rarity === 5 ? "" : '<div class="tg"><span>' + esc(c.era) + '</span>' + (c.period && c.period !== c.era ? '<span>' + esc(c.period) + '</span>' : "") + '<span>' + esc(c.mainField) + '</span>' +
       c.subFields.map(function (f) { return '<span>' + esc(f) + '</span>'; }).join("") + '</div>';
     var sets = DATA.sets.filter(function (st) { return st.cards.indexOf(c.id) >= 0; }).map(function (st) { return "🎴 " + st.name; }).join("　");
-    var q = 0 && c.quizWord && c.quizCount ? '<a class="it-btn" href="' + BASE + 'sougou.html?mode=word&amp;w=' + encodeURIComponent(c.quizWord) + '">▶ 関連問題をとく（' + c.quizCount + '問）</a>' +
+    var qn = c.quizWord && window.KOTOBA_HYOU ? KOTOBA_HYOU.count(c.quizWord) : 0;
+    var q = qn ? '<a class="it-btn" href="' + BASE + 'play.html?word=' + encodeURIComponent(c.quizWord) + '">▶ 関連問題をとく（' + qn + '問）</a>' +
       (c.quizWord !== c.name ? '<p class="qw">「' + esc(c.quizWord) + '」が出てくる問題</p>' : "") : "";
     var back = '<div class="bk r' + c.rarity + '"><div class="bi"><h3>' + esc(c.name) + '</h3><div class="rs">' + stars(c) + '</div>' + tags +
       '<p class="ex">' + esc(c.explanation) + '</p>' + (sets ? '<p class="st2">' + esc(sets) + '</p>' : "") + q +

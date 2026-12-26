@@ -1068,7 +1068,7 @@ window.HUBKIT = (function () {
       return '<div class="hk-it"><div class="w"><span>' + esc(e.w) + (e.r ? '<small style="font-weight:700;font-size:12px;color:#8a7c69;margin-left:6px">' + esc(e.r) + '</small>' : '') + '</span><button type="button" data-w="' + esc(e.w) + '" aria-label="' + (on ? "はずす" : "入れる") + '">' + (on ? "★" : "☆") + '</button></div>' +
         (e.n ? '<div class="n">' + esc(e.n) + '</div>' : "") +
         (e.x ? '<div class="n" style="overflow-x:auto">💡' + esc(e.x).replace(/&lt;(\/?)(table|tr|th|td)&gt;/g, "<$1$2>") + '</div>' : "") +
-        
+        (!window.KOTOBA_HYOU || !KOTOBA_HYOU.count(e.w) ? "" : '<a class="hk-go" href="play.html?word=' + encodeURIComponent(e.w) + '">▶ この言葉の問題をとく</a>') +
         '<div class="src">' + esc([e.en, e.t, e.sec].filter(Boolean).join("｜")) + (e.q && e.q !== e.w ? '<br>問題：' + esc(e.q) : "") + '</div></div>';
     }
     function draw() {
@@ -2039,3 +2039,6 @@ window.QTX = function (q, t) {
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();
+
+/* 販売版：言葉ごとの問題の数の表（単語帳とお宝カードのボタンが使う） */
+(function () { if (window.KOTOBA_HYOU) return; var s = document.createElement("script"); s.async = true; s.src = "kotoba-hyou.js?v=c6134fa4"; document.head.appendChild(s); })();

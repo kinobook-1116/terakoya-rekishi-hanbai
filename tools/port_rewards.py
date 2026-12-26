@@ -9,7 +9,7 @@
 - はじめての宝箱（「天下統一の相談役」の第1章をクリアしたら1人1回）は、販売版だけ（2026-12-25 木野さん）
 - 相棒もカード集め（図鑑・骨董屋・宝箱・出世の宝箱）も無料。全員に最初から解除（2026-12-20 木野さん。売るのは時代だけ）
 - 管理人モードはない"""
-import json, os, re, shutil, sys
+import hashlib, json, os, re, shutil, sys
 src = sys.argv[1] if len(sys.argv) > 1 else "../rekishi-game"
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -50,8 +50,9 @@ s = sub(s, "function isMorning() {", "function isMorning() { return false; /* �
 s, n = re.subn(r"      '<li><b>朝6:00〜7:30[^\n]*\n", "", s)
 assert n == 1, "コインの説明の「朝6:00〜7:30」が見つからない（ゲーム館の文が変わった？）"
 s = sub(s, "1日1回だけ。ほかのボーナスタイムとはいっしょに使えないよ。", "1日1回だけ。")
-# お宝カードの裏の「関連問題をとく」は出さない（開く先の sougou.html が販売版にないため。2026-12-25）。言葉の問題の画面を作ったら、この行を消せば戻る
-s = sub(s, "var q = c.quizWord && c.quizCount ? ", "var q = 0 && c.quizWord && c.quizCount ? ")
+# お宝カードの裏の「関連問題をとく」：数は、遊べる時代のドリルにある分だけ（kotoba-hyou.js）。1問もないカードには出さない（2026-12-26）
+s = sub(s, "var q = c.quizWord && c.quizCount ? ", "var qn = c.quizWord && window.KOTOBA_HYOU ? KOTOBA_HYOU.count(c.quizWord) : 0;\n    var q = qn ? ")
+s = sub(s, "'sougou.html?mode=word&amp;w=' + encodeURIComponent(c.quizWord) + '\">▶ 関連問題をとく（' + c.quizCount + '問）", "'play.html?word=' + encodeURIComponent(c.quizWord) + '\">▶ 関連問題をとく（' + qn + '問）")
 # 骨董屋のたな：その時代のドリル・相談役・ゲームのどれでも、ステージか章を1つクリアしたら開く（2026-12-25 木野さん）。
 # それより前に相談役の章をクリアした人は、復習の記録で見分けて、ホームを開いたときに開ける。DONE_BEFORE は 12/25 の相談役の
 # 「章・最後の場面・最後の段」で、あとから章や場面を変えても直さなくてよい（新しくクリアした分は onClear が開ける）
@@ -184,9 +185,11 @@ h = sub(h, """    ["glossary.js", "glossary-kokugo.js"].forEach(function (f, i) 
     if (0) [].forEach(function (f, i) {""")
 # ゲーム館の下のメニューは出さない（販売版は nav.js）
 h = sub(h, "  function mountFab() {\n    addCss();\n", "  function mountFab() {\n    addCss(); return; /* 販売版：メニューは nav.js */\n")
-# 「この言葉の問題をとく」（ゲーム館の総合ページ）は販売版にはない
-h = re.sub(r"\(e\.s === \"kokugo\"( \|\| e\.o)? \? \"\" : '<a class=\"hk-go\" href=\"sougou\.html.*?</a>'\) \+", "", h)
-assert "sougou.html?mode=word" not in h, "ことばの問題リンクが消えていない"
+# 「この言葉の問題をとく」は play.html?word=… で開く（tools/port_kotoba.py）。遊べる時代に1問もない言葉には出さない（2026-12-26 木野さん）
+h = sub(h, '(e.s === "kokugo" || e.o ? "" : \'<a class="hk-go" href="sougou.html?mode=word&amp;w=\'', '(!window.KOTOBA_HYOU || !KOTOBA_HYOU.count(e.w) ? "" : \'<a class="hk-go" href="play.html?word=\'')
+assert "mode=word" not in h, "ことばの問題リンクが残っている"
+hy = hashlib.md5(open(os.path.join(root, "kotoba-hyou.js"), "rb").read()).hexdigest()[:8]
+h += '\n/* 販売版：言葉ごとの問題の数の表（単語帳とお宝カードのボタンが使う） */\n(function () { if (window.KOTOBA_HYOU) return; var s = document.createElement("script"); s.async = true; s.src = "kotoba-hyou.js?v=%s"; document.head.appendChild(s); })();\n' % hy
 # 教科のえらび：販売版は社会・歴史だけ
 h = re.sub(r"var SUBJ = \[.*?\];", 'var SUBJ = [{ id: "shakai", n: "社会", u: [["rekishi", "歴史"]] }];', h, count=1, flags=re.S)
 # ホームの一覧から入ったステージは、終わったらホームの同じ場所へもどる。販売版はエンジンをあとから読むので、その合図でもう一度
