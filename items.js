@@ -1,5 +1,6 @@
 /* tools/port_rewards.py が作る（もとはゲーム館の items.js）。直接直さない */
 /* ===== 歴史ゲーム館：アイテム（図鑑と骨董屋） =====
+   - 骨董屋の入口と案内の文では「骨董屋（お宝カードを買う）」と書く（2026-12-27 木野さん。何をする所か伝わりにくいため）
    - カードの正本は data/cards.json（100枚）。画像がまだないカードは枠と名前だけの仮カードで表示
    - 保存はこの端末の localStorage（プレイヤーごと）
      hub-items:<名前> … {coins, own:{id:枚数}, at:{id:手に入れた時刻}, shop:{時代:1}, sets:{セットid:ボーナスをわたした時刻}}
@@ -188,7 +189,8 @@ window.ITEMS = (function () {
     ".it-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px}" +
     ".it-seg{display:flex;gap:8px}" +
     ".it-seg button{font:900 17px/1 'Zen Maru Gothic',sans-serif;min-height:48px;padding:12px 22px;border-radius:99px;border:2px solid var(--line,#e6d9bf);background:var(--card,#fffdf7);color:var(--ink,#2a2118);cursor:pointer}" +
-    ".it-seg button.on{background:#1d3557;color:#fff;border-color:#1d3557}" +
+    ".it-seg button.on{background:#1d3557;color:#fff;border-color:#1d3557}.it-seg button small{font-size:15px}" +
+    "@media(max-width:560px){.it-seg button{padding:9px 16px;white-space:nowrap}.it-seg button small{display:block;margin-top:5px;font-size:14px}}" +
     ".it-coin{display:flex;align-items:center;gap:8px;font:900 20px/1 'Zen Maru Gothic',sans-serif;padding:10px 18px;border-radius:99px;background:#fff6d8;border:2px solid #e9c95c;color:#6b4c00}" +
     ".it-prog{background:var(--card,#fffdf7);border:2px solid var(--line,#e6d9bf);border-radius:16px;padding:14px 16px;margin:0 0 16px}" +
     ".it-prog .t{display:flex;justify-content:space-between;align-items:baseline;font-weight:900;font-size:17px}" +
@@ -344,7 +346,7 @@ window.ITEMS = (function () {
   }
   function hintOf(c) {
     if (c.rarity === 5) return "なぞのカード。ほかのカードをぜんぶあつめると…？";
-    return "【" + c.era + "】のカード。" + c.era + "のドリルや相談役などで、ステージか章を1つクリアすると、骨董屋にたなが開いて買えるようになるよ。";
+    return "【" + c.era + "】のカード。" + c.era + "のドリルや相談役などで、ステージか章を1つクリアすると、骨董屋（お宝カードを買う）にたなが開いて買えるようになるよ。";
   }
 
   /* ---------- 画面 ---------- */
@@ -361,7 +363,7 @@ window.ITEMS = (function () {
     var s = load();
     root.innerHTML = '<div class="it"><div class="it-top"><div class="it-seg">' +
       '<button type="button" data-v="zukan" class="' + (view === "zukan" ? "on" : "") + '">📚 図鑑</button>' +
-      '<button type="button" data-v="shop" class="' + (view === "shop" ? "on" : "") + '">🏺 骨董屋</button></div>' +
+      '<button type="button" data-v="shop" class="' + (view === "shop" ? "on" : "") + '">🏺 骨董屋<small>（お宝カードを買う）</small></button></div>' +
       '<div class="it-coin" title="クイズでたまるコイン">🪙 <b>' + s.coins + '</b><small>コイン</small></div></div>' +
       '<div class="it-body">' + (view === "zukan" ? zukan(s) : shop(s)) + '</div>' + (opts.preview || ADM() ? tryPanel() : "") + '</div>';
   }
@@ -374,7 +376,7 @@ window.ITEMS = (function () {
       '<li>相棒が出世してもコインがもらえる</li>' +
       '<li>🎁 はじめての宝箱：「天下統一の相談役」の第1章「織田信長」をクリアすると、安土・桃山のカードが1枚もらえる（1人1回）</li>' +
       '</ul><h3>🏺 コインの使い方</h3><ul>' +
-      '<li>上の「骨董屋」をおすと、コインでカードを買える</li>' +
+      '<li>上の「骨董屋（お宝カードを買う）」をおすと、コインでカードを買える</li>' +
       '<li>ドリルでも相談役でも、ステージか章を1つクリアすると、その時代のたなが開く</li>' +
       '</ul></details>';
     h += '<div class="it-prog"><div class="t"><span>集めたカード</span><span><b>' + own + '</b> / ' + cs.length + '</span></div><div class="it-bar"><i style="width:' + (own / cs.length * 100) + '%"></i></div></div>';
@@ -912,7 +914,7 @@ window.ITEMS = (function () {
     loadData(function () {
       var s = load(), got = [];
       ids.forEach(function (id) { var e = DATA.eraOfId[id] || ""; if (!e || s.shop[e] || !DATA.cards.some(function (c) { return c.era === e; })) return; s.shop[e] = 1; got.push(e); });
-      if (got.length) { save(s); toast("🏺 骨董屋に「" + got.join("・") + "のたな」が開いたよ！", 4000); refresh(); }
+      if (got.length) { save(s); toast("🏺 骨董屋（お宝カードを買う）に「" + got.join("・") + "のたな」が開いたよ！", 4000); refresh(); }
       if (cb) cb(got.length);
     });
   }
@@ -949,7 +951,7 @@ window.ITEMS = (function () {
       if (!eraName || !DATA.cards.some(function (c) { return c.era === eraName; })) return;
       var s = load(); if (s.shop[eraName]) return;
       s.shop[eraName] = 1; save(s);
-      toast("🏺 骨董屋に「" + eraName + "のたな」が開いたよ！"); refresh();
+      toast("🏺 骨董屋（お宝カードを買う）に「" + eraName + "のたな」が開いたよ！"); refresh();
     }); });
   }
   /* 相棒が出世したときのごほうび：見習い役人 +100・若年寄 +200・老中 +400 コイン、大老は ★3以上確定の宝箱 */

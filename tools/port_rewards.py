@@ -88,7 +88,7 @@ SHELVES = """  /* 骨董屋のたな（販売版。きまりは tools/port_rewar
     loadData(function () {
       var s = load(), got = [];
       ids.forEach(function (id) { var e = DATA.eraOfId[id] || ""; if (!e || s.shop[e] || !DATA.cards.some(function (c) { return c.era === e; })) return; s.shop[e] = 1; got.push(e); });
-      if (got.length) { save(s); toast("🏺 骨董屋に「" + got.join("・") + "のたな」が開いたよ！", 4000); refresh(); }
+      if (got.length) { save(s); toast("🏺 骨董屋（お宝カードを買う）に「" + got.join("・") + "のたな」が開いたよ！", 4000); refresh(); }
       if (cb) cb(got.length);
     });
   }
