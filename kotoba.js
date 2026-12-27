@@ -126,7 +126,7 @@ function wordTitle(){
     <div class="wc2"><div class="wh">${K[2]}：<span style="white-space:nowrap">何問やる？</span></div>
     <div class="wnums">${WN.filter(x=>x<m).map(x=>`<button type="button" class="wrow" onclick="KOTOBA.start(${x})">${x}問</button>`).join("")}<button type="button" class="wrow" onclick="KOTOBA.start(0)"><span>全部<small>${m}問</small></span></button></div></div></div>`
       :`<p class="lead center">いま遊べる時代には、この言葉の問題がないよ。</p>`}
-    <p class="small center" style="margin-top:16px">ドリルの問題から集めているよ。相談役・ゲーム・地図の問題は、ここには出ないよ。</p>${NOTE}
+    <p class="small center" style="margin-top:16px">各時代の問題から集めているよ。相談役・ゲーム・地図の問題は、ここには出ないよ。</p>${NOTE}
   </div>`;
 }
 function startWord(n){ APP.stages=buildWord(n); if(APP.stages.length) startRun(APP.stages.map((s,i)=>i)); }

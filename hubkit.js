@@ -1063,13 +1063,14 @@ window.HUBKIT = (function () {
     o.querySelector("header button").onclick = function () { o.remove(); };
     o.querySelector(".hk-tabs").onclick = function (e) { var b = e.target.closest("[data-t]"); if (b) { tab = b.dataset.t; body.innerHTML = ""; draw(); } };
     var body = o.querySelector(".hk-body");
+    function srcName(t) { var m = /^(.+?) (分野別|.+)ドリル$/.exec(t || ""); return m ? m[1] + (/(期|）)$/.test(m[1]) ? "" : "時代") + (m[2] === "分野別" ? "" : "・" + m[2]) : t; }
     function item(e, on) {
       var g = lookup(e.w); if (g) e = { w: e.w, n: g.d, x: g.x, o: g.o, t: e.t || "", sec: e.sec || "", q: e.q, r: g.r, en: g.en, s: g.s };
       return '<div class="hk-it"><div class="w"><span>' + esc(e.w) + (e.r ? '<small style="font-weight:700;font-size:12px;color:#8a7c69;margin-left:6px">' + esc(e.r) + '</small>' : '') + '</span><button type="button" data-w="' + esc(e.w) + '" aria-label="' + (on ? "はずす" : "入れる") + '">' + (on ? "★" : "☆") + '</button></div>' +
         (e.n ? '<div class="n">' + esc(e.n) + '</div>' : "") +
         (e.x ? '<div class="n" style="overflow-x:auto">💡' + esc(e.x).replace(/&lt;(\/?)(table|tr|th|td)&gt;/g, "<$1$2>") + '</div>' : "") +
         (!window.KOTOBA_HYOU || !KOTOBA_HYOU.count(e.w) ? "" : '<a class="hk-go" href="play.html?word=' + encodeURIComponent(e.w) + '">▶ この言葉の問題をとく</a>') +
-        '<div class="src">' + esc([e.en, e.t, e.sec].filter(Boolean).join("｜")) + (e.q && e.q !== e.w ? '<br>問題：' + esc(e.q) : "") + '</div></div>';
+        '<div class="src">' + esc([e.en, srcName(e.t), e.sec].filter(Boolean).join("｜")) + (e.q && e.q !== e.w ? '<br>問題：' + esc(e.q) : "") + '</div></div>';
     }
     function draw() {
       o.querySelectorAll(".hk-tabs button").forEach(function (b) { b.classList.toggle("on", b.dataset.t === tab); });

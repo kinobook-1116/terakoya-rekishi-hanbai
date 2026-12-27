@@ -57,7 +57,7 @@
       clearInterval(limitTimer); el.innerHTML = '<a href="">また開けるようになりました。ここをおしてください</a>';
     }, 5000);
     return 'きょう新しく開ける回数（' + LIMIT + '回）を使い切りました。<br><span id="limit-left" style="display:inline-block;margin:10px 0;font-size:1.3em;font-weight:800">あと ' + limitLeft() + '</span><br>夜の0時になると、また開けます。' +
-      '<span style="display:block;margin-top:14px;text-align:left;font-size:15px;font-weight:500;line-height:1.7">こわれたのではありません。問題をまとめて持ち出されるのを防ぐために、ドリル・相談役・ゲームを新しく開ける回数を、1日' + LIMIT + '回までにしています。<br>相棒・コイン・お宝カードの記録は、消えていません。' +
+      '<span style="display:block;margin-top:14px;text-align:left;font-size:15px;font-weight:500;line-height:1.7">こわれたのではありません。問題をまとめて持ち出されるのを防ぐために、問題・相談役・ゲームを新しく開ける回数を、1日' + LIMIT + '回までにしています。<br>相棒・コイン・お宝カードの記録は、消えていません。' +
       '<br><a href="kiyaku.html">利用規約</a>にも書いてあります。たくさん開いた覚えがないときは、ホームの「お問い合わせ」から教えてください。</span>';
   }
   window.HANBAI = {

@@ -11,7 +11,7 @@ tpl = open(os.path.join(src, "drills", "template.html"), encoding="utf-8").read(
 head, body = tpl.split("</head>", 1)
 # <head>：ゲーム館のクラウド保存・管理画面は読まない
 head = re.sub(r'<script src="(cloud|admin)\.js[^"]*"></script>', "", head)
-head = icons(head.replace("__TITLE__", "歴史ドリル"))
+head = icons(head.replace("__TITLE__", "寺子屋クエスト"))
 style = head  # CSS はそのまま
 
 # 画面の本体（<div class="wrap">…）とエンジン（const APP = … から tf.js の前まで）を取り出す

@@ -156,6 +156,10 @@ s = sub(s, "  function onClear(sec) {\n    if (!player()) return;", """  functio
     /* 販売版：ドリルは play.html?era=… の時代、相談役とゲームは sim-loader.js が残す SIM_ERAS の時代。どれか1つクリアしたら、たなを開ける（2026-12-25 木野さん） */
     openShelves(window.ERA ? [ERA] : window.SIM_ERAS || []); return;""")
 s = s.replace('location.href = BASE + "index.html#item"', 'location.href = BASE + "index.html#item"')
+# 画面の文では「ドリル」と言わない（2026-12-27 木野さん）
+for a, b in (("のドリルや相談役などで", "の問題や相談役などで"), ("<li>ドリルでも相談役でも", "<li>各時代の問題でも相談役でも"), ("買えるよ。ドリルでも相談役でも", "買えるよ。各時代の問題でも相談役でも"), ("ないよ。ドリルか相談役で", "ないよ。各時代の問題か相談役で")):
+    assert a in s, a; s = s.replace(a, b)
+assert not re.search("ドリル", re.sub(r"/\*.*?\*/|(?m:^\s*//.*$)", "", s, flags=re.S)), "items.js の画面の文に「ドリル」が残っている"
 s = "/* tools/port_rewards.py が作る（もとはゲーム館の items.js）。直接直さない */\n" + s
 open(os.path.join(root, "items.js"), "w", encoding="utf-8").write(s)
 
@@ -188,6 +192,10 @@ h = sub(h, "  function mountFab() {\n    addCss();\n", "  function mountFab() {\
 # 「この言葉の問題をとく」は play.html?word=… で開く（tools/port_kotoba.py）。遊べる時代に1問もない言葉には出さない（2026-12-26 木野さん）
 h = sub(h, '(e.s === "kokugo" || e.o ? "" : \'<a class="hk-go" href="sougou.html?mode=word&amp;w=\'', '(!window.KOTOBA_HYOU || !KOTOBA_HYOU.count(e.w) ? "" : \'<a class="hk-go" href="play.html?word=\'')
 assert "mode=word" not in h, "ことばの問題リンクが残っている"
+# 単語帳の「出どころ」：記録の題「飛鳥 分野別ドリル」「飛鳥 文化ドリル」は、出すときだけ「飛鳥時代」「飛鳥時代・文化」にする（記録はそのまま。2026-12-27 木野さん）
+h = sub(h, "esc([e.en, e.t, e.sec].filter(Boolean)", "esc([e.en, srcName(e.t), e.sec].filter(Boolean)")
+h = sub(h, "    function item(e, on) {\n", """    function srcName(t) { var m = /^(.+?) (分野別|.+)ドリル$/.exec(t || ""); return m ? m[1] + (/(期|）)$/.test(m[1]) ? "" : "時代") + (m[2] === "分野別" ? "" : "・" + m[2]) : t; }
+    function item(e, on) {\n""")
 hy = hashlib.md5(open(os.path.join(root, "kotoba-hyou.js"), "rb").read()).hexdigest()[:8]
 h += '\n/* 販売版：言葉ごとの問題の数の表（単語帳とお宝カードのボタンが使う） */\n(function () { if (window.KOTOBA_HYOU) return; var s = document.createElement("script"); s.async = true; s.src = "kotoba-hyou.js?v=%s"; document.head.appendChild(s); })();\n' % hy
 # 教科のえらび：販売版は社会・歴史だけ

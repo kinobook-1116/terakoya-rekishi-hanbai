@@ -30,7 +30,7 @@
     var L = window.HUBKIT && HUBKIT.lists ? HUBKIT.lists() : { wrong: [] };
     var want = {}, eras = [];
     L.wrong.forEach(function (x) { var m = /^hanbai-drill-([a-z0-9]+)(?:-[a-z]+)?$/.exec(x.g || ""); if (!m || x.rest) return; want[x.key] = 1; if (eras.indexOf(m[1]) < 0) eras.push(m[1]); });
-    if (!eras.length) return Promise.resolve({ ok: true, empty: "まちがえた問題はありません。ドリルと相談役で1回目にまちがえた問題が、ここに集まります。" });
+    if (!eras.length) return Promise.resolve({ ok: true, empty: "まちがえた問題はありません。各時代の問題と相談役で、1回目に間違えた問題が、ここに集まります。" });
     return Promise.all(eras.map(getEra)).then(function (rs) {
       if (!rs.some(function (j) { return j && j.ok; })) return rs[0]; // お試しが終わったときなど、どの時代も読めない
       var stages = [], first = null;
@@ -50,7 +50,7 @@
         });
       });
       var over = rs.filter(function (j) { return j && j.err === "limit"; })[0]; if (!stages.length && over) return over; // 上限で読めなかった時代があるときは「ありません」と言わない
-      if (!stages.length) return { ok: true, empty: "まちがえた問題はありません。ドリルと相談役で1回目にまちがえた問題が、ここに集まります。" };
+      if (!stages.length) return { ok: true, empty: "まちがえた問題はありません。各時代の問題と相談役で、1回目に間違えた問題が、ここに集まります。" };
       var n = stages.reduce(function (a, s) { return a + s.qs.length; }, 0);
       return { ok: true, app: { id: "hanbai-review", icon: "🔁", title: "復習", sub: "<b>間違えっぱなしの問題を、正解して消していこう</b><br>いま" + n + "問。1回目に正解すると、コインがもらえるよ",
         host: { face: "🦉", name: "復習の先生", say: "まちがえた問題をもう一度。思い出せたら、おまけのコインもあるよ！" }, ranks: first.ranks, stages: JUNBAN_ALL.stages(stages) } };

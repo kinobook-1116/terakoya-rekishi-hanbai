@@ -34,7 +34,7 @@ code = sub(code, "onclick=\"WK='${k[0]}';wordTitle()\"", "onclick=\"KOTOBA.kind(
 code = sub(code, 'onclick="startWord(${x})"', 'onclick="KOTOBA.start(${x})"')
 code = sub(code, 'onclick="startWord(0)"', 'onclick="KOTOBA.start(0)"')
 code = sub(code, "この言葉が出てくる問題は、まだゲーム館にないよ。<br>新しい時代や分野の問題ができたら、ここで解けるようになるよ。", "いま遊べる時代には、この言葉の問題がないよ。")
-code = sub(code, "物語のゲーム（相談役）や年表クイズの問題は、ここには出ないよ。</p>", "ドリルの問題から集めているよ。相談役・ゲーム・地図の問題は、ここには出ないよ。</p>${NOTE}")
+code = sub(code, "物語のゲーム（相談役）や年表クイズの問題は、ここには出ないよ。</p>", "各時代の問題から集めているよ。相談役・ゲーム・地図の問題は、ここには出ないよ。</p>${NOTE}")
 # 1問ずつのステージ：つながりリレーは使わない（mix.js と同じ）
 code = sub(code, "st._sec=P.st._sec||P.st.name;", "st.relay=false; st.chain=null; st._sec=P.st._sec||P.st.name;")
 css = "".join(l + "\n" for l in page.splitlines() if re.match(r"(@media \(min-width:680px\)\{\.wcols|\.wh\{|\.wrow[ {.])", l))

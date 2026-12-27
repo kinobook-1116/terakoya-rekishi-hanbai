@@ -91,14 +91,14 @@
       (kinen ? '<p style="margin:0;font-weight:700">' + fullDay(L.until) + "まで。" + day(L.next.from) + "からは" + yen(L.next.price) + "になります。</p>" : "") +
       "<ul><li>" + (info.shop.eras >= 14 ? "原始から昭和まで、全14時代" : "いま公開中の時代と、これから増える時代の全部") + "を、期限なしで使えます</li><li>自動の引き落としはありません</li>" + (M ? "<li>月額を1年続けると" + yen(M.price * 12) + "。" + (Math.floor(L.price / M.price) + 1) + "か月以上使うなら、買い切りの方が安くなります</li>" : "") + "<li>育てた相棒と集めたカードも、そのまま続きから</li></ul>" + btn("life", L, "買い切り " + yen(L.price) + "の支払い画面へ") + "</div>";
     if (M) h += '<div class="sp-plan sub"><h3>月額（全時代）</h3><p class="sp-price">' + yen(M.price) + "<small>（税込・1か月ごと）</small></p><ul><li>入試やテストの前など、短い間だけ使いたい方に</li><li>月初からではなく、申し込んだ日から1か月ごとです（1月15日に申し込むと、次は2月15日）</li><li>解約するまで、自動で更新されます</li><li>解約は、ホームの「月額の解約・カードの変更」から、いつでもできます</li></ul>" + btn("month", M, "月額 " + yen(M.price) + "の支払い画面へ") + "</div>";
-    if (O.length) h += '<details class="sp-plan sub sp-ones"' + (pick ? " open" : "") + "><summary>1つの時代だけ買う（" + range(O) + "・買い切り）</summary><p class=\"small\" style=\"margin:4px 0 8px\">苦手な時代だけを、期限なしで使えます。値段は、ドリルの問題数でちがいます。" +
+    if (O.length) h += '<details class="sp-plan sub sp-ones"' + (pick ? " open" : "") + "><summary>1つの時代だけ買う（" + range(O) + "・買い切り）</summary><p class=\"small\" style=\"margin:4px 0 8px\">苦手な時代だけを、期限なしで使えます。値段は、時代ごとの問題数でちがいます。" +
       (L ? many(L.price) + "あとから全時代を申し込んでも、ばら売りで払った分は引かれません。" : "") + "</p>" + O.map(function (x) {
-        return '<div class="sp-one' + (x[0] === pick ? " on" : "") + '" id="one-' + x[0] + '"><b>' + esc(x[1]) + (x[2].count ? '<br><span class="small" style="font-weight:500">ドリル約' + Math.floor(x[2].count / 10) * 10 + "問</span>" : "") + "</b>" +
+        return '<div class="sp-one' + (x[0] === pick ? " on" : "") + '" id="one-' + x[0] + '"><b>' + esc(x[1]) + (x[2].count ? '<br><span class="small" style="font-weight:500">問題 約' + Math.floor(x[2].count / 10) * 10 + "問</span>" : "") + "</b>" +
           (login ? x[2].url ? '<a class="sp-btn sub" data-checkout="' + x[0] + '" href="' + esc(x[2].url) + '">' + yen(x[2].price) + "で買う</a>" : '<span class="small">' + yen(x[2].price) + "（準備中）</span>" : "<span>" + yen(x[2].price) + "</span>") + "</div>";
       }).join("") + "</details>";
     if (login) h += '<p class="small" style="margin:14px 0 0">割引コードをお持ちの方は、次の支払い画面の「プロモーションコードを追加」に入れてください。</p><label class="sp-ok"><input type="checkbox" id="spok"><span>保護者（または18歳以上）です。下の「お申し込みの前に」を読みました</span></label><p class="small" id="spmsg" aria-live="polite" style="margin:6px 0 0;color:#c8463a;font-weight:700"></p>';
     h += '<h2 style="margin-top:22px">お申し込みの前に</h2><dl class="sp-law">' +
-      row("使えるもの", "公開中の全時代のドリル・相談役・ゲームと、単語帳。" + (O.length ? "1つの時代だけ買う場合は、その時代の分。" : "") + "1つのGoogleアカウントで、同時に2台の端末まで。") +
+      row("使えるもの", "公開中の全時代の問題・相談役・ゲームと、単語帳。" + (O.length ? "1つの時代だけ買う場合は、その時代の分。" : "") + "1つのGoogleアカウントで、同時に2台の端末まで。") +
       row("使えるようになる時期", "お支払いの確認後すぐ（長くて10分ほど）。" + (login ? "いまログインしている " + esc((HANBAI.user() || {}).email || "") + " で使えるようになります。" : "")) +
       row("お支払いの時期", [L || O.length ? "買い切り：お申し込みのとき1回だけ。" : "", M ? "月額：1回目はお申し込みのとき、2回目からは、申し込んだ日から1か月ごとに自動で（1月15日に申し込むと、次は2月15日。31日など、その日がない月は月末）。" : ""].filter(String).join("<br>")) +
       (M ? row("月額の期間と解約", "解約するまで続きます（12か月続けた場合の目安は" + yen(M.price * 12) + "）。次の更新日の前に解約すれば、次のお支払いはありません。解約のあとも、お支払い済みの期間の終わりまで使えます。日割りの返金はありません。") : "") +
