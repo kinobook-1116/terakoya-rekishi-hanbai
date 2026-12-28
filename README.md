@@ -246,7 +246,7 @@ python3 tools/refresh.py ../rekishi-game <出す先のフォルダ>
 ## 検索に正しく出す（2026-12-28 木野さん）
 
 - sitemap.xml に載せるのは公開ページの6つだけ（ホーム・hajimete・sensei・kiyaku・privacy・tokushoho）。それぞれの canonical は自分のURL（ホームは index.html を付けない）。公開ページを足したら、sitemap.xml と canonical も足す
-- robots.txt に書くのは Sitemap の行だけ。content-signal の部分は Cloudflare が前に足すので、ここには書かない
+- robots.txt は、Cloudflare が自動で出していた content-signal の記載（コメント）と Sitemap の行。自前の robots.txt を置くと Cloudflare は記載を足さないので、原文をそのまま写してある。消さない
 - ゲーム館（rekishi-game）は全ページ noindex。画面を書き出すとき、その印は tools/common.py の icons() で消す
 
 ## まだのこと
