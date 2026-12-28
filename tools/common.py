@@ -27,4 +27,5 @@ ICON_HEAD = """<link rel="icon" href="favicon.ico" sizes="48x48">
 def icons(head):
     """ゲーム館の <head> のアイコンの行を、販売版のアイコンと、リンクを貼ったときに出る絵と名前に替える"""
     assert head.count(ICON_OLD) == 1, "アイコンの行が変わった？"
+    head = head.replace('<meta name="robots" content="noindex">', "")  # ゲーム館だけの「検索に出さない」の印は持ちこまない
     return head.replace(ICON_OLD, ICON_HEAD)

@@ -243,6 +243,12 @@ python3 tools/refresh.py ../rekishi-game <出す先のフォルダ>
 - お客さんに見える文では「問題」「各時代の問題」と書く。記録と問題データの題（「飛鳥 分野別ドリル」）は、文字をさがして置きかえている所が多いので変えない。単語帳の出どころは、出すときだけ「飛鳥時代」にする
 - 管理人の画面とスプレッドシートの「ドリル」はそのまま
 
+## 検索に正しく出す（2026-12-28 木野さん）
+
+- sitemap.xml に載せるのは公開ページの6つだけ（ホーム・hajimete・sensei・kiyaku・privacy・tokushoho）。それぞれの canonical は自分のURL（ホームは index.html を付けない）。公開ページを足したら、sitemap.xml と canonical も足す
+- robots.txt に書くのは Sitemap の行だけ。content-signal の部分は Cloudflare が前に足すので、ここには書かない
+- ゲーム館（rekishi-game）は全ページ noindex。画面を書き出すとき、その印は tools/common.py の icons() で消す
+
 ## まだのこと
 
 - Stripe のアカウント作成（「売り始める手順」）。売り出す日を決める
