@@ -11,6 +11,7 @@
   function fullDay(d) { return +d.split("-")[0] + "年" + day(d); }
   var css = ".sp-bar{border-radius:14px;padding:12px 14px;background:#e1f3e8;border:2px solid #bfe3cc}.sp-bar.soon{background:#fff8e1;border-color:#f0d58a}.sp-bar b{font-weight:800}" +
     ".sp-bar p{margin:0}.sp-bar .small{margin-top:4px}" +
+    ".sp-camp{margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff;border:2px solid #e58aa0}.sp-plan.camp{border:3px solid #d4607c;background:#fff7f9}.sp-tag.camp{background:#c23f60}" +
     ".sp-end{display:flex;gap:14px;align-items:center}.sp-end img{width:92px;height:auto;flex:none}" +
     ".sp-btn{display:inline-block;margin-top:10px;background:#1d3557;color:#fff;border:0;border-radius:12px;padding:12px 20px;font-size:16px;font-weight:800;line-height:1.4;text-decoration:none;cursor:pointer}" +
     ".sp-btn.sub{background:#fff;color:#1d3557;border:2px solid #1d3557}.sp-btn[aria-disabled=true]{opacity:.4;cursor:default}" +
@@ -24,6 +25,9 @@
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
   function plans() { return info && info.shop && info.shop.plans || {}; }
+  /* 受験応援プラン（40日・1回払い）。GAS が、申し込める日だけ値段をよこす。もう使っている人・月額の人には出さない */
+  function camp() { var D = plans().days, p = state(); return D && ["none", "ended", "trial", "some"].indexOf(HANBAI.loggedIn() ? p.kind : "none") >= 0 ? D : null; }
+  function campBar() { var D = camp(); return D ? '<div class="sp-camp"><p><b>🌸 受験応援プラン：全時代が' + D.days + "日間 " + yen(D.price) + '</b></p><p class="small">1回払いで、自動更新はありません。' + (D.until ? "お申し込みは" + day(D.until) + "まで。" : "") + '<a href="#plan">くわしく（おうちの人へ）</a></p></div>' : ""; }
   function state() { return info && info.plan || { kind: "none" }; }
   /* ばら売りで買える時代（もう持っている時代は出さない）。[[id, 名前, {price,count,url}]…] */
   function ones() { var o = info && info.shop && info.shop.one || {}, mine = state().eras || []; return (typeof ERAS === "undefined" ? [] : ERAS).filter(function (e) { return o[e[0]] && mine.indexOf(e[0]) < 0; }).map(function (e) { return [e[0], e[1], o[e[0]]]; }); }
@@ -58,16 +62,16 @@
     } else if (p.kind === "ended") {
       var m = mine(), who = m.name ? "相棒の「" + esc(m.name) + "」" : m.img ? "相棒" : "", keep = [who, m.cards ? "お宝カード" + m.cards + "種類" : ""].filter(String).join("と、");
       soon = true;
-      h = '<div class="sp-end">' + (m.img ? '<img src="' + esc(m.img) + '" alt="">' : "") + "<div><p><b>" + (p.was === "trial" ? "無料のお試しは" + day(p.until) + "で終わりました" : "月額のご利用は" + day(p.until) + "で終わりました") + "</b></p><p class=\"small\">" +
+      h = '<div class="sp-end">' + (m.img ? '<img src="' + esc(m.img) + '" alt="">' : "") + "<div><p><b>" + (p.was === "trial" ? "無料のお試しは" + day(p.until) + "で終わりました" : p.was === "days" ? "受験応援プランは" + day(p.until) + "で終わりました" : "月額のご利用は" + day(p.until) + "で終わりました") + "</b></p><p class=\"small\">" +
         (keep ? keep + "は、消えずに待っています。申し込むと、続きから遊べます。" : "これまでの記録は残っています。申し込むと、続きから遊べます。") + (p.state === "failed" ? "引き落としができなかったため止まっています。" + portal("カードを変更する") : "") + "</p>" + more + "</div></div>";
     } else if (p.kind === "month") {
       soon = p.state === "failed";
       h = p.state === "failed" ? "<p><b>⚠️ 月額の引き落としができませんでした</b></p><p class=\"small\">" + day(p.until) + "までは、このまま使えます。おうちの人に、カードを確かめてもらってください。</p>" + portal("月額の解約・カードの変更", "sp-btn")
         : "<p><b>月額で利用中</b>（" + (p.state === "canceled" ? "解約済み。" + day(p.until) + "まで使えます" : "次の更新日 " + day(p.until)) + "）</p><p class=\"small\">" + portal("月額の解約・カードの変更") + (plans().life ? '　<a href="#plan">買い切りにかえる</a>' : "") + "</p>";
-    } else if (p.kind === "pass" && p.until) h = "<p><b>" + fullDay(p.until) + "まで使えます</b></p><p class=\"small\"><a href=\"#plan\">そのあとも使うには（おうちの人へ）</a></p>";
+    } else if (p.kind === "pass" && p.until) h = "<p><b>" + (p.days ? "🌸 受験応援プラン：" : "") + fullDay(p.until) + "まで使えます</b></p><p class=\"small\"><a href=\"#plan\">そのあとも使うには（おうちの人へ）</a></p>";
     else if (p.kind === "some") h = '<p class="small" style="margin:0">他の時代も遊ぶには　<a href="#plan">申し込みのご案内（おうちの人へ）</a></p>';
     else { el.hidden = true; return; } // 買い切り・期限なし
-    el.hidden = false; el.innerHTML = '<div class="sp-bar' + (soon ? " soon" : "") + '">' + h + "</div>";
+    el.hidden = false; el.innerHTML = '<div class="sp-bar' + (soon ? " soon" : "") + '">' + h + campBar() + "</div>";
   }
   /* 無料お試しの長さ。お試しがないときは空 */
   function weeks() { var n = info.shop.trialDays; return !n ? "" : n % 7 ? n + "日間" : n / 7 + "週間"; }
@@ -75,17 +79,20 @@
   /* 申し込みの画面 */
   function page() {
     var el = $("planview"); if (!el) return;
-    var ps = plans(), L = ps.life, M = ps.month, p = state(), login = HANBAI.loggedIn();
+    var ps = plans(), L = ps.life, M = ps.month, D = camp(), p = state(), login = HANBAI.loggedIn();
     var h = '<p style="margin:0 0 6px"><a href="#home" class="small">← ホーム</a></p><h2>おうちの人へ：申し込みのご案内</h2>';
     if (!info) { el.innerHTML = h + (asked ? '<p class="small">読みこめませんでした。時間をおいて、開き直してください。</p>' : '<p class="small">読みこんでいます…</p>'); return; }
     var O = p.kind === "month" ? [] : ones(), pick = (location.hash.match(/^#plan-([a-z0-9]+)$/) || [])[1];
-    if (!L && !M && !O.length) { el.innerHTML = h + '<p class="small">ただいま準備中です。</p>'; return; }
+    if (!L && !M && !D && !O.length) { el.innerHTML = h + '<p class="small">ただいま準備中です。</p>'; return; }
     if (p.kind === "life" || (p.kind === "pass" && !p.until)) { el.innerHTML = h + "<p>全時代を使えるようになっています。申し込みはいりません。</p>"; return; }
     if (p.kind === "month") M = null; // 二重に申し込まない
     if (p.kind === "trial") h += '<p class="small">無料のお試しは' + fullDay(p.until) + "までです。申し込まなければ自動で止まり、料金はかかりません。いま申し込むと、お試しの残りを待たずに、有料の利用が始まります。</p>";
     else if (!login) h += '<p class="small">' + (weeks() ? "はじめの" + weeks() + "は、カードの登録なしで全時代を無料で使えます。まずはお試しください。" : "") + "申し込みは、お子さんが使うGoogleアカウントでログインしてからできます。</p>";
     else if (p.kind === "ended") h += '<p class="small">相棒・コイン・お宝カード・復習の記録は、そのまま残っています。申し込むと、続きから使えます。</p>';
     if (p.kind === "month") h += '<p class="small">いまは月額で利用中です。買い切りにすると、月額は自動で解約され、次の引き落としはありません（すでにお支払い済みの分は、返金がありません）。</p>';
+    if (p.kind === "pass" && p.days) h += '<p class="small">いまは受験応援プランで、' + fullDay(p.until) + "まで全時代を使えます。自動更新はありません。続けて使いたいときは、終わるころに申し込むと、期間が重なりません。</p>";
+    if (D) h += '<div class="sp-plan camp"><h3>🌸 受験応援プラン（全時代・' + D.days + "日間）" + (D.until ? '<span class="sp-tag camp">' + day(D.until) + "まで受付</span>" : "") + '</h3><p class="sp-price">' + yen(D.price) + "<small>（税込・1回だけ）</small></p>" +
+      "<ul><li>きょう申し込むと、<b>" + fullDay(D.end) + "まで</b>使えます</li><li>期間が終わると自動で止まります。自動更新も、解約の手続きもありません</li><li>育てた相棒と集めたカードの記録は、終わったあとも残ります</li>" + (L ? "<li>受験のあとも使うなら、期限のない買い切り（" + yen(L.price) + "）をどうぞ。あとから買い切りにしても、このプランの分は引かれません</li>" : "") + "</ul>" + btn("days", D, "受験応援プラン " + yen(D.price) + "の支払い画面へ") + "</div>";
     var kinen = L && L.next && L.next.price > L.price;
     if (L) h += '<div class="sp-plan best"><h3>全時代の買い切り ' + (M ? '<span class="sp-tag">おすすめ</span>' : "") + (kinen ? '<span class="sp-tag kinen">公開記念</span>' : "") + '</h3><p class="sp-price">' + yen(L.price) + "<small>（税込・1回だけ）</small></p>" +
       (kinen ? '<p style="margin:0;font-weight:700">' + fullDay(L.until) + "まで。" + day(L.next.from) + "からは" + yen(L.next.price) + "になります。</p>" : "") +
@@ -100,7 +107,8 @@
     h += '<h2 style="margin-top:22px">お申し込みの前に</h2><dl class="sp-law">' +
       row("使えるもの", "公開中の全時代の問題・相談役・ゲームと、単語帳。" + (O.length ? "1つの時代だけ買う場合は、その時代の分。" : "") + "1つのGoogleアカウントで、同時に2台の端末まで。") +
       row("使えるようになる時期", "お支払いの確認後すぐ（長くて10分ほど）。" + (login ? "いまログインしている " + esc((HANBAI.user() || {}).email || "") + " で使えるようになります。" : "")) +
-      row("お支払いの時期", [L || O.length ? "買い切り：お申し込みのとき1回だけ。" : "", M ? "月額：1回目はお申し込みのとき、2回目からは、申し込んだ日から1か月ごとに自動で（1月15日に申し込むと、次は2月15日。31日など、その日がない月は月末）。" : ""].filter(String).join("<br>")) +
+      row("お支払いの時期", [D ? "受験応援プラン：お申し込みのとき1回だけ。" : "", L || O.length ? "買い切り：お申し込みのとき1回だけ。" : "", M ? "月額：1回目はお申し込みのとき、2回目からは、申し込んだ日から1か月ごとに自動で（1月15日に申し込むと、次は2月15日。31日など、その日がない月は月末）。" : ""].filter(String).join("<br>")) +
+      (D ? row("受験応援プランの期間", "お申し込みの日のあと" + D.days + "日間（きょうなら" + fullDay(D.end) + "まで）。期間が終わると自動で止まるので、解約の手続きはいりません。途中でやめても、日割りの返金はありません。" + (D.until ? "お申し込みの受付は" + fullDay(D.until) + "までです。" : "")) : "") +
       (M ? row("月額の期間と解約", "解約するまで続きます（12か月続けた場合の目安は" + yen(M.price * 12) + "）。次の更新日の前に解約すれば、次のお支払いはありません。解約のあとも、お支払い済みの期間の終わりまで使えます。日割りの返金はありません。") : "") +
       (L || O.length ? row("買い切りの期限", "サービスを提供しているあいだは、ずっと使えます。") : "") +
       row("返金", (!weeks() ? "無料の「天下統一の相談役」で、お使いの端末で動くことを確かめてから、お申し込みください。" : login && p.kind !== "trial" && p.kind !== "ended" ? "" : weeks() + "の無料期間で十分にお試しの上、お申し込みください。") + "お客様のご都合による返金は、理由にかかわらずお受けしません。アプリに不具合があって使えないときは、まず修正します。こちらの原因で使えず、直すこともできないときに限り、法律にしたがって返金などの対応をします。") +
@@ -138,8 +146,8 @@
     (function ask() {
       setTimeout(function () {
         HANBAI.call("paid").catch(function () { return null; }).then(function (j) {
-          var p = j && j.ok && j.plan, ok = p && info && (one ? p.kind === "life" || (p.eras || []).indexOf(one) >= 0 : p.kind === "life" || p.kind === "month" && !(info && info.plan && info.plan.kind === "month"));
-          if (ok) { waiting = false; if (window.refresh) window.refresh(); if (location.hash === here) show("🎉 使えるようになりました", one ? "「" + esc((ERAS.filter(function (e) { return e[0] === one; })[0] || ["", ""])[1]) + "」を、期限なしで使えます。相棒とカードも、そのまま続きからです。" : p.kind === "life" ? "全時代を、期限なしで使えます。相棒とカードも、そのまま続きからです。" : "全時代を使えます。次の更新日は" + day(p.until) + "です。解約は、ホームの「月額の解約・カードの変更」から、いつでもできます。"); return; }
+          var p = j && j.ok && j.plan, days = one === "days", ok = p && info && (days ? p.kind === "pass" && p.days : one ? p.kind === "life" || (p.eras || []).indexOf(one) >= 0 : p.kind === "life" || p.kind === "month" && !(info && info.plan && info.plan.kind === "month"));
+          if (ok) { waiting = false; if (window.refresh) window.refresh(); if (location.hash === here) show("🎉 使えるようになりました", days ? "全時代を、" + fullDay(p.until) + "まで使えます。自動更新はありません。相棒とカードも、そのまま続きからです。" : one ? "「" + esc((ERAS.filter(function (e) { return e[0] === one; })[0] || ["", ""])[1]) + "」を、期限なしで使えます。相棒とカードも、そのまま続きからです。" : p.kind === "life" ? "全時代を、期限なしで使えます。相棒とカードも、そのまま続きからです。" : "全時代を使えます。次の更新日は" + day(p.until) + "です。解約は、ホームの「月額の解約・カードの変更」から、いつでもできます。"); return; }
           if (++n < gaps.length) return ask();
           waiting = false; if (location.hash === here) show("お申し込みありがとうございます", "お支払いの確認ができると、自動で使えるようになります（長くて10分ほど）。コンビニ払いなどは、お支払いがすんでからになります。ホームを開き直してみてください。");
         });

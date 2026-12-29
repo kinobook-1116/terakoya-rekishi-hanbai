@@ -4,9 +4,19 @@
    - 出す：新しい問題やゲーム、メンテナンス・不具合、料金のこと、みんながつまずく使い方。出さない：小さな文言や見た目の直し
    - id はほかと重ならない名前（読んだかどうかの印に使う。あとで変えると、また「新着」が付く）
    - title は [ひとかたまりの言葉, …]（せまい画面では、このかたまりの間で行が変わる）
+   - from・until（なくてもよい）：この日から・この日まで（日本時間）だけ出す
    - body は HTML。go は [ボタンの文字, 行き先]（なくてもよい）。行き先が #tangochou なら単語帳を開く */
 (function () {
   var NEWS = [
+    {
+      id: "juken-40", date: "2026-12-30", from: "2026-12-30", until: "2027-01-03",
+      title: ["🌸 受験応援プラン", "全時代が40日間500円", "（1月3日まで受付）"],
+      body: "<p>入試本番までの追いこみに、全時代の問題・相談役・ゲームを40日間使えるプランです。</p>" +
+        "<ul><li>500円（税込）の1回払い。自動更新はなく、期間が終わると自動で止まります</li><li>いつ申し込んでも、申し込んだ日のあと40日間使えます</li><li>受付は、12月30日から1月3日までです</li></ul>" +
+        "<p>12月29日までに月額を申し込んだ方は、次のお支払いを2月10日まで延ばします。手続きはいりません。</p>" +
+        "<p>お申し込みは、おうちの人といっしょに見てください。</p>",
+      go: ["おうちの人へ：申し込みのご案内", "#plan"]
+    },
     {
       id: "coin-kottouya", date: "2026-12-27",
       title: ["コインがたまったら「<ruby>骨<rt>こっ</rt></ruby><ruby>董<rt>とう</rt></ruby>屋」へ！", "お宝カードが買えます"],
@@ -33,6 +43,9 @@
     }
   ];
 
+  var TODAY = new Date(Date.now() + 324e5).toISOString().slice(0, 10); /* 日本時間のきょう */
+  NEWS = NEWS.filter(function (n) { return !(n.from > TODAY) && !(n.until < TODAY); });
+
   var KEY = "hanbai-news"; /* 読んだお知らせの id。端末ごと（クラウドには送らない） */
   function seen() { try { return JSON.parse(localStorage.getItem(KEY) || "[]") || []; } catch (e) { return []; } }
   function isNew(n) { return seen().indexOf(n.id) < 0; }
@@ -42,7 +55,7 @@
   var css = ".nw-line{position:relative;display:flex;align-items:center;gap:10px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:18px;text-decoration:none;color:inherit;font-size:15px;font-weight:700;line-height:1.5}" +
     ".nw-line[hidden]{display:none}.nw-t{flex:1;min-width:0}.nw-t span,.nw-i h3 span{display:inline-block}.nw-go{color:var(--sub);font-size:13px;font-weight:500;white-space:nowrap}" +
     ".nw-line .nw-new{position:absolute;top:-10px;right:12px}.nw-new{background:#1d3557;color:#fff;border-radius:99px;padding:2px 8px;font-size:12px;font-weight:800;white-space:nowrap}@media(max-width:560px){.nw-go span{display:none}}" +
-    ".nw-i{border-top:1px solid var(--line);padding:14px 0}.nw-i summary{cursor:pointer;list-style:none;position:relative;padding-right:26px}.nw-i summary::-webkit-details-marker{display:none}.nw-i summary::after{content:\"▼\";position:absolute;right:2px;top:50%;margin-top:-8px;font-size:13px;line-height:1;color:var(--sub)}.nw-i[open] summary::after{content:\"▲\"}.nw-i h3{font-size:17px;line-height:1.5;margin:0}.nw-i[open] h3{margin-bottom:8px}.nw-i p{margin:0 0 10px}.nw-i ol{margin:0 0 10px;padding-left:1.5em}.nw-i li{margin:4px 0}";
+    ".nw-i{border-top:1px solid var(--line);padding:14px 0}.nw-i summary{cursor:pointer;list-style:none;position:relative;padding-right:26px}.nw-i summary::-webkit-details-marker{display:none}.nw-i summary::after{content:\"▼\";position:absolute;right:2px;top:50%;margin-top:-8px;font-size:13px;line-height:1;color:var(--sub)}.nw-i[open] summary::after{content:\"▲\"}.nw-i h3{font-size:17px;line-height:1.5;margin:0}.nw-i[open] h3{margin-bottom:8px}.nw-i p{margin:0 0 10px}.nw-i ol,.nw-i ul{margin:0 0 10px;padding-left:1.5em}.nw-i li{margin:4px 0}";
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
   function top() { return NEWS.filter(isNew)[0] || NEWS[0]; }

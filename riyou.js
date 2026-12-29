@@ -48,7 +48,7 @@
   function sales() {
     var s = data.sales || { err: 1 }, h = '<h3 style="margin-top:10px">💰 売り上げ</h3>';
     if (s.err) return h + '<p class="small">' + (s.err === "nokey" ? "Stripe の鍵がまだ入っていません。" : "Stripe から読みこめませんでした。時間をおいて、もう一度開いてください。") + "</p>";
-    return h + (s.test ? '<p class="small">いまはテスト用の鍵の数字です。</p>' : "") + '<div class="ry-n two"><div>きょう<b>' + yen(s.day) + "</b></div><div>今月<b>" + yen(s.month) + '</b></div></div><div class="ry-n" style="margin-top:8px"><div>買い切り<b>' + s.life + "人</b></div><div>1時代<b>" + s.one + "件</b></div><div>月額<b>" + s.sub + "人</b></div><div>月額の解約<b>" + s.stop + "人</b></div></div>" +
+    return h + (s.test ? '<p class="small">いまはテスト用の鍵の数字です。</p>' : "") + '<div class="ry-n two"><div>きょう<b>' + yen(s.day) + "</b></div><div>今月<b>" + yen(s.month) + '</b></div></div><div class="ry-n" style="margin-top:8px"><div>買い切り<b>' + s.life + "人</b></div><div>1時代<b>" + s.one + "件</b></div>" + (s.days ? "<div>40日プラン<b>" + s.days + "人</b></div>" : "") + "<div>月額<b>" + s.sub + "人</b></div><div>月額の解約<b>" + s.stop + "人</b></div></div>" +
       '<p class="small" style="margin:6px 0 0">Stripe の手数料と返金は引いていません。' + (s.renew ? "月額の2回目からの分（今月 " + yen(s.renew) + "）は、割引前の値段で足しています。" : "") + (s.free ? "割引で0円の申し込みが、ほかに" + s.free + "件あります。" : "") + "</p>";
   }
   /* 前の段から何%が進んだか */
