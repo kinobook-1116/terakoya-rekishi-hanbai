@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>寺子屋クエスト｜「なぜ？」がつながる、中学受験の歴史学習アプリ</title>
+<meta name="description" content="入試問題を10年作ってきた社会科教師の、中学受験の歴史学習アプリです。用語だけでなく、理由のつながりまで解説します。関所の問題を、ログインなしでためせます。">
+<link rel="canonical" href="https://terakoya-quest.com/shoukai.html">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-512.png" sizes="512x512" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:site_name" content="寺子屋クエスト">
+<meta property="og:title" content="寺子屋クエスト｜「なぜ？」がつながる、中学受験の歴史学習アプリ">
+<meta property="og:description" content="入試問題を、10年作ってきました。見てるのは、理由がつながってるか。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://terakoya-quest.com/shoukai.html">
+<meta property="og:image" content="https://terakoya-quest.com/img/lp/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&family=Shippori+Mincho+B1:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1d3557;--bg:#fbf5e9;--paper:#fffdf7;--ink:#2b2622;--sub:#6d6259;--line:#e6dccb;--gold:#f5d77a;--green:#2f8f5b;--ok:#d3281f;--ng:#66666c}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 "M PLUS 1p","Hiragino Sans",sans-serif;overflow-x:clip;word-break:auto-phrase;line-break:strict}
+h1,h2{font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;font-weight:800;margin:0;text-wrap:balance}
+h2{font-size:clamp(27px,4.4vw,42px);line-height:1.4}
+h3{font-size:20px;line-height:1.5;margin:0 0 4px;font-weight:800}
+p{margin:0}img{max-width:100%;height:auto;display:block}a{color:var(--navy)}
+:focus-visible{outline:3px solid #e0a52c;outline-offset:3px}
+.band{padding:clamp(56px,8vw,104px) max(20px,5vw)}.in{max-width:1080px;margin:0 auto}
+.lead{margin-top:16px;max-width:36em}.small{font-size:14px;color:var(--sub);line-height:1.7}
+.btn{display:inline-block;background:var(--gold);color:var(--ink);font-weight:800;text-decoration:none;border-radius:14px;padding:14px 24px;line-height:1.5;text-align:center;border:0;font-family:inherit;font-size:17px;cursor:pointer}
+.btn.navy{background:var(--navy);color:#fff}.btn.line{background:none;color:#fff;box-shadow:inset 0 0 0 2px #ffffff90}
+/* はじめの画面 */
+.top{background:linear-gradient(#1d3557 45%,#48688f);color:#fff;position:relative;overflow:hidden}
+.top .bar{max-width:calc(1080px + 10vw);margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px max(20px,5vw)}
+.top .bar b{font:800 20px "Shippori Mincho B1",serif}.top .bar a{color:#fff;font-size:15px;font-weight:700;padding:8px 0}
+.top .say{padding:clamp(22px,4vw,48px) max(20px,5vw) 0}
+.top h1{line-height:1.45;font-size:clamp(28px,5.6vw,68px)}
+.top h1 span{display:block}.top h1 .s{font-size:.56em;line-height:1.7}.top h1 .s+.s{margin-bottom:.35em}
+h1 i,h2 i{font-style:normal;display:inline-block}
+.top .lead{font-size:17px}.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.scene{position:relative;height:clamp(210px,23vw,300px);margin-top:8px}
+@media(min-width:900px){.top .say{padding-top:12px;position:relative;z-index:1}.top .lead{max-width:none}.top .go{margin-top:20px}.scene{margin-top:-72px}}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.gyoretsu{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;align-items:flex-end;gap:clamp(4px,2vw,30px);padding:0 12px}
+.gyoretsu img{height:clamp(92px,12vw,150px);width:auto;flex:none}
+/* ためす */
+.try{display:grid;grid-template-columns:5fr 6fr;gap:clamp(28px,5vw,64px);align-items:start}
+.naze{font:800 clamp(19px,min(5.4vw,2.4vw + 11px),30px)/1.7 "Shippori Mincho B1",serif;margin-top:20px}
+.naze b{color:var(--ok);font-size:1.5em;line-height:1.4}
+.q{background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:22px 20px;box-shadow:0 6px 0 #eadfcb}
+.q+.q{margin-top:26px}.q[hidden]{display:none}
+.q .era{font-size:14px;font-weight:700;color:var(--sub)}.q .t{font-size:19px;font-weight:800;line-height:1.65;margin:2px 0 8px}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;font-family:inherit;font-size:16px;font-weight:700;line-height:1.6;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 #eadfcb}
+.opt:disabled{cursor:default}.opt .mk{flex:none;width:28px;height:28px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:800;line-height:1}
+.opt.ok{background:#fdebe7;border-color:var(--ok)}.opt.ng{background:#e3e3e6;border-color:var(--ng)}
+.opt.ok .mk{background:none;border:5px solid var(--ok);font-size:0}.opt.ng .mk{background:var(--ng);color:#fff}
+.hito{margin-top:14px;padding:12px 14px;border-radius:14px;background:#e3e3e6;border:2px solid var(--ng);font-weight:700}
+.kai{margin-top:16px;padding:14px;border-radius:14px;background:#e1f3e8;border:2px solid var(--green)}.kai strong{display:block;font-size:18px}
+mark{background:linear-gradient(transparent 45%,#ffe45c 45%);color:inherit;font-weight:700;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px;line-height:1.6;background:#fff}th,td{border:1px solid #d9cbb0;padding:6px 9px;text-align:left}th{background:#f3ead8}td:first-child,th:first-child{white-space:nowrap}
+rt{font-size:.5em}.q .btn{width:100%;margin-top:16px}
+/* 相談役 */
+.soudan{background:var(--navy);color:#fff}.soudan .in{display:grid;grid-template-columns:6fr 4fr;gap:clamp(28px,6vw,80px);align-items:center}
+.phone{border:9px solid #101d31;border-radius:38px;overflow:hidden;max-width:330px;margin:0 auto;box-shadow:0 18px 40px #0006}
+.hito3{display:flex;gap:14px;margin:24px 0 0;padding:0;list-style:none}.hito3 li{text-align:center;font-size:14px;font-weight:700}.hito3 img{width:84px;height:84px;border-radius:50%;background:#fff;margin-bottom:4px}
+/* ごほうび */
+.cards{display:flex;gap:14px;overflow-x:auto;padding:30px max(20px,5vw) 16px;scrollbar-width:thin}.cards img{width:clamp(120px,14vw,168px);flex:none;border-radius:10px;box-shadow:0 6px 14px #0003}
+/* おうちの方へ */
+.list{display:grid;grid-template-columns:1fr 1fr;gap:0 clamp(28px,5vw,64px);margin-top:26px}.list div{border-top:2px solid var(--navy);padding:16px 0 26px}
+/* 作った人 */
+.hito1{background:#f0e2c4}.hito1 .in{max-width:780px}.hito1 p+p{margin-top:14px}
+/* 料金 */
+.price{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:30px}
+.price>div{background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:22px 20px}.price .best{border:3px solid #b8862b}
+.yen{font-weight:800;font-size:46px;line-height:1.25;margin:4px 0 8px;white-space:nowrap}.yen small{font-size:19px;margin-left:3px}.yen em{font:500 14px "M PLUS 1p",sans-serif;color:var(--sub);margin-left:8px}
+.end{background:var(--navy);color:#fff;text-align:center}.end .go{justify-content:center}.end .small{color:#dbe4ef;margin-top:16px}
+footer{padding:28px max(20px,5vw) 40px;text-align:center;font-size:14px;line-height:2.4}footer a{margin:0 8px;white-space:nowrap}
+@media(max-width:760px){.try,.soudan .in,.list{grid-template-columns:minmax(0,1fr)}.price{grid-template-columns:minmax(0,1fr)}.gyoretsu img:nth-child(n+5){display:none}.top .go .btn,.soudan .btn,.end .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="bar"><b>寺子屋クエスト</b><a href="index.html">アプリを開く</a></div>
+  <div class="say"><div class="in">
+    <h1><span class="s">入試問題を、10年作ってきました。</span><span class="s">「用語を覚えてるか」<i>なんて見てません。</i></span><span>見てるのは、</span><span>理由が<i>つながってるか。</i></span></h1>
+    <p class="lead">だから解説も、そこまで。社会科教師の僕が作った、中学受験の歴史学習アプリです。</p>
+    <div class="go"><a class="btn" href="#tameshi">関所の問題をためす</a><a class="btn line" href="index.html#era-azuchi">無料の相談役で遊ぶ</a></div>
+  </div></div>
+  <div class="scene">
+    <svg viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <circle cx="1140" cy="60" r="30" fill="#f5d77a"/>
+      <g transform="translate(650 0)"><path d="M-20 262C120 190 210 60 300 56s190 140 330 206Z" fill="#6f8fb0"/><path d="M241 88C262 66 282 56 300 56s42 14 64 38l-22-7-20 15-24-14-22 13-17-12Z" fill="#f6efe0"/></g>
+      <path d="M0 262C180 190 330 214 470 236S860 160 1200 226v60H0Z" fill="#5b7f6a"/><path d="M0 270C240 226 520 262 760 246s300-20 440-4v40H0Z" fill="#476a57"/>
+      <g transform="translate(345 96)"><path d="M12 142 26 100h108l14 42Z" fill="#8b7b68"/><path d="M30 100V72h100v28ZM50 56V34h60v22Z" fill="#fffdf7"/><path d="M12 78 38 52h84l26 26ZM36 38 58 14h44l22 24Z" fill="#17523a"/><path d="M68 78 80 62l12 16ZM70 38l10-13 10 13Z" fill="#fffdf7"/><path d="M72 142v-22a8 8 0 0 1 16 0v22Z" fill="#2a3a4e"/></g>
+      <rect y="262" width="1200" height="38" fill="#e6d9bf"/><path d="M0 262H1200" stroke="#d9a521" stroke-width="4"/>
+    </svg>
+    <div class="gyoretsu"><img src="img/buddy/hamster_2.webp" alt=""><img src="img/buddy/cat_4.webp" alt=""><img src="img/buddy/rabbit_3.webp" alt=""><img src="img/buddy/penguin_2.webp" alt=""><img src="img/buddy/polarbear_4.webp" alt=""><img src="img/buddy/chick_3.webp" alt=""><img src="img/buddy/mouse_2.webp" alt=""></div>
+  </div>
+</header>
+<main>
+<section class="band" id="tameshi"><div class="in try">
+  <div>
+    <h2>まず、<i>この「なぜ」を</i><i>解いてみてください。</i></h2>
+    <p class="naze">信長は、関所をなくしていった。<br>江戸幕府は、関所をきびしくした。<br><b>なぜ？</b></p>
+    <p class="lead">アプリに入っている本物の問題です。ログインはいりません。答えたあとの解説まで、読んでみてください。</p>
+  </div>
+  <div id="qs" aria-live="polite"><noscript>この問題は、JavaScriptを使える設定にすると出ます。</noscript></div>
+</div></section>
+
+<section class="band soudan"><div class="in">
+  <div>
+    <h2><i>武将の「相談役」に</i><i>なって、</i><i>次の一手を考える。</i></h2>
+    <p class="lead">「武田の騎馬隊は強い。どう戦おうか？」信長が、秀吉が、相談に来ます。その人の立場で考えるから、できごとの背景と結果がつながります。</p>
+    <ul class="hito3"><li><img src="img/kao/nobunaga.svg" alt="">織田信長</li><li><img src="img/kao/hideyoshi.svg" alt="">豊臣秀吉</li><li><img src="img/kao/ieyasu.svg" alt="">徳川家康</li></ul>
+    <p class="lead">相談役は、原始から戦後まで全22作。はじめの「天下統一の相談役」は、無料で最後まで遊べます。</p>
+    <div class="go"><a class="btn" href="index.html#era-azuchi">無料の相談役で遊ぶ</a></div>
+  </div>
+  <div class="phone"><img src="img/lp/soudan.webp" width="720" height="1415" alt="アプリの画面。織田信長が、武田勝頼とどう戦うかを相談している" loading="lazy"></div>
+</div></section>
+
+<section style="padding:clamp(56px,8vw,104px) 0"><div class="in" style="padding:0 max(20px,5vw);max-width:calc(1080px + 10vw)">
+  <h2>続けたくなる<i>ごほうびも、</i><i>歴史です。</i></h2>
+  <p class="lead">1回目で正解すると、コインがもらえます。集めたコインで、お宝カードをそろえていきます。相棒は、問題に答えるほど出世して、「寺子屋の子」から大老をめざします。</p>
+</div><div class="cards" tabindex="0" role="group" aria-label="お宝カードの例"></div></section>
+
+<section class="band hito1"><div class="in">
+  <h2>作った人</h2>
+  <p style="margin-top:18px">社会科の教師です。学校の入試問題を、10年間作っていました。</p>
+  <p>歴史が大好きなのに、なかなか点数に結びつかない。そんな我が家の娘のために作り始めたのが、このアプリです。</p>
+  <p>問題と解説はAIと一緒に作り、僕が全問を監修しています。力を入れたのは、解説です。「何が起きたか」で終わらせず、「なぜ起きたか」「それで何が変わったか」までわかるようにしました。</p>
+  <p><a href="https://note.com/kino_edu/n/n0fd346823157" target="_blank" rel="noopener">作った理由を、noteで読む</a></p>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>おうちの方へ</h2>
+  <div class="list">
+    <div><h3>お子さんのスマホは要りません</h3><p>パソコンやタブレットのブラウザで開くだけです。インストールも不要。もちろん、スマホでも使えます。</p></div>
+    <div><h3>広告は出しません</h3><p>コインやカードを、お金で売ることもありません。</p></div>
+    <div><h3>間違えた問題は「復習」に集まります</h3><p>正答率は、1回目で正解した割合です。本当に覚えたかどうかがわかります。</p></div>
+    <div><h3>おうちのどの端末でも、続きから</h3><p>同じGoogleアカウントでログインすれば、記録が引きつがれます。同時に使えるのは2台までです。</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="ryoukin" style="padding-top:0"><div class="in">
+  <h2>料金</h2>
+  <div class="price" id="price">
+    <div><h3>無料</h3><p class="yen">0<small>円</small></p><p>「天下統一の相談役」全17場面と、相棒・お宝カード。</p></div>
+    <div class="best"><h3>全時代の買い切り</h3><p id="life">原始から昭和まで、全14時代をずっと使えます。<br><a href="index.html#plan">今の料金を見る</a></p></div>
+    <div><h3>全時代の月額</h3><p id="month">短い間だけ使いたい方に。解約は、いつでもできます。<br><a href="index.html#plan">今の料金を見る</a></p></div>
+  </div>
+  <p class="small" style="margin-top:16px"><span id="one"></span>まずは無料の相談役で、お使いの端末で動くことを確かめてください。<a href="index.html#plan">申し込みのご案内</a></p>
+</div></section>
+
+<section class="band end"><div class="in">
+  <h2>最初の相談は、<br>桶狭間の戦いから。</h2>
+  <div class="go"><a class="btn" href="index.html#era-azuchi">無料の相談役で遊ぶ</a></div>
+  <p class="small">Googleアカウントでログインして始めます。保護者の方のアカウントでもかまいません。<span id="inapp" hidden><br>SNSのアプリの中ではログインできないため、SafariやChromeで開いてください。</span></p>
+</div></section>
+</main>
+<footer><a href="index.html">アプリのホーム</a><a href="hajimete.html">はじめての方へ</a><a href="sensei.html">学校や塾の先生へ</a><a href="kiyaku.html">利用規約</a><a href="privacy.html">プライバシーポリシー</a><a href="tokushoho.html">特定商取引法に基づく表記</a></footer>
+<script src="config.js"></script>
+<script>
+{
+/* ためせる2問。アプリの「時代をつなげて考えよう」（安土・桃山、江戸前期）と同じ文。アプリの方を直したら、ここも直す */
+const QS=[
+ {era:"安土・桃山",q:"戦国時代の関所を、織田信長がなくしていったのは何のため？1つえらぼう",
+  o:[["農民から武器を取りあげて、一揆を防ぐため","それは豊臣秀吉の刀狩の目的だよ。"],["人や物の行き来をさかんにして、商工業を発展させるため"],["田畑の広さを調べて、年貢を確実にとるため","それは豊臣秀吉の太閤検地の目的だよ。"],["キリスト教が、国内に広まるのを防ぐため","信長は、仏教勢力と対立したこともあって、キリスト教を保護したよ。"]],
+  e:"戦国時代の関所では、通るたびに<mark>通行料をとられた</mark>ので、商人が遠くまで物を運ぶと、その分だけ値段が高くなった。関所をなくし、<mark>楽市・楽座</mark>でだれでも商売ができるようにすると、城下町に人と物が集まる。信長はその<mark>豊かさを、天下統一の力にした</mark>。",
+  n:"では、江戸幕府は？ 次の問題へ"},
+ {era:"江戸前期",q:"江戸幕府が、大名の反乱を防ぐために、箱根などの関所で特にきびしく取りしまったことを表す言葉は？1つえらぼう",
+  o:[["五人組","五人組は、百姓や町人の近所どうしに、年貢や犯罪の責任をいっしょに負わせたしくみだよ。"],["参勤交代","参勤交代も大名をおさえるしくみだが、大名を1年おきに江戸と領地に住まわせる決まりだよ。"],["絵踏","絵踏は、キリスト教の信者を見つけるために、キリストやマリアの像をふませたことだよ。"],["入り<ruby>鉄砲<rt>てっぽう</rt></ruby>に<ruby>出女<rt>でおんな</rt></ruby>"]],
+  e:"「入り<ruby>鉄砲<rt>てっぽう</rt></ruby>」は江戸に持ちこまれる鉄砲、「<ruby>出女<rt>でおんな</rt></ruby>」は江戸から出ていく女性のこと。大名の妻子は<mark>人質として江戸に住まわされていた</mark>ので、領地へにげ帰れば、反乱の前ぶれかもしれない。だから関所で<mark>武器と人の出入りを見はった</mark>。戦国時代の関所とは、目的がちがう。<table><tr><th>時代</th><th>関所の目的</th></tr><tr><td>戦国</td><td>通行料をとる（信長がなくしていった）</td></tr><tr><td>江戸</td><td>武器と人の出入りを見はる</td></tr></table>"}
+];
+const box=document.getElementById("qs");
+box.innerHTML=QS.map((x,i)=>`<div class="q" id="q${i}"${i?" hidden":""}><p class="era">${x.era}</p><p class="t" tabindex="-1">${x.q}</p>${x.o.map((o,k)=>`<button type="button" class="opt" data-q="${i}" data-k="${k}"><span class="mk">${"アイウエ"[k]}</span><span>${o[0]}</span></button>`).join("")}<div class="fb"></div></div>`).join("");
+const miss=[0,0];
+box.addEventListener("click",ev=>{
+  const nx=ev.target.closest("[data-next]");
+  if(nx){ const c=document.getElementById("q1"); c.hidden=false; nx.remove(); c.scrollIntoView({block:"start"}); c.querySelector(".t").focus({preventScroll:true}); return; }
+  const b=ev.target.closest(".opt"); if(!b||b.disabled) return;
+  const i=+b.dataset.q, x=QS[i], c=document.getElementById("q"+i), fb=c.querySelector(".fb"), yo=x.o[b.dataset.k][1];
+  if(yo){ b.classList.add("ng"); b.disabled=true; b.querySelector(".mk").textContent="✕"; if(++miss[i]<2){ fb.innerHTML=`<div class="hito">${yo}<br>もう1回えらんでみよう！</div>`; return; } }
+  c.querySelectorAll(".opt").forEach((e,k)=>{ e.disabled=true; if(!x.o[k][1]) e.classList.add("ok"); });
+  fb.innerHTML=`<div class="kai">${yo?"":"<strong>⭕ 正解！</strong>"}${x.e}</div>`+(x.n?`<button type="button" class="btn navy" data-next>${x.n}</button>`:`<p style="margin-top:16px;font-weight:700">同じ「関所」でも、理由がわかると、2つの時代がつながります。</p><a class="btn navy" href="index.html#era-azuchi">無料の相談役で、続きを遊ぶ</a>`);
+});
+document.querySelector(".cards").innerHTML=[["002","縄文土器"],["011","金印"],["023","阿修羅像"],["032","鳥獣人物戯画"],["044","鹿苑寺金閣"],["053","安土城"],["074","葛飾北斎の浮世絵"],["082","黒船"],["087","蒸気機関車"],["108","太陽の塔"]].map(c=>`<img src="img/cards/${c[0]}.webp" width="360" height="498" alt="${c[1]}" loading="lazy">`).join("");
+
+/* 料金：値段と日付は書かない。スプレッドシートの「商品」から来るので、値上げの日にも直さなくてよい。
+   読めないときは「今の料金を見る」のまま。期間限定のプラン（受験応援プランなど）と割引コードは、ここには出さない */
+const yen=n=>String(+n).replace(/\B(?=(\d{3})+$)/g,","), day=(d,y)=>{const a=String(d).split("-").map(Number);return(y?a[0]+"年":"")+a[1]+"月"+a[2]+"日";};
+const big=(n,t)=>`<p class="yen">${yen(n)}<small>円</small><em>${t}</em></p>`;
+fetch(HANBAI_CFG.EXEC,{credentials:"omit"}).then(r=>r.json()).then(j=>{
+  const s=j&&j.shop; if(!s) return; const L=s.plans.life, M=s.plans.month, O=Object.values(s.one||{}).map(x=>+x.price);
+  const put=(id,h)=>{document.getElementById(id).outerHTML=h;};
+  if(L) put("life",big(L.price,"税込・1回だけ")+`<p>原始から昭和まで、全14時代をずっと使えます。</p>`+(L.next&&L.next.price>L.price?`<p class="small" style="margin-top:8px">公開記念の値段です。${day(L.next.from,1)}からは${yen(L.next.price)}円になります。</p>`:""));
+  if(M) put("month",big(M.price,"税込・1か月ごと")+`<p>短い間だけ使いたい方に。解約するまで自動で更新され、解約はいつでもできます。</p>`);
+  if(O.length){ const a=Math.min(...O), b=Math.max(...O); document.getElementById("one").textContent=`1つの時代だけの買い切り（${a===b?yen(a):yen(a)+"〜"+yen(b)}円）もあります。`; }
+}).catch(()=>{});
+if(/Barcelona|Instagram|\bFB[\w_]+\/|\bLine\/|Twitter|; wv\)/i.test(navigator.userAgent)) document.getElementById("inapp").hidden=false;
+}
+</script>
+</body>
+</html>

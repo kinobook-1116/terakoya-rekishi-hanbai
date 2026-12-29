@@ -234,6 +234,13 @@ python3 tools/refresh.py ../rekishi-game <出す先のフォルダ>
 - Google Cloud の「ブランディング」に、ホーム・プライバシーポリシー・利用規約のURLを入れる（木野さん。ドメインが決まってから）
 - 預かる情報・外部サービス・端末の台数・1日の上限・無料の範囲を変えたら、このページも直す
 
+## アプリの紹介ページ（shoukai.html、2026-12-29）
+
+- SNSやnoteから来た人に最初に見せるページ。いつでも使えるように、期間限定のプランと割引コードは書かない
+- 買い切り・月額・1時代の値段と値上げの日は、GAS（シート「商品」）から読む。読めないときは「今の料金を見る」のリンクだけ出る
+- ためせる2問は「時代をつなげて考えよう」（安土・桃山、江戸前期）の関所の問題と同じ文。アプリの方を直したら、ここも直す
+- 相談役の数（全22作）・場面の数（全17場面）が変わったら、ここも直す。貼ったときの絵は img/lp/ogp.png
+
 ## ホームのお知らせ（news.js、2026-12-27）
 
 - ホームに題を1本だけ出し、おすと #news で全部読める。まだ読んでいないもののうち一番上の1本に「新着」を付けて出し、読むと次の1本に変わる（端末ごと）
@@ -247,7 +254,7 @@ python3 tools/refresh.py ../rekishi-game <出す先のフォルダ>
 
 ## 検索に正しく出す（2026-12-28 木野さん）
 
-- sitemap.xml に載せるのは公開ページの6つだけ（ホーム・hajimete・sensei・kiyaku・privacy・tokushoho）。それぞれの canonical は自分のURL（ホームは index.html を付けない）。公開ページを足したら、sitemap.xml と canonical も足す
+- sitemap.xml に載せるのは公開ページの7つだけ（ホーム・shoukai・hajimete・sensei・kiyaku・privacy・tokushoho）。それぞれの canonical は自分のURL（ホームは index.html を付けない）。公開ページを足したら、sitemap.xml と canonical も足す
 - robots.txt は、Cloudflare が自動で出していた content-signal の記載（コメント）と Sitemap の行。自前の robots.txt を置くと Cloudflare は記載を足さないので、原文をそのまま写してある。消さない
 - ゲーム館（rekishi-game）は全ページ noindex。画面を書き出すとき、その印は tools/common.py の icons() で消す
 
