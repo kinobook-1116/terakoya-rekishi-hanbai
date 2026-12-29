@@ -189,7 +189,7 @@ box.addEventListener("click",ev=>{
   c.querySelectorAll(".opt").forEach((e,k)=>{ e.disabled=true; if(!x.o[k][1]) e.classList.add("ok"); });
   fb.innerHTML=`<div class="kai">${yo?"":"<strong>⭕ 正解！</strong>"}${x.e}</div>`+(x.n?`<button type="button" class="btn navy" data-next>${x.n}</button>`:`<p style="margin-top:16px;font-weight:700">同じ「関所」でも、理由がわかると、2つの時代がつながります。</p><a class="btn navy" href="index.html#era-azuchi">無料の相談役で、続きを遊ぶ</a>`);
 });
-document.querySelector(".cards").innerHTML=[["002","縄文土器"],["011","金印"],["023","阿修羅像"],["032","鳥獣人物戯画"],["044","鹿苑寺金閣"],["053","安土城"],["074","葛飾北斎の浮世絵"],["082","黒船"],["087","蒸気機関車"],["108","太陽の塔"]].map(c=>`<img src="img/cards/${c[0]}.webp" width="360" height="498" alt="${c[1]}" loading="lazy">`).join("");
+document.querySelector(".cards").innerHTML=[["002","縄文土器"],["011","金印"],["023","阿修羅像"],["032","平等院鳳凰堂"],["044","鹿苑寺金閣"],["053","安土城"],["074","葛飾北斎の浮世絵"],["082","黒船"],["087","蒸気機関車"],["108","太陽の塔"]].map(c=>`<img src="img/cards/${c[0]}.webp" width="360" height="498" alt="${c[1]}" loading="lazy">`).join("");
 
 /* 料金：値段と日付は書かない。スプレッドシートの「商品」から来るので、値上げの日にも直さなくてよい。
    読めないときは「今の料金を見る」のまま。期間限定のプラン（受験応援プランなど）と割引コードは、ここには出さない */
