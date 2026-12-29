@@ -9,6 +9,18 @@
 (function () {
   var NEWS = [
     {
+      id: "hoshi", date: "2026-12-30",
+      title: ["問題に、むずかしさの", "★がつきました"],
+      body: "<p>ステージの一覧と問題の画面に、★が出るようになりました。</p>" +
+        "<table style=\"margin:0 0 12px\"><thead><tr><th>★の数</th><th>どんな問題？</th></tr></thead><tbody>" +
+        "<tr><td style=\"white-space:nowrap;color:#b57f00;letter-spacing:1px\"><span role=\"img\" aria-label=\"★1\">★<span style=\"color:#b9ad97\">☆☆☆</span></span></td><td>小学校でも習う言葉</td></tr>" +
+        "<tr><td style=\"white-space:nowrap;color:#b57f00;letter-spacing:1px\"><span role=\"img\" aria-label=\"★2\">★★<span style=\"color:#b9ad97\">☆☆</span></span></td><td>中学受験で覚える言葉、地図の問題</td></tr>" +
+        "<tr><td style=\"white-space:nowrap;color:#b57f00;letter-spacing:1px\"><span role=\"img\" aria-label=\"★3\">★★★<span style=\"color:#b9ad97\">☆</span></span></td><td>理由を考える問題、2つ以上えらぶ問題</td></tr>" +
+        "<tr><td style=\"white-space:nowrap;color:#b57f00;letter-spacing:1px\"><span role=\"img\" aria-label=\"★4\">★★★★<span style=\"color:#b9ad97\"></span></span></td><td>難問🔥</td></tr></tbody></table>" +
+        "<p>言葉を書いて答える問題は、えらぶ問題より★が1つ多くなります（★3つまで）。ステージの★は、中の問題の平均で、半分の★もあります。</p>" +
+        "<p>はじめての時代は、★の少ないステージから始めるのがおすすめ。むずかしくて解けなかったら、★の数を見てみよう。「★が多いんだから、そうだよな」で大丈夫！</p>"
+    },
+    {
       id: "juken-40", date: "2026-12-29", from: "2026-12-29", until: "2027-01-03",
       title: ["🌸 受験応援プラン", "全時代が40日間500円", "（1月3日まで受付）"],
       body: "<p>入試本番までの追いこみに、全時代の問題・相談役・ゲームを40日間使えるプランです。</p>" +
