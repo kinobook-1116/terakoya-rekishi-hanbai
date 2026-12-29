@@ -92,7 +92,7 @@
     if (p.kind === "month") h += '<p class="small">いまは月額で利用中です。買い切りにすると、月額は自動で解約され、次の引き落としはありません（すでにお支払い済みの分は、返金がありません）。</p>';
     if (p.kind === "pass" && p.days) h += '<p class="small">いまは受験応援プランで、' + fullDay(p.until) + "まで全時代を使えます。自動更新はありません。続けて使いたいときは、終わるころに申し込むと、期間が重なりません。</p>";
     if (D) h += '<div class="sp-plan camp"><h3>🌸 受験応援プラン（全時代・' + D.days + "日間）" + (D.until ? '<span class="sp-tag camp">' + day(D.until) + "まで受付</span>" : "") + '</h3><p class="sp-price">' + yen(D.price) + "<small>（税込・1回だけ）</small></p>" +
-      "<ul><li>きょう申し込むと、<b>" + fullDay(D.end) + "まで</b>使えます</li><li>期間が終わると自動で止まります。自動更新も、解約の手続きもありません</li><li>育てた相棒と集めたカードの記録は、終わったあとも残ります</li>" + (L ? "<li>受験のあとも使うなら、期限のない買い切り（" + yen(L.price) + "）をどうぞ。あとから買い切りにしても、このプランの分は引かれません</li>" : "") + "</ul>" + btn("days", D, "受験応援プラン " + yen(D.price) + "の支払い画面へ") + "</div>";
+      "<ul>" + (ps.month && ps.month.price === D.price ? "<li>通常は1か月" + yen(D.price) + "のところ、今だけ" + D.days + "日間使えます</li>" : "") + "<li>きょう申し込むと、<b>" + fullDay(D.end) + "まで</b>使えます</li><li>期間が終わると自動で止まります。自動更新も、解約の手続きもありません</li><li>育てた相棒と集めたカードの記録は、終わったあとも残ります</li>" + (L ? "<li>受験のあとも使うなら、期限のない買い切り（" + yen(L.price) + "）をどうぞ。あとから買い切りにしても、このプランの分は引かれません</li>" : "") + "</ul>" + btn("days", D, "受験応援プラン " + yen(D.price) + "の支払い画面へ") + "</div>";
     var kinen = L && L.next && L.next.price > L.price;
     if (L) h += '<div class="sp-plan best"><h3>全時代の買い切り ' + (M ? '<span class="sp-tag">おすすめ</span>' : "") + (kinen ? '<span class="sp-tag kinen">公開記念</span>' : "") + '</h3><p class="sp-price">' + yen(L.price) + "<small>（税込・1回だけ）</small></p>" +
       (kinen ? '<p style="margin:0;font-weight:700">' + fullDay(L.until) + "まで。" + day(L.next.from) + "からは" + yen(L.next.price) + "になります。</p>" : "") +
