@@ -2,7 +2,7 @@
   python3 tools/port_kotoba.py ../rekishi-game
 作るもの（どれも直接直さない）：
 - kotoba.js：play.html?word=言葉 の画面。問題の集め方・えらぶ画面はゲーム館と同じ。はじめと終わりの、問題の受けとり方だけが販売版のもの
-- kotoba-hyou.js：言葉ごとに「どの時代に何問あるか」の表（問題文は入らない）。要る時代だけを受けとるため（1日の上限がある）と、
+- kotoba-hyou.js：言葉ごとに「どの時代に何問あるか」の表（問題文は入らない）。ちがう角度の問題と、その言葉をそのまま答える問題を分けて数える。要る時代だけを受けとるため（1日の上限がある）と、
   遊べる時代に1問もない言葉でボタンを出さないため
 - kinds.js：言葉の種類の表（ゲーム館と同じ）
 出すのはドリルの問題だけ（難問・地図・写真の問題は出さない）。"""
@@ -66,7 +66,7 @@ function glossary(){ return new Promise(ok=>{ let n=0; (function w(){ if(window.
 async function load(getEra){
   await Promise.all([window.KOTOBA_HYOU||script("kotoba-hyou.js"),script("kinds.js"),glossary()]);
   const H=window.KOTOBA_HYOU, h=H&&H.get(WORD); HINT=h||{};
-  const own=H?H.owned():null, eras=(h?Object.keys(h.n):[]).filter(e=>!own||own.includes(e));
+  const own=H?H.owned():null, eras=H?H.eras(WORD,own):[];
   const rs=await Promise.all(eras.map(getEra)); let base=null;
   rs.forEach((j,i)=>{ if(j&&j.ok){ base=base||j.app; addEra(j.app,eras[i]); } });
   const bad=rs.filter(j=>!j||!j.ok), stop=bad.find(j=>j&&j.err==="login")||bad.find(j=>j&&j.err==="limit");
@@ -84,7 +84,7 @@ function hook(){
 }
 return {on:!!WORD,load,hook,title:()=>goTitle(),start:startWord,kind(k){ WK=k; wordTitle(); },
   /* tools/kotoba_hyou.js（表を作る道具）が使う */
-  _count(w,apps){ if(apps){ POOL=[]; apps.forEach(([e,A])=>addEra(A,e)); } HINT={}; WNAME=w; WNAME=wordName(w); WCAND=null; const n={}; wordCands().forEach(c=>{ n[c.P.era]=(n[c.P.era]||0)+1; }); return {name:WNAME,y:YMID,rel:RELS,n}; },
+  _count(w,apps){ if(apps){ POOL=[]; apps.forEach(([e,A])=>addEra(A,e)); } HINT={}; WNAME=w; WNAME=wordName(w); WCAND=null; wordCands(); const n={}, o={}; WALL.forEach(c=>{ const x=c.own?o:n; x[c.P.era]=(x[c.P.era]||0)+1; }); return {name:WNAME,y:YMID,rel:RELS,n,o}; },
   _hint(w,h){ HINT=h; WNAME=h.name; WCAND=null; const n={}; wordCands().forEach(c=>{ n[c.P.era]=(n[c.P.era]||0)+1; }); return n; }};
 })();
 """

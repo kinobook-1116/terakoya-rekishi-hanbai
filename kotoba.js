@@ -52,7 +52,7 @@ function wordName(WD=WORD){ const WORD=WD;
   return f.length===1?f[0]:WORD;
 }
 /* その言葉と関係のある問題だけを集める（2026-12-25 木野さん：壇ノ浦の1問目に「遣唐使が取りやめられたのは何年？」が出た。誤答の説明にだけ言葉があった）。
-   {P,items,t:解き方,tier,a:答え,r:正答率}。tier：0＝その言葉が答え、1＝問題文・ヒント・正しい文に出てくる、
+   {P,items,t:解き方,tier,a:答え,r:正答率,own:その言葉をそのまま答える問題}。tier：0＝その言葉が答え、1＝問題文・ヒント・正しい文に出てくる、
    2＝正解の解説の本文や、正誤のまちがいの文に出てくる／辞書の説明に出てくる言葉（壇ノ浦なら源義経）が答え、
    3＝誤答の選択肢だけに出てくるが、同じ種類で年も近い（壇ノ浦と承久の乱）。
    誤答の説明（yo・why）・くらべてみようの表・時代の軸（🧭）・「ほかは、…」にだけ出てくる問題は入れない */
@@ -80,6 +80,7 @@ function wordCands(){
       if(same(a)||same(bin(it))||(T==="match"&&same(it[1]))) return 0;
       if(Array.isArray(it)) return has(it[0])||has(bin(it))||(T==="match"&&has(it[1]))?1:has(expBody(it[2]))?2:9;
       const right=T==="tf"?(it.opts||[]).filter((o,i)=>[].concat(it.ans).includes(i)):T==="pick"?[a]:[];
+      if(T==="tf"&&right.length===1&&same(txt(right[0]))) return 0;
       if([it.q,it.cloze,it.hints,it.items].some(has)||right.some(has)) return 1;
       if(has(expBody(it.exp))||rel.has(a)||(T==="tf"&&(it.opts||[]).some(o=>has(o)&&txt(o).length>=15))) return 2;
       return kind&&(window.DKIND||{})[a]===kind&&[it.opts,it.choices].some(has)?3:9;
@@ -87,11 +88,20 @@ function wordCands(){
     const hit=us.map(u=>[u,tier(u)]).filter(x=>x[1]<9); if(!hit.length) return;
     /* ペア合わせは1対1にならないよう、組を全部出す（復習と同じ）。組で1問 */
     if(T==="match"){ const rs=us.map(u=>unitRate(u,all)).filter(r=>r!==null); out.push({P,t:T,items:us.map(u=>u.it),tier:Math.min(...hit.map(x=>x[1])),a:"",r:rs.length?Math.min(...rs):null}); return; }
-    hit.forEach(([u,t])=>(t===3?near:out).push({P,t:T,items:[u.it],tier:t,a:ansOf(st,u.it),r:unitRate(u,all)}));
+    hit.forEach(([u,t])=>(t===3?near:out).push({P,t:T,items:[u.it],tier:t,a:ansOf(st,u.it),r:unitRate(u,all),own:t===0&&T!=="sort"}));
   });
   /* 誤答にだけ出てくる問題は、その言葉の年から40年より近いものだけ */
   const ys=out.filter(c=>c.tier===0).map(c=>yrOf(c.items[0])).filter(y=>y<9999).sort((a,b)=>a-b), y=HINT.y!==undefined?HINT.y:ys[ys.length>>1]; YMID=y;
-  return WCAND=out.concat(near.filter(c=>y!==undefined&&Math.abs(yrOf(c.items[0])-y)<=40));
+  WALL=out.concat(near.filter(c=>y!==undefined&&Math.abs(yrOf(c.items[0])-y)<=40));
+  return WCAND=wordAngle(WALL);
+}
+/* 2026-12-29 木野さん「関連問題は違う角度からの問題にしてよ。同じ答えを書くんじゃ簡単すぎやしないか」：
+   その言葉をそのまま答える問題（own）は出さない。ちがう角度の問題が3問より少ない言葉だけ、さいごに1問足す（書く問題を先に）。
+   ちがう角度の問題が1問もない言葉では、own を全部出す */
+let WALL=[];
+function wordAngle(L){
+  const o=L.filter(c=>!c.own), w=L.filter(c=>c.own).sort((a,b)=>(b.t==="type")-(a.t==="type"));
+  return o.length>=3?o:o.concat(o.length?w.slice(0,1):w);
 }
 const WN=[5,10,20], WKIND=[["mix","🎲","ランダム","問からまぜて"],["weak","💪","苦手な順","問を正答率の低い順に"],["pick","🔍","言葉をえらぶ"],["type","✍️","言葉を書く"],["tf","⭕","正しい文をえらぶ"],["sort","🗂","仕分け"],["match","🧩","組み合わせ（ペア）"],["flow","➡️","流れをつなげ"]];
 const wordList=()=>wordCands().filter(c=>WK==="mix"||WK==="weak"||c.t===WK);
@@ -100,18 +110,18 @@ function buildWord(n){
   const L=shuffle(wordList()), ms=a=>a.map(c=>miniStage(c.P,c.items)); n=Math.min(n||L.length,L.length);
   /* 苦手な順：まちがえたことのある問題（正答率の低い順）→ まだ解いていない問題 → いつも正解の問題 */
   if(WK==="weak"){ const g=c=>c.r===null?1:c.r<1?c.r:2; return ms(L.sort((a,b)=>g(a)-g(b)||a.tier-b.tier).slice(0,n)); }
-  /* その言葉が答えの問題を先に入れる。ただし全部同じ答えだと考えずに解けてしまうので、半分まで。のこりは関係の深い順に、同じ答えが重ならないように */
-  L.sort((a,b)=>a.tier-b.tier);
+  /* 関係の深い順に、同じ答えが重ならないように。その言葉をそのまま答える問題（own）は、ほかで足りないときだけ */
+  const lv=c=>c.own?9:c.tier;
+  L.sort((a,b)=>lv(a)-lv(b));
   const out=[], used=new Set(), add=c=>{ out.push(c); if(c.a) used.add(c.a); };
-  L.filter(c=>c.tier===0).slice(0,Math.ceil(n/2)).forEach(add);
-  L.forEach(c=>{ if(out.length<n&&c.tier&&c.tier<3&&!(c.a&&used.has(c.a))) add(c); });
-  [1,2,0,3].forEach(t=>L.forEach(c=>{ if(out.length<n&&c.tier===t&&!out.includes(c)) add(c); }));
+  L.forEach(c=>{ if(out.length<n&&lv(c)<3&&!(c.a&&used.has(c.a))) add(c); });
+  L.forEach(c=>{ if(out.length<n&&!out.includes(c)) add(c); });
   if(WK!=="mix") return JUNBAN_ALL.stages(ms(out));
-  /* ランダムでも、はじめの3問は関係の深い問題（答えはばらばらに）。誤答にだけ出てくる問題はいちばんうしろ */
+  /* ランダムでも、はじめの3問は関係の深い問題（答えはばらばらに）。誤答にだけ出てくる問題と、その言葉をそのまま答える問題はいちばんうしろ */
   const mixd=shuffle(out), deep=[], seen=new Set();
-  mixd.forEach(c=>{ const k=c.tier===0?WNAME:c.a; if(deep.length<3&&c.tier<=1&&!(k&&seen.has(k))){ deep.push(c); seen.add(k); } });
-  mixd.forEach(c=>{ if(deep.length<3&&c.tier<=1&&!deep.includes(c)) deep.push(c); });
-  return ms(deep.concat(mixd.filter(c=>!deep.includes(c)).sort((a,b)=>(a.tier===3)-(b.tier===3))));
+  mixd.forEach(c=>{ const k=c.a; if(deep.length<3&&lv(c)<=1&&!(k&&seen.has(k))){ deep.push(c); seen.add(k); } });
+  mixd.forEach(c=>{ if(deep.length<3&&lv(c)<=1&&!deep.includes(c)) deep.push(c); });
+  return ms(deep.concat(mixd.filter(c=>!deep.includes(c)).sort((a,b)=>(lv(a)>2)-(lv(b)>2))));
 }
 function wordTitle(){
   WNAME=HINT.name||wordName(); WCAND=null;
@@ -148,7 +158,7 @@ function glossary(){ return new Promise(ok=>{ let n=0; (function w(){ if(window.
 async function load(getEra){
   await Promise.all([window.KOTOBA_HYOU||script("kotoba-hyou.js"),script("kinds.js"),glossary()]);
   const H=window.KOTOBA_HYOU, h=H&&H.get(WORD); HINT=h||{};
-  const own=H?H.owned():null, eras=(h?Object.keys(h.n):[]).filter(e=>!own||own.includes(e));
+  const own=H?H.owned():null, eras=H?H.eras(WORD,own):[];
   const rs=await Promise.all(eras.map(getEra)); let base=null;
   rs.forEach((j,i)=>{ if(j&&j.ok){ base=base||j.app; addEra(j.app,eras[i]); } });
   const bad=rs.filter(j=>!j||!j.ok), stop=bad.find(j=>j&&j.err==="login")||bad.find(j=>j&&j.err==="limit");
@@ -171,6 +181,6 @@ function hook(){
 }
 return {on:!!WORD,load,hook,title:()=>goTitle(),start:startWord,kind(k){ WK=k; wordTitle(); },
   /* tools/kotoba_hyou.js（表を作る道具）が使う */
-  _count(w,apps){ if(apps){ POOL=[]; apps.forEach(([e,A])=>addEra(A,e)); } HINT={}; WNAME=w; WNAME=wordName(w); WCAND=null; const n={}; wordCands().forEach(c=>{ n[c.P.era]=(n[c.P.era]||0)+1; }); return {name:WNAME,y:YMID,rel:RELS,n}; },
+  _count(w,apps){ if(apps){ POOL=[]; apps.forEach(([e,A])=>addEra(A,e)); } HINT={}; WNAME=w; WNAME=wordName(w); WCAND=null; wordCands(); const n={}, o={}; WALL.forEach(c=>{ const x=c.own?o:n; x[c.P.era]=(x[c.P.era]||0)+1; }); return {name:WNAME,y:YMID,rel:RELS,n,o}; },
   _hint(w,h){ HINT=h; WNAME=h.name; WCAND=null; const n={}; wordCands().forEach(c=>{ n[c.P.era]=(n[c.P.era]||0)+1; }); return n; }};
 })();

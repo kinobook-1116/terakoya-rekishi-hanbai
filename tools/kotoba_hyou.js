@@ -22,19 +22,19 @@ JSON.parse(ob[1]).r.forEach(x => x[2].forEach(add));
 const T = {}; let first = apps, n = 0;
 for (const w of [...words].sort()) {
   const r = g.KOTOBA._count(w, first); first = null;
-  const c = ERAS.map((e, i) => r.n[e] ? String.fromCharCode(97 + i) + r.n[e] : "").join(""); if (!c) continue;
+  const f = n => ERAS.map((e, i) => n[e] ? String.fromCharCode(97 + i) + n[e] : "").join(""), c = f(r.n) + (f(r.o) ? "/" + f(r.o) : ""); if (!c) continue;
   T[w] = [c, r.y === undefined || r.y === 9999 ? null : r.y, r.name === w ? 0 : r.name, r.rel.join("|")]; while (!T[w][T[w].length - 1] && T[w].length > 1) T[w].pop(); n++;
 }
 fs.writeFileSync(path.join(root, "kotoba-hyou.js"), `/* tools/kotoba_hyou.js が作る。直接直さない。言葉ごとの、時代別の問題の数（問題文は入らない）
-   表の1行：[時代の番号（a＝原始・古墳…）と数, その言葉の年, 本当の名前, 説明に出てくる言葉] */
+   表の1行：[時代の番号（a＝原始・古墳…）と数。「/」のうしろは、その言葉をそのまま答える問題, その言葉の年, 本当の名前, 説明に出てくる言葉] */
 window.KOTOBA_HYOU = (function () {
   var E = ${JSON.stringify(ERAS)}, T = {
 ${Object.keys(T).map(w => JSON.stringify(w) + ":" + JSON.stringify(T[w])).join(",\n")}
 };
   function get(w) {
     w = String(w || "").replace(/（[^）]*）$/, "").trim(); if (!Object.prototype.hasOwnProperty.call(T, w)) return null;
-    var r = T[w], n = {}; r[0].replace(/([a-z])(\\d+)/g, function (m, a, c) { n[E[a.charCodeAt(0) - 97]] = +c; });
-    return { name: r[2] || w, y: r[1] == null ? undefined : r[1], rel: r[3] ? r[3].split("|") : [], n: n };
+    var r = T[w], p = r[0].split("/"), f = function (t) { var n = {}; (t || "").replace(/([a-z])(\\d+)/g, function (m, a, c) { n[E[a.charCodeAt(0) - 97]] = +c; }); return n; };
+    return { name: r[2] || w, y: r[1] == null ? undefined : r[1], rel: r[3] ? r[3].split("|") : [], n: f(p[0]), o: f(p[1]) };
   }
   /* 遊べる時代（ホームで受けとった GAS の返事）。まだわからないときは null */
   function owned() {
@@ -42,8 +42,12 @@ ${Object.keys(T).map(w => JSON.stringify(w) + ":" + JSON.stringify(T[w])).join("
       return c && c.email === u.email ? (c.owned || []).filter(function (e) { return (c.published || []).indexOf(e) >= 0; }) : null; } catch (e) { return null; }
   }
   /* 遊べる時代にある、その言葉の問題の数。遊べる時代がわからないときは、全時代の数 */
-  function count(w) { var h = get(w), o = owned(); return h ? E.reduce(function (a, e) { return a + (h.n[e] && (!o || o.indexOf(e) >= 0) ? h.n[e] : 0); }, 0) : 0; }
-  return { get: get, owned: owned, count: count };
+  function sum(n, own) { return E.reduce(function (a, e) { return a + (n[e] && (!own || own.indexOf(e) >= 0) ? n[e] : 0); }, 0); }
+  /* その言葉をそのまま答える問題は、ちがう角度の問題が3問より少ないときだけ足す（kotoba.js の wordAngle と同じ決まり） */
+  function count(w, own) { var h = get(w); if (own === undefined) own = owned(); if (!h) return 0; var a = sum(h.n, own), b = sum(h.o, own); return a >= 3 ? a : a ? a + Math.min(b, 1) : b; }
+  /* 問題を受けとる時代 */
+  function eras(w, own) { var h = get(w); if (!h) return []; var few = sum(h.n, own) < 3; return E.filter(function (e) { return (h.n[e] || few && h.o[e]) && (!own || own.indexOf(e) >= 0); }); }
+  return { eras: eras, get: get, owned: owned, count: count };
 })();
 `);
 console.log(`kotoba.js / kinds.js / kotoba-hyou.js を作りました（${n}語）`);
