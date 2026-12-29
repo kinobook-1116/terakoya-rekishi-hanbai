@@ -242,3 +242,38 @@ window.CATS = {
     start(plan);
   }
 };
+/* 問題のむずかしさ（★1〜4。2026-12-29 木野さん「ステージ選びの時の参考」「むずいって問題に星がたくさんついてたら、ま、そうだよな、ってなる」）。
+   n(q,形,ステージ名)：1問の★。1＝小学校でも習う言葉、2＝中学受験で覚える言葉、3＝理由・しくみを考える／2つ以上えらぶ、書く問題は＋1、🔥難問は4、地図は2
+   stage(問題の一覧)：ステージの★（1〜3、半分もある）。書く＋1は入れず、中身の点の平均で決める
+   html(★, 暗い背景か)：表示。how(解き方のid)：解き方の★
+   表は tools/hoshi.txt から node tools/hoshi.js が書く（言葉そのものは入れず、短い印だけ）。表だけを直接直さない */
+window.HOSHI = (function () {
+  var T = /*★表*/{"w5cdum3":1,"w477aoz":1,"w1m0v6ae":1,"w1jonzwo":1,"w14p2ue5":1,"w8gdksa":1,"w1f8nmfg":1,"w1gc1hq2":1,"wbze2y0":1,"wpbtoax":1,"w5nu2lh":1,"w6k5gf0":1,"wyw6ncw":1,"w1p7gf4v":1,"w1pi1t7s":1,"wulo4kr":1,"w7tcekj":1,"w1y469ph":1,"wgtjfla":1,"wruql90":1,"wy6vs8z":1,"w135vu8a":1,"wxug8u9":1,"wv0k1rc":1,"wdl41jg":1,"w16fxesr":1,"w1wj1bp8":1,"w5ww28f":1,"w117fcjo":1,"w186x3tk":1,"w1opgjfr":1,"wp3scfi":1,"w1gio153":1,"w1fe4w0e":1,"w28qm0y":1,"wilwiip":1,"w1dhjc1c":1,"w1uwbfwh":1,"wt1s17":1,"wyttnr7":1,"wisezx5":1,"wfst8nu":1,"w18tdvdl":1,"wsgrvk":1,"weuaw28":1,"wf9g724":1,"w14fh0ip":1,"wq72a87":1,"w1rzbmwu":1,"wkzhweb":1,"wmrcc41":1,"whbou5i":1,"wk2wvjq":1,"w65urcl":1,"wlzhuta":1,"wav3ci7":1,"w15kutf5":1,"we3dljl":1,"w149kisv":1,"w1ulcgrt":1,"w1fqc392":1,"w1bujue2":1,"wrmh3p6":1,"wu9u6hc":1,"w6i52rs":1,"w13hdccq":1,"w1xj9vcs":1,"w1oxdvby":1,"w1uvzqey":1,"w1cqa2f4":1,"wwhim5i":1,"wp37egs":1,"w1wthb0q":1,"w15pjebx":1,"w1xaiedw":1,"w1j14ctu":1,"wt1b24m":1,"wuhhx0v":1,"wt4v5te":1,"wg5t66w":1,"w384t5d":1,"w1tcsyqr":1,"w1sp7axh":1,"w1j0zhu5":1,"wlpdq44":1,"w1mxn2kj":1,"w1ahy38f":1,"wrjx5al":1,"wyqs1b2":1,"wjj73d2":1,"w1jpu0vy":1,"w1m7e7or":1,"wqm9pec":1,"w1p2qvi4":1,"w2xyezj":1,"w1d5a0cy":1,"wib2pxq":1,"w1lnjzem":1,"w15bxy0y":1,"w1np8bqj":1,"w39tcee":1,"w3tis8t":1,"w1tc9s73":1,"w11ql8wt":1,"wh3h8s8":1,"wiv6kyt":1,"w1nb5kse":1,"wopqxj7":1,"w71jblc":1,"w1b12nl2":1,"whxxg2q":1,"w1ojgrvv":1,"w1ioi6c1":1,"w147qnng":1,"w1i3tu40":1,"wbz3btf":1,"we8ll1k":1,"w56okl4":1,"w1ahkxxp":1,"wlypnlt":1,"wudd2d8":1,"w1ltq8mg":1,"wexr66k":1,"w18wqcur":1,"w1am50za":1,"wnevtyl":1,"w9h9qmy":1,"wig9ngj":1,"wpjde0t":1,"w7092h2":1,"w11b30bl":1,"w1m4h3ed":1,"w17d5y86":1,"wocbkgv":1,"wvi37sj":1,"wbzum28":1,"w6cbdkx":1,"woso9l8":1,"wawgttm":1,"w1ylgmur":1,"wkcf6o4":1,"w9cgv9r":1,"w1fjgybu":1,"waixsc4":1,"ww1wtct":1,"wozf8ai":1,"w1v2qqjf":1,"w56a0fe":1,"w1fg0vc5":1,"w1eao5aw":1,"wgqmesl":1,"w18xfbwa":1,"w1vatekg":1,"w1fnz904":1,"wzialzz":1,"w18ekk1f":1,"wmb5k5j":1,"w1q9sbw6":1,"w152z4ty":1,"w1tgzmyc":1,"wao0rkz":1,"w1yjp4y6":1,"w1avjxki":1,"w10jw1dk":1,"wzsrmnx":1,"w1flws99":1,"w1ty2n4l":1,"w1g3t1od":1,"woin4ya":1,"w1r470kc":1,"w1n5m5kw":1,"w1axx42s":1,"wgljt4d":1,"w17k69u2":1,"w1o7whec":1,"wbhks16":1,"w1lduprg":1,"w1xyq1jw":1,"wm2h9lw":1,"wink3h":1,"widm4xd":1,"w19zsbvx":1,"w168r0u6":1,"w1kh4uom":1,"wnj1tuj":1,"wpk1qk8":1,"wwcsrzv":1,"wvlmpi6":1,"w12q8ura":1,"w1bx54t":1,"w164dkmp":1,"wphqif6":1,"wua8ofd":1,"w12loe6g":1,"w1alg7q8":1,"w1u64m7n":1,"w1of6lmn":1,"wam3h1v":1,"w1s94i9w":1,"wka5x4t":1,"wrqnhxn":1,"w17l82qg":1,"wt6a7bt":1,"wvxgmkm":1,"w1qaipzx":1,"w1qpn0vr":1,"wbpb91a":1,"w1xbosg4":1,"w1lqrv8i":1,"w59vfdu":1,"w13vowmn":1,"wv7inyq":1,"wev0k42":1,"wkac4d2":1,"w647sb1":1,"w16p113y":1,"w1xb40qp":1,"w1pu08e2":1,"w1yk8e9q":1,"w1lu0md7":1,"w1gtypa0":1,"w1y0qolr":1,"w1e856sb":1,"w17f610k":1,"w1vt3ls8":1,"wyrm3vk":1,"wfcbae":1,"w18qjo9q":1,"w1p9fgh2":1,"whatd29":1,"we52jdx":1,"wqws8nt":1}/*★表おわり*/;
+  function plain(s) { return String(s == null ? "" : s).replace(/<rt>.*?<\/rt>/g, "").replace(/<[^>]+>/g, ""); }
+  function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
+  function word(w) { return T["w" + hash(plain(w).replace(/（[^）]*）$/, ""))] || 2; }
+  var DEEP = /理由|なぜ|何のため|ねらい|どんな得|わかること|困ったこと|どうなった|説明として|すべて|[2-9２-９]つ(?:えら|選)|組み合わせ/;
+  function n(q, type, name) {
+    if (/🔥/.test(name || "")) return 4;
+    if (type === "map") return 2;
+    var t = T["q" + hash(plain(q.q))]; if (t) return t;
+    if (type === "type" || q.choices) return Math.min(3, word(Array.isArray(q.ans) ? q.ans[0] : q.ans) + 1);
+    if (type === "pick" && q.opts) return word(q.opts[q.ans]);
+    return DEEP.test(plain(q.q)) ? 3 : 2;
+  }
+  function stage(list, name) {
+    if (/🔥/.test(name || "")) return 4;
+    if (!list.length) return 0;
+    var a = list.reduce(function (s, x) { return s + (x[1] === "type" ? n(x[0], "type") - 1 : n(x[0], x[1])); }, 0) / list.length;
+    /* 中のどの問題より★が多くはならないようにする */
+    var top = Math.max.apply(null, list.map(function (x) { return x[1] === "type" ? n(x[0], "type") - 1 : n(x[0], x[1]); }));
+    return Math.min(top, a <= 1.5 ? 1 : a <= 1.7 ? 1.5 : a <= 1.9 ? 2 : a <= 2.1 ? 2.5 : 3);
+  }
+  function html(v, dark) {
+    if (!v) return ""; var f = Math.floor(v), h = v > f, on = dark ? "#ffd24a" : "#b57f00", off = dark ? "#cfe0f3" : "#b9ad97";
+    return '<span class="hoshi" role="img" aria-label="むずかしさ ' + f + (h ? "つ半" : "") + '（4つのうち）" style="color:' + on + ';letter-spacing:1px;white-space:nowrap">' + "★".repeat(f) +
+      (h ? '<span style="position:relative;display:inline-block;color:' + off + '">☆<b style="position:absolute;left:0;top:0;width:.5em;overflow:hidden;color:' + on + ';font-weight:inherit">★</b></span>' : "") +
+      '<span style="color:' + off + '">' + "☆".repeat(4 - Math.ceil(v)) + "</span></span>";
+  }
+  return { hash: hash, plain: plain, n: n, stage: stage, html: html, how: function (id) { return id === "pick" ? 1 : id === "type" ? 3 : 2; } };
+})();

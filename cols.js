@@ -39,6 +39,7 @@ window.COLS = (function () {
 #cols .big{justify-content:center;font-size:20px;min-height:64px;background:var(--kin);border-color:var(--kin);color:#2a2118}
 #cols .cnote{display:block;width:100%;margin:8px 0 4px;padding:10px 12px;border:2px solid #f0d58a;border-radius:14px;background:#fff8e1}#cols .cnote small{display:block;font-size:13px;font-weight:700;color:var(--sub)}
 #cols .cback{display:none}
+.crow .st{letter-spacing:1px;color:#b57f00;font-weight:900;white-space:nowrap;margin-right:8px}.crow .st i{font-style:normal;color:#b9ad97}.crow .st .hf{position:relative;display:inline-block}.crow .st .hf b{position:absolute;left:0;top:0;width:.5em;overflow:hidden;color:#b57f00;font-weight:inherit}
 @media(max-width:760px){
  #cols,#cols.has3{grid-template-columns:98px minmax(0,1fr);margin:0 -8px;grid-template-rows:auto 1fr;background:linear-gradient(var(--line),var(--line)) 98px 0/2px 100% no-repeat,var(--card)}
  #cols>div{padding:8px}#cols .c1{padding:6px 4px;grid-row:1/3;-ms-overflow-style:none;scrollbar-width:none}
@@ -136,6 +137,15 @@ window.COLS = (function () {
       (h.links || []).forEach(function (l) { var x = (window.APPS || []).filter(function (g) { return g.id === l[0]; })[0]; if (x) a.push([item(x), "app.html?id=" + l[0] + "&stage=" + encodeURIComponent(l[1]), l[2], l[1], l[3]]); });
       var on = a.filter(function (r) { return r[0] !== "soon"; }); return on.length ? on : a;
     }
+    /* むずかしさの★（2026-12-29 木野さん。半分もある）。話の流れは lists.js の s（ゲーム館の cats.js の HOSHI で決める）、解き方は byStar。相談役には付けない。
+       解き方は★の少ない順にならべ、🔥難問（★4）を最後に入れる（話の流れには出さない） */
+    function stars(n) { if (!n) return ""; var f = Math.floor(n), h = n > f; return '<span class="st" role="img" aria-label="むずかしさ ' + f + (h ? "つ半" : "") + '（4つのうち）">' + "★".repeat(f) + (h ? '<i class="hf">☆<b>★</b></i>' : "") + "<i>" + "☆".repeat(4 - Math.ceil(n)) + "</i></span>"; }
+    function star(html, n) { return html && html.replace("<small>", "<small>" + stars(n)); }
+    function isH(s) { return /^🔥/.test(s.name); }
+    function byStar() {
+      return X.how.map(function (h) { return [h.id === "pick" ? 1 : h.id === "type" ? 3 : 2, h]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return star(how(x[1]), x[0]); }).join("") +
+        X.flow.filter(isH).map(function (s) { var b = d === "open" && bs(s.name, s.o); return star(tile(d, link(s.name), s.icon, s.label, s.n + "問", id), 4).replace("</a>", b ? '<span class="e">' + b + "</span></a>" : "</a>"); }).join("");
+    }
     function how(h) {
       var a = howRows(h); if (!a.length) return "";
       var own = h.stage && a[0][3] === h.own ? 1 : 0, k = a.length - own, sm = (own ? h.n + "問" : "") + (own && k ? " ＋ " : "") + (k ? k + "ステージ" : "");
@@ -150,9 +160,9 @@ window.COLS = (function () {
     var early = d !== "open" && sims.some(function (x) { return free1(x) && item(x) !== "soon"; });
     var H = {
       top: "<h3>" + esc(X.name) + "</h3>" + (d === "login" || guest() && sims.some(function (x) { return item(x) === "login"; }) ? login(d !== "login") : d === "lock" ? plan(id) : d === "load" ? "<p>読みこんでいます…</p>" : ""),
-      flow: "<h4>📚 話の流れで選ぶ</h4>" + X.flow.map(function (s, i) { return row(d, link(s.name), s.icon, s.label, s.n + "問", s.tags, bs(s.name, s.o), id); }).join(""),
+      flow: "<h4>📚 話の流れで選ぶ</h4>" + X.flow.filter(function (s) { return !isH(s); }).map(function (s) { return row(d, link(s.name), s.icon, s.label, s.n + "問", s.tags, bs(s.name, s.o), id).replace("</small>", "　" + stars(s.s) + "</small>"); }).join(""),
       mix: d === "open" ? '<h4>🔀 この時代をまぜて出題</h4><div class="c2g">' + kinds() + "</div>" : "",
-      how: '<h4>✏️ 解き方で選ぶ</h4><div class="c2g">' + (early ? sims.filter(function (x) { return !free1(x); }) : sims).map(sim).join("") + X.how.map(how).join("") + '</div><h4>🏷 分野で選ぶ</h4><div class="c2g">' + X.field.map(cell).join("") + "</div>"
+      how: '<h4>✏️ 解き方で選ぶ</h4><div class="c2g">' + (early ? sims.filter(function (x) { return !free1(x); }) : sims).map(sim).join("") + byStar() + '</div><h4>🏷 分野で選ぶ</h4><div class="c2g">' + X.field.map(cell).join("") + "</div>"
     };
     c2.innerHTML = H.top + (early ? '<h4>🆓 無料で遊べる</h4><div class="c2g">' + sims.filter(free1).map(sim).join("") + "</div>" : "") + H.flow + H.mix + H.how;
     var G = X.how.concat(X.field).filter(function (h) { return h.id === COL.sub; })[0], R = G ? howRows(G) : [];

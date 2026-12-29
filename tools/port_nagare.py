@@ -1,7 +1,7 @@
 """ゲーム館の「話の流れ」（nagare.js）を販売版用に移し、ホームのカラムに出す一覧 lists.js を作る。
   python3 tools/port_nagare.py ../rekishi-game
 - 記録の key は、今までの販売版と同じ「hanbai-drill-<時代>-<分野>|もとのステージ名|問題」のまま（正答率・復習・コインが続く）
-- lists.js に入れるのは、ステージ名・絵文字・問題の数・分野だけ。問題文と答えは入れない（このリポジトリは公開なので）"""
+- lists.js に入れるのは、ステージ名・絵文字・問題の数・分野・むずかしさ（★）だけ。問題文と答えは入れない（このリポジトリは公開なので）"""
 import json, os, re, subprocess, sys
 from common import late
 src = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "../rekishi-game")
@@ -54,7 +54,7 @@ assert r.returncode == 0, r.stderr
 L = json.loads(r.stdout)
 for e, x in L.items():
     assert all(h["stage"] or h["links"] for h in x["how"]) and x["flow"], e
-    assert set(x["flow"][0]) == {"name", "label", "icon", "n", "o", "tags"}, "一覧に、決めたもの以外が入っている"
+    assert set(x["flow"][0]) == {"name", "label", "icon", "n", "o", "s", "tags"}, "一覧に、決めたもの以外が入っている"
 open(os.path.join(root, "lists.js"), "w", encoding="utf-8").write(
     "/* tools/port_nagare.py が作る。ホームのカラムに出す一覧（ステージ名・問題の数・分野）。問題と答えは入っていない */\nwindow.LISTS = "
     + json.dumps(L, ensure_ascii=False, separators=(",", ":")) + ";\n")

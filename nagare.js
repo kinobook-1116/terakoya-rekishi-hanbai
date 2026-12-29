@@ -82,6 +82,9 @@
     return out.map(function(x){ var same=(k==="map"&&x[1]==="地図でさがせ！")||out.filter(function(y){return y[1]===x[1];}).length>1; return [x[0],x[1],x[2],same&&GNAME[x[4]]||x[3]]; }); }
   /* ドリルの問題だけを集めた行の名前（ゲームのステージといっしょに並べるとき） */
   var OWN={pick:"この時代の言葉ぜんぶ",type:"この時代の言葉ぜんぶ"};
+  /* ステージのむずかしさ（★。cats.js の HOSHI）：言葉の問題は、えらぶ形の点で数える */
+  function hoshiOf(s){ var H=window.HOSHI; if(!H) return 0; if(s.type==="map") return 2;
+    return H.stage(s.src?s.src.map(function(d){ var q=d.one||d.pick||d.type; return [q,q._t]; }):(s.qs||[]).map(function(q){ return [q,s.type]; }),s.name); }
   /* ホームのカラム（index.html の見本）用：その時代の一覧の中身。A は HUBKIT.loadApp の返り値 */
   window.NAGARE_LIST=function(A,era){
     var t=document.title, APP={id:A.game,title:"",stages:A.stages.slice(),flow:A.flow};
@@ -89,7 +92,7 @@
     var n=function(s){ return s.type==="sort"||(s.type==="order"&&s.items)?s.items.length:s.type==="match"?s.pairs.length:s.qs.filter(function(q){return !q.off;}).length; };
     var mp=APP.stages.filter(function(s){return s.type==="map";})[0];
     return {name:ERANAME[era],
-      flow:APP.stages.map(function(s){ return {name:s.name,label:s.name.replace(/^🔥/,""),icon:s.icon||(s.type==="map"?"🗾":"📖"),n:n(s),o:s._o,tags:s.src?FALL.filter(function(f){return s.src.some(function(d){return d.c===f[0];});}).map(function(f){return f[1]+" "+f[2];}):[]}; }),
+      flow:APP.stages.map(function(s){ return {name:s.name,label:s.name.replace(/^🔥/,""),icon:s.icon||(s.type==="map"?"🗾":"📖"),n:n(s),o:s._o,s:hoshiOf(s),tags:s.src?FALL.filter(function(f){return s.src.some(function(d){return d.c===f[0];});}).map(function(f){return f[1]+" "+f[2];}):[]}; }),
       how:HOWS.map(function(h){ /* n：ドリルの問題の数（stage で開く）。links：ゲームのステージ */
         var m=h[3]?ALL.filter(h[3]).length:h[0]==="map"&&mp?n(mp):0; return {parts:h[3]?parts("解き方："+h[2],ALL.filter(h[3])):null,id:h[0],icon:h[1],name:h[2],n:m,stage:m?h[3]?"解き方："+h[2]:mp.name:"",own:m?OWN[h[0]]||(h[3]?h[2]:mp.name):"",links:gameLinks(h[0],era)}; }).filter(function(h){return h.n||h.links.length;}),
       field:FALL.map(function(f){ return {parts:parts("分野："+f[2],ALL.filter(function(d){return d.c===f[0];})),id:f[0],icon:f[1],name:f[2],n:ALL.filter(function(d){return d.c===f[0];}).length,stage:"分野："+f[2]}; }).filter(function(f){return f.n;})};
@@ -107,7 +110,8 @@
     function pickMx(st){ var o=rev(); return st.src.map(function(d){ var q=choose(st,d,o); return q===d.one?"one":q===d.type?"type":"pick"; }); }
     function build(st,mx){ st.qs=st.src.map(function(d,i){ return Object.assign({},d[mx[i]],{_f:d.f,_id:d.id,_nx:d.nx}); }); st._mx=mx.join(); }
     function mix(){ var st=typeof S!=="undefined"&&S&&APP.stages[S.si]; return st&&st.type==="mix"?st:null; }
-    function tag(q){ var c=app.querySelector(".card .q"); if(c&&!app.querySelector(".rtag")) c.insertAdjacentHTML("beforebegin",'<div class="rtag">'+q._f+"</div>"); }
+    function tag(q){ var t=app.querySelector(".rtag"), c=app.querySelector(".card .q"); if(t&&t.classList.contains("hs")){ t.classList.remove("hs"); t.insertAdjacentHTML("afterbegin",q._f+"　"); } /* ★（tf.js）の札に、分野も入れる */
+      else if(c&&!t) c.insertAdjacentHTML("beforebegin",'<div class="rtag">'+q._f+"</div>"); }
     function drawAny(kind){ return function(st){ if(st.type!=="mix") return DRAW[kind](st);
       if(S.mx&&st._mx!==S.mx.join()) build(st,S.mx);
       var q=st.qs[S.qs[S.qk]]; S.mq=S.qs;
@@ -146,7 +150,7 @@
       var grid=function(a){ return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'+a.map(function(x){ return '<button class="stagebtn" style="margin:0;padding:10px" onclick="'+x[0]+'"><span class="ic">'+x[1]+'</span><span style="line-height:1.35">'+x[2]+'<br><span class="small">'+x[3]+"</span></span></button>"; }).join("")+"</div>"; };
       var A=all();
       app.innerHTML='<div class="card"><h1>'+APP.title+"</h1>"+(earnBadge(APP.stages)?'<div class="small">'+earnBadge(APP.stages)+"　きょう、1回目で正解するとコインがもらえる問題の数</div>":"")+
-        head("📚 話の流れで選ぶ")+APP.stages.map(function(s,i){ var b=earnBadge([s]); return '<button class="stagebtn" onclick="startRun(['+i+'])"><span class="ic">'+icOf(s)+'</span><span><span class="small">'+countOf(s)+"問</span><br>"+nmOf(s)+"<br>"+chips(s)+'</span><span class="st">'+(bestOf(G.best,s)!=null?"ベスト "+bestOf(G.best,s)+"%":"")+(b?"<br>"+b:"")+"</span></button>"; }).join("")+
+        head("📚 話の流れで選ぶ")+APP.stages.map(function(s,i){ var b=earnBadge([s]); return '<button class="stagebtn" onclick="startRun(['+i+'])"><span class="ic">'+icOf(s)+'</span><span><span class="small">'+countOf(s)+"問　"+(window.HOSHI?HOSHI.html(hoshiOf(s)):"")+"</span><br>"+nmOf(s)+"<br>"+chips(s)+'</span><span class="st">'+(bestOf(G.best,s)!=null?"ベスト "+bestOf(G.best,s)+"%":"")+(b?"<br>"+b:"")+"</span></button>"; }).join("")+
         head("✏️ 解き方で選ぶ")+grid(HOWS.map(function(h){ var n=own(h), l=links(h[0]).length, P=h[3]&&parts("",all().filter(h[3])); if(P){ l+=P.length; n=0; } return n||l?["playHow('"+h[0]+"')",h[1],h[2],(n?n+"問":"")+(n&&l?" ＋ ":"")+(l?l+"ステージ":"")]:null; }).filter(Boolean))+
         head("🏷 分野で選ぶ")+grid(FALL.map(function(f){ var n=A.filter(function(d){return d.c===f[0];}).length; var P=fieldParts(f); return n?["playField('"+f[0]+"')",f[1],f[2],P?P.length+"ステージ":n+"問"]:null; }).filter(Boolean))+
         '<p class="small" style="margin-top:14px">1回目で正解した問題の割合が「正答率」だよ。まちがえたところは最後にまとめて復習できるよ。</p>'+(APP.credits?'<details class="credits"><summary>🖼 画像の出典</summary><ul>'+APP.credits.map(function(c){return "<li>"+c+"</li>";}).join("")+"</ul></details>":"")+"</div>"; };

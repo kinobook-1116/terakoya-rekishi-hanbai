@@ -118,4 +118,9 @@
       '<button class="btn main" onclick="'+(last?'stageEnd()':'S.qk++;drawTf(APP.stages[S.si])')+'">'+(last?'ステージ結果へ ▶':'次へ ▶')+'</button>';
     setTimeout(function(){var f=document.getElementById("fb"),b=f&&f.querySelector(".btn.main"); if(b||f) (b||f).scrollIntoView({behavior:"smooth",block:q.m?"nearest":b?"end":"center"});},60);
   }
+  /* 問題のむずかしさ（★。cats.js の HOSHI）を、問題文の上に出す。話の流れのステージ（nagare.js）では、分野の札に入る。仕分け・組み合わせ・ならべかえには出さない */
+  function hoshi(q,type,st){ try{ var H=window.HOSHI, c=app.querySelector(".card .q"), t=app.querySelector(".rtag"); if(!H||!q||!c||app.querySelector(".hoshi")) return;
+    var h=H.html(H.n(q,q._t||type,st.name),true); if(t) t.insertAdjacentHTML("beforeend","　"+h); else c.insertAdjacentHTML("beforebegin",'<div class="rtag hs">'+h+"</div>"); }catch(e){} }
+  [["drawPick","pick"],["drawTf","tf"],["drawType","type"],["drawMap","map"]].forEach(function(x){ var f=window[x[0]]; if(f) window[x[0]]=function(st){ var r=f.apply(this,arguments); hoshi(x[1]==="map"?{}:cur().q,x[1],st); return r; }; });
+  var rt=window.renderType; if(rt) window.renderType=function(st,q){ var r=rt.apply(this,arguments); hoshi(q,"type",st); return r; };
 })();
