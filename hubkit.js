@@ -958,7 +958,10 @@ window.HUBKIT = (function () {
     ".hk-bar button.on{color:#1d3557;background:#e8eef5}" +
     "body.hk-has-bar{padding-bottom:calc(104px + env(safe-area-inset-bottom))}body.hk-has-bar .btn,body.hk-has-bar button{scroll-margin-bottom:calc(110px + env(safe-area-inset-bottom))}" +
     /* ボタンの最後の行に「紀）」「中）」だけが落ちないように行の長さをそろえる。言葉の途中で行を分けない（対応するブラウザだけ。2026-12-21 Museの報告） */
-    "body{word-break:auto-phrase}h1,h2,.lead,button,.btn,.opt,.stagebtn,.tile{text-wrap:balance;word-break:auto-phrase}.q,.fb,.result,.hk-star{text-wrap:pretty;word-break:auto-phrase}" +
+    "body{word-break:auto-phrase}h1,h2,.lead,button,.btn,.opt,.stagebtn,.tile{text-wrap:balance;word-break:auto-phrase}.q,.hk-star{text-wrap:pretty;word-break:auto-phrase}" +
+    /* 解説の長い文は、言葉の区切りで行を分けると右はしがばらばらになるので、行いっぱいまで書く。表はどの解説でも同じ形にする（ページや表に書いた形があれば、そちらが勝つ。2026-12-29 木野さん「インデントずれ」） */
+    ".fb,.result,.exp,.tfw,.hk-it{word-break:normal;line-break:strict;text-wrap:wrap}" +
+    ":where(.fb,.exp,.card) :where(table){width:100%;border-collapse:collapse;margin-top:8px;font-size:14px;line-height:1.5;background:#fff}:where(.fb,.exp,.card) :where(th,td){border:1px solid #d9cbb0;padding:5px 7px;text-align:left;vertical-align:top}:where(.fb,.exp,.card) :where(th){background:#f3ead8}:where(.fb,.exp,.card) :where(tr>:first-child){min-width:3.2em}" +
     ".hk-fab{position:fixed;left:14px;bottom:14px;z-index:9000;width:58px;height:58px;border-radius:50%;border:3px solid #fff;background:#1d3557;color:#fff;font-size:28px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}" +
     ".hk-fab b{position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;border-radius:11px;background:#d9a521;color:#2a2118;font:900 12px/22px sans-serif;padding:0 5px}" +
     ".hk-star{display:block;margin-top:8px;font:800 14px/1.3 'Zen Maru Gothic',sans-serif;padding:7px 12px;border-radius:99px;border:2px solid #d9a521;background:#fffbea;color:#6b4e00;cursor:pointer;text-align:left}" +
