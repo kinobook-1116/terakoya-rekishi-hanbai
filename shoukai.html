@@ -157,8 +157,8 @@ footer{padding:28px max(20px,5vw) 40px;text-align:center;font-size:14px;line-hei
   <div id="camp"></div>
   <div class="price" id="price">
     <div><h3>無料</h3><p class="yen">0<small>円</small></p><p>「天下統一の相談役」全17場面と、相棒・お宝カード。</p><a class="btn navy" href="index.html#era-azuchi">無料で遊ぶ</a></div>
-    <div class="best"><h3>全時代の買い切り</h3><p id="life">原始から昭和まで、全14時代をずっと使えます。値段は、申し込みのページで見られます。</p><a class="btn navy" href="index.html#plan">買い切りを申し込む</a></div>
-    <div><h3>全時代の月額</h3><p id="month">短い間だけ使いたい方に。解約は、いつでもできます。値段は、申し込みのページで見られます。</p><a class="btn navy" href="index.html#plan">月額を申し込む</a></div>
+    <div class="best"><h3>全時代の買い切り</h3><div id="life"><p>原始から昭和まで、全14時代をずっと使えます。値段は、申し込みのページで見られます。</p></div><a class="btn navy" href="index.html#plan">買い切りを申し込む</a></div>
+    <div><h3>全時代の月額</h3><div id="month"><p>短い間だけ使いたい方に。解約は、いつでもできます。値段は、申し込みのページで見られます。</p></div><a class="btn navy" href="index.html#plan">月額を申し込む</a></div>
   </div>
   <p class="small" style="margin-top:16px"><span id="one"></span>まずは無料の相談役で、お使いの端末で動くことを確かめてください。</p>
 </div></section>
@@ -197,21 +197,26 @@ box.addEventListener("click",ev=>{
 });
 document.querySelector(".cards").innerHTML=[["002","縄文土器"],["011","金印"],["023","阿修羅像"],["032","平等院鳳凰堂"],["044","鹿苑寺金閣"],["053","安土城"],["074","葛飾北斎の浮世絵"],["082","黒船"],["087","蒸気機関車"],["108","太陽の塔"]].map(c=>`<img src="img/cards/${c[0]}.webp" width="360" height="498" alt="${c[1]}" loading="lazy">`).join("");
 
-/* 料金：値段と日付は書かない。スプレッドシートの「商品」から来るので、値上げの日にも直さなくてよい。
-   読めないときは、値段なしの案内のまま。
-   期間限定の帯（受験応援プランとSNSの割引コード）は、GAS が 40日プランの値段をよこす日だけ出る。終わると自動で消える。
+/* 料金：まず下の MAE の値段を、開いた日（日本時間）に合わせて出す。そのあと GAS（スプレッドシートの「商品」）の返事が来たら、それに置きかえる。
+   返事は1〜3秒かかるので、待つあいだと、読めないときも値段が見えるようにするため。「商品」の値段や日付を変えたら、MAE も変える。
+   期間限定の帯（受験応援プランとSNSの割引コード）は、40日プランの受付の日だけ出る。終わると自動で消える。
    コードはSNSごとに分けて数えているので、ここにはコードを書かない。500円引きは OTOSHI-○ のコード（1/3まで）の額 */
+const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const MAE={plans:{life:today<"2027-03-01"?{price:2000,next:{price:3980,from:"2027-03-01"}}:{price:3980},month:{price:500},
+  days:today>="2026-12-29"&&today<="2027-01-03"?{price:500,days:40,until:"2027-01-03"}:null},one:{a:{price:280},b:{price:480}}};
 const yen=n=>String(+n).replace(/\B(?=(\d{3})+$)/g,","), day=(d,y)=>{const a=String(d).split("-").map(Number);return(y?a[0]+"年":"")+a[1]+"月"+a[2]+"日";};
 const big=(n,t)=>`<p class="yen">${yen(n)}<small>円</small><em>${t}</em></p>`;
-fetch(HANBAI_CFG.EXEC,{credentials:"omit"}).then(r=>r.json()).then(j=>{
-  const s=j&&j.shop; if(!s) return; const L=s.plans.life, M=s.plans.month, O=Object.values(s.one||{}).map(x=>+x.price);
+const ryoukin=s=>{
+  const L=s.plans.life, M=s.plans.month, O=Object.values(s.one||{}).map(x=>+x.price);
   const D=s.plans.days;
-  if(D&&D.until) document.getElementById("camp").innerHTML=`<div class="camp"><h3>🌸 年末年始の応援<span style="display:inline-block">（${day(D.until)}まで）</span></h3><ul><li><b>受験応援プラン</b><p class="yen">${D.days}<small>日間</small> ${yen(D.price)}<small>円</small><em>税込</em></p><p>全14時代が${D.days}日間使えます。通常は1か月${M?yen(M.price):500}円です。1回払いで、自動更新はありません。</p></li>`+(L&&D.until<="2027-01-03"?`<li><b>買い切りが、コードで500円引き</b><p class="yen"><s>${yen(L.price)}<small>円</small></s>${yen(L.price-500)}<small>円</small><em>税込</em></p><p>割引コードは、SNSの告知の投稿に書いてあります。</p></li>`:"")+`</ul><a class="btn navy" href="index.html#plan">申し込みのページへ</a></div>`;
-  const put=(id,h)=>{document.getElementById(id).outerHTML=h;};
+  document.getElementById("camp").innerHTML=!(D&&D.until)?"":`<div class="camp"><h3>🌸 年末年始の応援<span style="display:inline-block">（${day(D.until)}まで）</span></h3><ul><li><b>受験応援プラン</b><p class="yen">${D.days}<small>日間</small> ${yen(D.price)}<small>円</small><em>税込</em></p><p>全14時代が${D.days}日間使えます。通常は1か月${M?yen(M.price):500}円です。1回払いで、自動更新はありません。</p></li>`+(L&&D.until<="2027-01-03"?`<li><b>買い切りが、コードで500円引き</b><p class="yen"><s>${yen(L.price)}<small>円</small></s>${yen(L.price-500)}<small>円</small><em>税込</em></p><p>割引コードは、SNSの告知の投稿に書いてあります。</p></li>`:"")+`</ul><a class="btn navy" href="index.html#plan">申し込みのページへ</a></div>`;
+  const put=(id,h)=>{document.getElementById(id).innerHTML=h;};
   if(L) put("life",big(L.price,"税込・1回だけ")+`<p>原始から昭和まで、全14時代をずっと使えます。</p>`+(L.next&&L.next.price>L.price?`<p class="small" style="margin-top:8px">公開記念の値段です。${day(L.next.from,1)}からは${yen(L.next.price)}円になります。</p>`:""));
   if(M) put("month",big(M.price,"税込・1か月ごと")+`<p>短い間だけ使いたい方に。解約するまで自動で更新され、解約はいつでもできます。</p>`);
   if(O.length){ const a=Math.min(...O), b=Math.max(...O); document.getElementById("one").textContent=`1つの時代だけの買い切り（${a===b?yen(a):yen(a)+"〜"+yen(b)}円）もあります。`; }
-}).catch(()=>{});
+};
+ryoukin(MAE);
+fetch(HANBAI_CFG.EXEC,{credentials:"omit"}).then(r=>r.json()).then(j=>{ if(j&&j.shop&&j.shop.plans) ryoukin(j.shop); }).catch(()=>{});
 if(/Barcelona|Instagram|\bFB[\w_]+\/|\bLine\/|Twitter|; wv\)/i.test(navigator.userAgent)) document.querySelectorAll(".inapp").forEach(e=>{e.hidden=false;});
 }
 </script>
