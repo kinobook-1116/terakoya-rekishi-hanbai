@@ -42,7 +42,7 @@ p{margin:0}img{max-width:100%;height:auto;display:block}a{color:var(--navy)}
 .top h1{line-height:1.45;font-size:clamp(28px,5.6vw,68px)}
 .top h1 span{display:block}.top h1 .s{font-size:.56em;line-height:1.7}.top h1 .s+.s{margin-bottom:.35em}
 h1 i,h2 i{font-style:normal;display:inline-block}
-.top .lead{font-size:17px}.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.top .lead{font-size:17px}.top .login,.soudan .login{color:#dbe4ef;margin-top:12px}.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
 .scene{position:relative;height:clamp(210px,23vw,300px);margin-top:8px}
 @media(min-width:900px){.top .say{padding-top:12px;position:relative;z-index:1}.top .lead{max-width:none}.top .go{margin-top:20px}.scene{margin-top:-72px}}
 .scene svg{position:absolute;inset:0;width:100%;height:100%}
@@ -66,7 +66,7 @@ table{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px;line-he
 rt{font-size:.5em}.q .btn{width:100%;margin-top:16px}
 /* 相談役 */
 .soudan{background:var(--navy);color:#fff}.soudan .in{display:grid;grid-template-columns:6fr 4fr;gap:clamp(28px,6vw,80px);align-items:center}
-.phone{border:9px solid #101d31;border-radius:38px;overflow:hidden;max-width:330px;margin:0 auto;box-shadow:0 18px 40px #0006}
+.phone{border:9px solid #101d31;border-radius:38px;overflow:hidden;max-width:350px;margin:0 auto;box-shadow:0 18px 40px #0006}
 .hito3{display:flex;gap:14px;margin:24px 0 0;padding:0;list-style:none}.hito3 li{text-align:center;font-size:14px;font-weight:700}.hito3 img{width:84px;height:84px;border-radius:50%;background:#fff;margin-bottom:4px}
 /* ごほうび */
 .cards{display:flex;gap:14px;overflow-x:auto;padding:30px max(20px,5vw) 16px;scrollbar-width:thin}.cards img{width:clamp(120px,14vw,168px);flex:none;border-radius:10px;box-shadow:0 6px 14px #0003}
@@ -76,11 +76,12 @@ rt{font-size:.5em}.q .btn{width:100%;margin-top:16px}
 .hito1{background:#f0e2c4}.hito1 .in{max-width:780px}.hito1 p+p{margin-top:14px}
 /* 料金 */
 .price{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:30px}
-.price>div{background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:22px 20px}.price .best{border:3px solid #b8862b}
+.price>div{background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:22px 20px}.price>div{display:flex;flex-direction:column}.price .btn{margin-top:auto;padding:12px 16px}.price p:last-of-type{margin-bottom:18px}.price .best{border:3px solid #b8862b}
+.camp{margin-top:26px;background:#fff7f9;border:3px solid #d4607c;border-radius:20px;padding:20px 22px}.camp h3{color:#b3304f}.camp ul{margin:12px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:16px clamp(20px,4vw,48px)}.camp .btn{margin-top:18px}.camp .yen{margin:0}.camp s{font-size:24px;color:var(--sub);margin-right:10px}
 .yen{font-weight:800;font-size:46px;line-height:1.25;margin:4px 0 8px;white-space:nowrap}.yen small{font-size:19px;margin-left:3px}.yen em{font:500 14px "M PLUS 1p",sans-serif;color:var(--sub);margin-left:8px}
 .end{background:var(--navy);color:#fff;text-align:center}.end .go{justify-content:center}.end .small{color:#dbe4ef;margin-top:16px}
 footer{padding:28px max(20px,5vw) 40px;text-align:center;font-size:14px;line-height:2.4}footer a{margin:0 8px;white-space:nowrap}
-@media(max-width:760px){.try,.soudan .in,.list{grid-template-columns:minmax(0,1fr)}.price{grid-template-columns:minmax(0,1fr)}.gyoretsu img:nth-child(n+5){display:none}.top .go .btn,.soudan .btn,.end .btn{width:100%}}
+@media(max-width:760px){.try,.soudan .in,.list{grid-template-columns:minmax(0,1fr)}.price{grid-template-columns:minmax(0,1fr)}.gyoretsu img:nth-child(n+5){display:none}.camp ul{grid-template-columns:minmax(0,1fr)}.top .go .btn,.soudan .btn,.end .btn,.camp .btn{width:100%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -91,6 +92,7 @@ footer{padding:28px max(20px,5vw) 40px;text-align:center;font-size:14px;line-hei
     <h1><span class="s">入試問題を、10年作ってきました。</span><span class="s">「用語を覚えてるか」<i>なんて見てません。</i></span><span>見てるのは、</span><span>理由が<i>つながってるか。</i></span></h1>
     <p class="lead">だから解説も、そこまで。社会科教師の僕が作った、中学受験の歴史学習アプリです。</p>
     <div class="go"><a class="btn" href="#tameshi">関所の問題をためす</a><a class="btn line" href="index.html#era-azuchi">無料の相談役で遊ぶ</a></div>
+    <p class="small login">「相談役」はGoogleログインが必要です。保護者の方のアカウントでも大丈夫です。<span class="inapp" hidden><br>SNSのアプリの中ではログインできないため、SafariやChromeで開いてください。</span></p>
   </div></div>
   <div class="scene">
     <svg viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -120,13 +122,15 @@ footer{padding:28px max(20px,5vw) 40px;text-align:center;font-size:14px;line-hei
     <ul class="hito3"><li><img src="img/kao/nobunaga.svg" alt="">織田信長</li><li><img src="img/kao/hideyoshi.svg" alt="">豊臣秀吉</li><li><img src="img/kao/ieyasu.svg" alt="">徳川家康</li></ul>
     <p class="lead">相談役は、原始から戦後まで全22作。はじめの「天下統一の相談役」は、無料で最後まで遊べます。</p>
     <div class="go"><a class="btn" href="index.html#era-azuchi">無料の相談役で遊ぶ</a></div>
+    <p class="small login">Googleログインが必要です。保護者の方のアカウントでも大丈夫です。<span class="inapp" hidden><br>SNSのアプリの中ではログインできないため、SafariやChromeで開いてください。</span></p>
   </div>
-  <div class="phone"><img src="img/lp/soudan.webp" width="720" height="1415" alt="アプリの画面。織田信長が、武田勝頼とどう戦うかを相談している" loading="lazy"></div>
+  <div class="phone"><img src="img/lp/soudan.webp?v=2" width="640" height="1422" alt="アプリの画面。織田信長が、武田勝頼とどう戦うかを相談している" loading="lazy"></div>
 </div></section>
 
 <section style="padding:clamp(56px,8vw,104px) 0"><div class="in" style="padding:0 max(20px,5vw);max-width:calc(1080px + 10vw)">
   <h2>続けたくなる<i>ごほうびも、</i><i>歴史です。</i></h2>
   <p class="lead">1回目で正解すると、コインがもらえます。集めたコインで、お宝カードをそろえていきます。相棒は、問題に答えるほど出世して、「寺子屋の子」から大老をめざします。</p>
+  <p class="small" style="margin-top:14px">カードは、横に動かして見られます →</p>
 </div><div class="cards" tabindex="0" role="group" aria-label="お宝カードの例"></div></section>
 
 <section class="band hito1"><div class="in">
@@ -135,6 +139,7 @@ footer{padding:28px max(20px,5vw) 40px;text-align:center;font-size:14px;line-hei
   <p>歴史が大好きなのに、なかなか点数に結びつかない。そんな我が家の娘のために作り始めたのが、このアプリです。</p>
   <p>問題と解説はAIと一緒に作り、僕が全問を監修しています。力を入れたのは、解説です。「何が起きたか」で終わらせず、「なぜ起きたか」「それで何が変わったか」までわかるようにしました。</p>
   <p><a href="https://note.com/kino_edu/n/n0fd346823157" target="_blank" rel="noopener">作った理由を、noteで読む</a></p>
+  <div class="go"><a class="btn navy" href="#tameshi">関所の問題をためす</a></div>
 </div></section>
 
 <section class="band"><div class="in">
@@ -149,18 +154,19 @@ footer{padding:28px max(20px,5vw) 40px;text-align:center;font-size:14px;line-hei
 
 <section class="band" id="ryoukin" style="padding-top:0"><div class="in">
   <h2>料金</h2>
+  <div id="camp"></div>
   <div class="price" id="price">
-    <div><h3>無料</h3><p class="yen">0<small>円</small></p><p>「天下統一の相談役」全17場面と、相棒・お宝カード。</p></div>
-    <div class="best"><h3>全時代の買い切り</h3><p id="life">原始から昭和まで、全14時代をずっと使えます。<br><a href="index.html#plan">今の料金を見る</a></p></div>
-    <div><h3>全時代の月額</h3><p id="month">短い間だけ使いたい方に。解約は、いつでもできます。<br><a href="index.html#plan">今の料金を見る</a></p></div>
+    <div><h3>無料</h3><p class="yen">0<small>円</small></p><p>「天下統一の相談役」全17場面と、相棒・お宝カード。</p><a class="btn navy" href="index.html#era-azuchi">無料で遊ぶ</a></div>
+    <div class="best"><h3>全時代の買い切り</h3><p id="life">原始から昭和まで、全14時代をずっと使えます。値段は、申し込みのページで見られます。</p><a class="btn navy" href="index.html#plan">買い切りを申し込む</a></div>
+    <div><h3>全時代の月額</h3><p id="month">短い間だけ使いたい方に。解約は、いつでもできます。値段は、申し込みのページで見られます。</p><a class="btn navy" href="index.html#plan">月額を申し込む</a></div>
   </div>
-  <p class="small" style="margin-top:16px"><span id="one"></span>まずは無料の相談役で、お使いの端末で動くことを確かめてください。<a href="index.html#plan">申し込みのご案内</a></p>
+  <p class="small" style="margin-top:16px"><span id="one"></span>まずは無料の相談役で、お使いの端末で動くことを確かめてください。</p>
 </div></section>
 
 <section class="band end"><div class="in">
   <h2>最初の相談は、<br>桶狭間の戦いから。</h2>
   <div class="go"><a class="btn" href="index.html#era-azuchi">無料の相談役で遊ぶ</a></div>
-  <p class="small">Googleアカウントでログインして始めます。保護者の方のアカウントでもかまいません。<span id="inapp" hidden><br>SNSのアプリの中ではログインできないため、SafariやChromeで開いてください。</span></p>
+  <p class="small">Googleアカウントでログインして始めます。保護者の方のアカウントでもかまいません。<span class="inapp" hidden><br>SNSのアプリの中ではログインできないため、SafariやChromeで開いてください。</span></p>
 </div></section>
 </main>
 <footer><a href="index.html">アプリのホーム</a><a href="hajimete.html">はじめての方へ</a><a href="sensei.html">学校や塾の先生へ</a><a href="kiyaku.html">利用規約</a><a href="privacy.html">プライバシーポリシー</a><a href="tokushoho.html">特定商取引法に基づく表記</a></footer>
@@ -192,17 +198,21 @@ box.addEventListener("click",ev=>{
 document.querySelector(".cards").innerHTML=[["002","縄文土器"],["011","金印"],["023","阿修羅像"],["032","平等院鳳凰堂"],["044","鹿苑寺金閣"],["053","安土城"],["074","葛飾北斎の浮世絵"],["082","黒船"],["087","蒸気機関車"],["108","太陽の塔"]].map(c=>`<img src="img/cards/${c[0]}.webp" width="360" height="498" alt="${c[1]}" loading="lazy">`).join("");
 
 /* 料金：値段と日付は書かない。スプレッドシートの「商品」から来るので、値上げの日にも直さなくてよい。
-   読めないときは「今の料金を見る」のまま。期間限定のプラン（受験応援プランなど）と割引コードは、ここには出さない */
+   読めないときは、値段なしの案内のまま。
+   期間限定の帯（受験応援プランとSNSの割引コード）は、GAS が 40日プランの値段をよこす日だけ出る。終わると自動で消える。
+   コードはSNSごとに分けて数えているので、ここにはコードを書かない。500円引きは OTOSHI-○ のコード（1/3まで）の額 */
 const yen=n=>String(+n).replace(/\B(?=(\d{3})+$)/g,","), day=(d,y)=>{const a=String(d).split("-").map(Number);return(y?a[0]+"年":"")+a[1]+"月"+a[2]+"日";};
 const big=(n,t)=>`<p class="yen">${yen(n)}<small>円</small><em>${t}</em></p>`;
 fetch(HANBAI_CFG.EXEC,{credentials:"omit"}).then(r=>r.json()).then(j=>{
   const s=j&&j.shop; if(!s) return; const L=s.plans.life, M=s.plans.month, O=Object.values(s.one||{}).map(x=>+x.price);
+  const D=s.plans.days;
+  if(D&&D.until) document.getElementById("camp").innerHTML=`<div class="camp"><h3>🌸 年末年始の応援<span style="display:inline-block">（${day(D.until)}まで）</span></h3><ul><li><b>受験応援プラン</b><p class="yen">${D.days}<small>日間</small> ${yen(D.price)}<small>円</small><em>税込</em></p><p>全14時代が${D.days}日間使えます。通常は1か月${M?yen(M.price):500}円です。1回払いで、自動更新はありません。</p></li>`+(L&&D.until<="2027-01-03"?`<li><b>買い切りが、コードで500円引き</b><p class="yen"><s>${yen(L.price)}<small>円</small></s>${yen(L.price-500)}<small>円</small><em>税込</em></p><p>割引コードは、SNSの告知の投稿に書いてあります。</p></li>`:"")+`</ul><a class="btn navy" href="index.html#plan">申し込みのページへ</a></div>`;
   const put=(id,h)=>{document.getElementById(id).outerHTML=h;};
   if(L) put("life",big(L.price,"税込・1回だけ")+`<p>原始から昭和まで、全14時代をずっと使えます。</p>`+(L.next&&L.next.price>L.price?`<p class="small" style="margin-top:8px">公開記念の値段です。${day(L.next.from,1)}からは${yen(L.next.price)}円になります。</p>`:""));
   if(M) put("month",big(M.price,"税込・1か月ごと")+`<p>短い間だけ使いたい方に。解約するまで自動で更新され、解約はいつでもできます。</p>`);
   if(O.length){ const a=Math.min(...O), b=Math.max(...O); document.getElementById("one").textContent=`1つの時代だけの買い切り（${a===b?yen(a):yen(a)+"〜"+yen(b)}円）もあります。`; }
 }).catch(()=>{});
-if(/Barcelona|Instagram|\bFB[\w_]+\/|\bLine\/|Twitter|; wv\)/i.test(navigator.userAgent)) document.getElementById("inapp").hidden=false;
+if(/Barcelona|Instagram|\bFB[\w_]+\/|\bLine\/|Twitter|; wv\)/i.test(navigator.userAgent)) document.querySelectorAll(".inapp").forEach(e=>{e.hidden=false;});
 }
 </script>
 </body>
