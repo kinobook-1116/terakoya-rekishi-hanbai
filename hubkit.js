@@ -2050,4 +2050,4 @@ window.QTX = function (q, t) {
 })();
 
 /* 販売版：言葉ごとの問題の数の表（単語帳とお宝カードのボタンが使う） */
-(function () { if (window.KOTOBA_HYOU) return; var s = document.createElement("script"); s.async = true; s.src = "kotoba-hyou.js?v=a2a9967a"; document.head.appendChild(s); })();
+(function () { if (window.KOTOBA_HYOU) return; var s = document.createElement("script"); s.async = true; s.src = "kotoba-hyou.js?v=d3c2c13f"; document.head.appendChild(s); })();
