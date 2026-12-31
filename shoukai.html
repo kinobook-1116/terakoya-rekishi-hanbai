@@ -183,18 +183,29 @@ const QS=[
   o:[["五人組","五人組は、百姓や町人の近所どうしに、年貢や犯罪の責任をいっしょに負わせたしくみだよ。"],["参勤交代","参勤交代も大名をおさえるしくみだが、大名を1年おきに江戸と領地に住まわせる決まりだよ。"],["絵踏","絵踏は、キリスト教の信者を見つけるために、キリストやマリアの像をふませたことだよ。"],["入り<ruby>鉄砲<rt>てっぽう</rt></ruby>に<ruby>出女<rt>でおんな</rt></ruby>"]],
   e:"「入り<ruby>鉄砲<rt>てっぽう</rt></ruby>」は江戸に持ちこまれる鉄砲、「<ruby>出女<rt>でおんな</rt></ruby>」は江戸から出ていく女性のこと。大名の妻子は<mark>人質として江戸に住まわされていた</mark>ので、領地へにげ帰れば、反乱の前ぶれかもしれない。だから関所で<mark>武器と人の出入りを見はった</mark>。戦国時代の関所とは、目的がちがう。<table><tr><th>時代</th><th>関所の目的</th></tr><tr><td>戦国</td><td>通行料をとる（信長がなくしていった）</td></tr><tr><td>江戸</td><td>武器と人の出入りを見はる</td></tr></table>"}
 ];
-const box=document.getElementById("qs");
+/* SNSの投稿から来た人には、投稿と同じ問題を先に出す（shoukai.html?q=renban）。江戸中期「グラフを読もう（百姓一揆と打ちこわし）」と同じ文。
+   ふつうに開いたときは、今までどおり関所の2問だけ */
+const box=document.getElementById("qs"), SNS=new URLSearchParams(location.search).get("q")==="renban";
+if(SNS){
+  QS.unshift({era:"江戸中期",q:"百姓一揆に参加した人々は、からかさ連判状という、円の形にならべた署名をつくった。円の形にした理由として正しいものを1つえらぼう",
+    o:[["字が上手な人から順に名前を書くため","名前を書く順番が、字の上手さで決まったのではないよ。"],["参加した人の数を多く見せるため","人数を多く見せるためではないよ。"],["参加者がみな対等であることを示し、一揆の指導者をわからなくするため"],["幕府がこの形で書くように命じていたため","幕府は一揆そのものを禁じていたよ。"]],
+    e:"円形なら、だれが最初に書いたか（<mark>中心人物はだれか</mark>）がわからない。一揆の指導者は重い罰を受けたので、みなが対等で、<mark>だれか1人に責任をおわせない工夫</mark>だった。団結をちかう署名でもある。",
+    n:"もう1問：信長と関所の問題へ"});
+  document.querySelector(".naze").innerHTML="百姓一揆の署名は、<br>円の形にならべて書かれた。<br><b>なぜ？</b>";
+  document.querySelectorAll('a[href="#tameshi"]').forEach(a=>{a.textContent="1問ためす";});
+}
 box.innerHTML=QS.map((x,i)=>`<div class="q" id="q${i}"${i?" hidden":""}><p class="era">${x.era}</p><p class="t" tabindex="-1">${x.q}</p>${x.o.map((o,k)=>`<button type="button" class="opt" data-q="${i}" data-k="${k}"><span class="mk">${"アイウエ"[k]}</span><span>${o[0]}</span></button>`).join("")}<div class="fb"></div></div>`).join("");
-const miss=[0,0];
+const miss=QS.map(()=>0);
 box.addEventListener("click",ev=>{
   const nx=ev.target.closest("[data-next]");
-  if(nx){ const c=document.getElementById("q1"); c.hidden=false; nx.remove(); c.scrollIntoView({block:"start"}); c.querySelector(".t").focus({preventScroll:true}); return; }
+  if(nx){ const c=nx.closest(".q").nextElementSibling; c.hidden=false; nx.remove(); c.scrollIntoView({block:"start"}); c.querySelector(".t").focus({preventScroll:true}); return; }
   const b=ev.target.closest(".opt"); if(!b||b.disabled) return;
   const i=+b.dataset.q, x=QS[i], c=document.getElementById("q"+i), fb=c.querySelector(".fb"), yo=x.o[b.dataset.k][1];
   if(yo){ b.classList.add("ng"); b.disabled=true; b.querySelector(".mk").textContent="✕"; if(++miss[i]<2){ fb.innerHTML=`<div class="hito">${yo}<br>もう1回えらんでみよう！</div>`; return; } }
   c.querySelectorAll(".opt").forEach((e,k)=>{ e.disabled=true; if(!x.o[k][1]) e.classList.add("ok"); });
   fb.innerHTML=`<div class="kai">${yo?"":"<strong>⭕ 正解！</strong>"}${x.e}</div>`+(x.n?`<button type="button" class="btn navy" data-next>${x.n}</button>`:`<p style="margin-top:16px;font-weight:700">同じ「関所」でも、理由がわかると、2つの時代がつながります。</p><a class="btn navy" href="index.html#era-azuchi">無料の相談役で、続きを遊ぶ</a>`);
 });
+if(SNS){ const go=()=>box.scrollIntoView({block:"start"}); go(); addEventListener("load",go,{once:true}); }
 document.querySelector(".cards").innerHTML=[["002","縄文土器"],["011","金印"],["023","阿修羅像"],["032","平等院鳳凰堂"],["044","鹿苑寺金閣"],["053","安土城"],["074","葛飾北斎の浮世絵"],["082","黒船"],["087","蒸気機関車"],["108","太陽の塔"]].map(c=>`<img src="img/cards/${c[0]}.webp" width="360" height="498" alt="${c[1]}" loading="lazy">`).join("");
 
 /* 料金：まず下の MAE の値段を、開いた日（日本時間）に合わせて出す。そのあと GAS（スプレッドシートの「商品」）の返事が来たら、それに置きかえる。
