@@ -2049,5 +2049,36 @@ window.QTX = function (q, t) {
   else start();
 })();
 
+/* ---------- 問題文の「正しいもの」「誤っているもの」に下線（2027-01-01 木野さん「紺色の文字がそんなに目立ってない。下線があったらいい」） ----------
+   どの画面でも、問題文（.q）が出たときに見つけて class="tfu" をつける。正誤問題（tf.js）は、自分で tfu をつけて出す */
+(function () {
+  var W = "正しくない|正しい|誤っている|まちがっている|あてはまらない|ふくまれない|ではない|でない",
+    RE = new RegExp("(" + W + ")(もの|文|組み合わせ|の(?=は|を|が|？))"), ONLY = new RegExp("^(" + W + ")$");
+  var c = document.createElement("style");
+  c.textContent = ".tfu{font-weight:900;color:#1d3557;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px;text-decoration-skip-ink:none;white-space:nowrap}";
+  document.head.appendChild(c);
+  function mark(el) {
+    el.querySelectorAll("b").forEach(function (b) { if (ONLY.test(b.textContent)) b.classList.add("tfu"); });   /* <b>まちがっている</b>文は？ */
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), l = [], n;
+    while ((n = w.nextNode())) if (!n.parentNode.closest(".tfu")) l.push(n);
+    l.forEach(function (t) {
+      var m; while ((m = RE.exec(t.data))) {
+        var x = t.splitText(m.index), s = document.createElement("span"); t = x.splitText(m[0].length);
+        s.className = "tfu"; x.parentNode.replaceChild(s, x); s.appendChild(x);
+      }
+    });
+  }
+  function start() {
+    document.querySelectorAll(".q").forEach(mark);
+    new MutationObserver(function (ms) {
+      ms.forEach(function (r) { r.addedNodes.forEach(function (e) {
+        if (e.nodeType !== 1) return;
+        if (e.classList.contains("q")) mark(e); else e.querySelectorAll(".q").forEach(mark);
+      }); });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+
 /* 販売版：言葉ごとの問題の数の表（単語帳とお宝カードのボタンが使う） */
 (function () { if (window.KOTOBA_HYOU) return; var s = document.createElement("script"); s.async = true; s.src = "kotoba-hyou.js?v=d3c2c13f"; document.head.appendChild(s); })();

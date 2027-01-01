@@ -65,7 +65,7 @@
     var q=st.qs[S.qs[S.qk]]; if(q.choices&&typeDraw) return typeDraw(st); S.po=shuffle(q.opts.map(function(x,i){return i;})); S.sel=[]; S.tfDone=false; S.tfMiss=false;
     var qr=window.HUBKIT&&HUBKIT.qrate?HUBKIT.qrate({game:st._game,sec:st._sec||st.name,q:tfKey(q),kind:"正誤"}):"";
     app.innerHTML='<div class="card"><div class="small">'+(S.qk+1)+' / '+st.qs.length+'</div>'+(relay(st)&&q.f?'<div class="rtag">'+q.f+'</div>':'')+
-      (q.fig?'<div class="fig">'+q.fig+'</div>':'')+(q.img&&typeof pic==="function"?pic(q.img,q.cap):'')+'<div class="q">'+q.q.replace(/(正しいもの|誤っているもの|ではないもの|2つ|すべて)/g,'<span class="tfq">$1</span>')+'</div>'+qr+
+      (q.fig?'<div class="fig">'+q.fig+'</div>':'')+(q.img&&typeof pic==="function"?pic(q.img,q.cap):'')+'<div class="q">'+q.q.replace(/(正しいもの|誤っているもの|ではないもの)/g,'<span class="tfu">$1</span>').replace(/(2つ|すべて)/g,'<span class="tfq">$1</span>')+'</div>'+qr+
       (q.m?'<div class="small">左をえらんでから、右のあう言葉をえらぼう（右は'+(q.opts.length-q.m.length)+'つあまるよ）</div><div class="tfm" id="tfm"></div>'+(q.mn?'<div class="small">'+q.mn+'</div>':''):'')+(q.m?[]:S.po).map(function(i,k){return '<button class="opt" id="f'+i+'" onclick="tfTog('+i+')"><span class="mk">'+MK[k]+'</span><span>'+q.opts[i]+'</span></button>';}).join("")+
       (single(q)?'':'<button class="btn main" id="tfGo" onclick="tfGo()" disabled>こたえる</button>')+'<div id="fb"></div></div>';
     if(q.m){ S.ma=q.m.map(function(){return -1;}); S.mon=0; mDraw(); }
